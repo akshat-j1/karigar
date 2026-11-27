@@ -1,0 +1,88 @@
+import 'package:karigar/l10n/app_localizations.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../core/contracts/contracts.dart';
+import '../../core/market_store.dart';
+import '../../core/theme/design.dart';
+
+class ProductTile extends StatelessWidget {
+  const ProductTile({
+    super.key,
+    required this.item,
+    required this.store,
+    required this.onTap,
+  });
+
+  final Product item;
+  final MarketStore store;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final saved = store.isSaved(item);
+    return Material(
+      color: paper,
+      borderRadius: BorderRadius.circular(AppRadii.card),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            AspectRatio(
+              aspectRatio: item.ratio,
+              child: Stack(
+                children: [
+                  Positioned.fill(child: CraftPhoto(item.photo)),
+                  Positioned(
+                    top: 6,
+                    right: 6,
+                    child: IconButton.filledTonal(
+                      style: IconButton.styleFrom(
+                        backgroundColor: paper,
+                        foregroundColor: rust,
+                      ),
+                      onPressed: () => store.toggleSaved(item),
+                      tooltip: saved
+                          ? l10n.removeFromSavedTooltip
+                          : l10n.saveTooltip,
+                      icon: Icon(
+                        saved ? Icons.favorite : Icons.favorite_border,
+                        size: 20,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.all(12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    store.title(item),
+                    style: const TextStyle(fontWeight: FontWeight.w700),
+                  ),
+                  Text(
+                    item.shop,
+                    style: const TextStyle(color: muted, fontSize: 12),
+                  ),
+                  const SizedBox(height: 5),
+                  Text(
+                    store.formatPrice(item.price),
+                    style: const TextStyle(
+                      color: rust,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

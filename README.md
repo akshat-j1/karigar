@@ -1,31 +1,48 @@
 # Karigar · कारीगर
 
-A Flutter Android starter for a voice-first artisan marketplace. Browse a photo-led buyer feed, place a demo order, then see it in the separate Seller Studio. English and Hindi are available in both experiences.
+Karigar is a voice-first social commerce Android application for Indian artisans, creators, and small businesses. It pairs a Pinterest-inspired **Buyer Mode** discovery feed with a voice-first **Seller Studio**, backed by a shared local data boundary ready for future Supabase and AI service integration.
 
-## Run locally
+## Toolchain & local setup
 
-Install [Flutter 3.50 stable or newer](https://docs.flutter.dev/install) and the [Android toolchain](https://docs.flutter.dev/platform-integration/android/setup). The starter uses local data and requires no API keys.
+Install [Flutter 3.50.1+ (stable)](https://docs.flutter.dev/install) and the Android SDK toolchain. On this workstation, the toolchain is located at `~/Developer/bol-dukaan-toolchain`:
+
+- Flutter SDK: `~/Developer/bol-dukaan-toolchain/flutter` (Dart 3.14.0)
+- Android SDK: `~/Developer/bol-dukaan-toolchain/android` (configured in `android/local.properties`)
+- JDK: OpenJDK 25.0.1
+
+No API keys or backend credentials are required to run the local demo baseline.
 
 ```sh
 flutter pub get
 flutter run
 ```
 
-Connect an Android device or start an emulator before running. Use `flutter build apk --debug` to generate `build/app/outputs/flutter-apk/app-debug.apk`. Add `--target-platform android-arm64` to build only the ARM64 Flutter engine.
+To build the Android debug APK (set `ANDROID_HOME` if not in your global shell environment):
+
+```sh
+ANDROID_HOME="$HOME/Developer/bol-dukaan-toolchain/android" flutter build apk --debug
+```
+
+Output: `build/app/outputs/flutter-apk/app-debug.apk`.
 
 ## Android app identity
 
-The Android application ID is `com.boldukaan.bol_dukaan`. Keeping it and the same signing key lets Android update a compatible existing install and retain its local data. For a separate future app, consider `com.akshatjain.karigar` and plan any data migration before changing the ID.
+The Android application ID and namespace remain `com.boldukaan.bol_dukaan` with the existing debug signing configuration so existing prototype installs keep their local data. Do not alter the application ID without a planned data migration.
 
-## Try the demo
+## Demo & documentation
 
-See the [walkthrough](docs/DEMO_GUIDE.md), [architecture](docs/ARCHITECTURE.md), [starter scope](docs/PRODUCT_SPEC.md) and [photo credits](docs/IMAGE_CREDITS.md).
+- [Product overview](docs/PRODUCT_OVERVIEW.md) · [Starter scope](docs/PRODUCT_SPEC.md) · [Demo guide](docs/DEMO_GUIDE.md)
+- [Current status](docs/CURRENT_STATUS.md) · [Architecture](docs/ARCHITECTURE.md) · [Data models](docs/DATA_MODELS.md)
+- [API & repository contracts](docs/API_CONTRACTS.md) · [Localization](docs/LOCALIZATION.md) · [Voice architecture](docs/VOICE_ARCHITECTURE.md)
+- [Security](docs/SECURITY.md) · [Implementation plan](docs/IMPLEMENTATION_PLAN.md) · [Baseline validation](docs/BASELINE_VALIDATION.md)
+- [Image credits](docs/IMAGE_CREDITS.md)
 
-The checkout is simulated. The catalog, preferences and orders are local. The microphone uses Android's speech recognition when available and also accepts typed commands. Authentication, seller onboarding, listing submission, moderation, and production integrations are future milestones.
+The checkout, user/shop records, and intent responses are currently local and simulated (`isDemo = true`). Speech capture uses Android's device speech recognition when available, with a typed command fallback.
 
 ## Verification
 
 ```sh
+dart format --output=none --set-exit-if-changed lib test
 flutter analyze
 flutter test
 ```

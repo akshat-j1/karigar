@@ -1,0 +1,220 @@
+// ignore: unused_import
+import 'package:intl/intl.dart' as intl;
+
+import 'app_localizations.dart';
+
+// ignore_for_file: type=lint
+
+/// The translations for English (`en`).
+class AppLocalizationsEn extends AppLocalizations {
+  AppLocalizationsEn([String locale = 'en']) : super(locale);
+
+  @override
+  String get appTitle => 'Karigar';
+
+  @override
+  String get welcomeHeadline => 'Made by hand.\nFound by heart.';
+
+  @override
+  String get welcomeSubtitle =>
+      'Discover independent makers or give your craft a home.';
+
+  @override
+  String get exploreButton => 'I want to explore';
+
+  @override
+  String get sellButton => 'I want to sell';
+
+  @override
+  String get localDemoLabel => 'Local demo';
+
+  @override
+  String get languageLabel => 'Language';
+
+  @override
+  String get englishLabel => 'English';
+
+  @override
+  String get hindiLabel => 'हिन्दी';
+
+  @override
+  String get buyerTagline => 'The handmade market';
+
+  @override
+  String get navDiscover => 'Discover';
+
+  @override
+  String get navSaved => 'Saved';
+
+  @override
+  String get navProfile => 'Profile';
+
+  @override
+  String get demoShopperTitle => 'Demo shopper';
+
+  @override
+  String get demoShopperSubtitle =>
+      'Explore the marketplace or open the sample shop’s studio.';
+
+  @override
+  String get openSellerStudio => 'Open Seller Studio';
+
+  @override
+  String get savedEmptyState => 'Save a product to find it here.';
+
+  @override
+  String get searchEmptyState => 'No matches. Try another search.';
+
+  @override
+  String get searchHint => 'Find something handmade';
+
+  @override
+  String get clearSearchTooltip => 'Clear search';
+
+  @override
+  String get voiceSearchTooltip => 'Search by voice';
+
+  @override
+  String get voiceSearchPromptHint => 'Try “show me diyas”';
+
+  @override
+  String get allCraftsFilter => 'All crafts';
+
+  @override
+  String get categoryPottery => 'Pottery';
+
+  @override
+  String get categoryTextiles => 'Textiles';
+
+  @override
+  String get categoryDecor => 'Home decor';
+
+  @override
+  String get heroBannerTitle => 'From the maker’s\nhands to yours.';
+
+  @override
+  String get exploreMarketHeading => 'Explore the market';
+
+  @override
+  String get removeFromSavedTooltip => 'Remove from saved';
+
+  @override
+  String get saveTooltip => 'Save';
+
+  @override
+  String get sampleListingNote => 'Sample listing for the marketplace demo.';
+
+  @override
+  String get demoCheckoutButton => 'Demo checkout';
+
+  @override
+  String get confirmDemoOrderTitle => 'Confirm demo order';
+
+  @override
+  String confirmDemoOrderBody(String title, String price) {
+    return '$title · $price\nNo payment will be collected.';
+  }
+
+  @override
+  String get cancelButton => 'Cancel';
+
+  @override
+  String get placeOrderButton => 'Place order';
+
+  @override
+  String get demoOrderPlaced => 'Demo order placed';
+
+  @override
+  String get orderSaveError => 'Could not save the order. Try again.';
+
+  @override
+  String get sellerStudioSubtitle => 'Seller Studio';
+
+  @override
+  String get askStudioTooltip => 'Ask the studio';
+
+  @override
+  String get sellerVoicePromptHint => 'Try “How many orders today?”';
+
+  @override
+  String get navHome => 'Home';
+
+  @override
+  String get navOrders => 'Orders';
+
+  @override
+  String get navShop => 'Shop';
+
+  @override
+  String get sellerGreeting => 'Hello, Lakshmi.';
+
+  @override
+  String get sampleShopLabel => 'Sample shop';
+
+  @override
+  String get askYourStudioHeading => 'Ask your studio';
+
+  @override
+  String get ordersTodayLabel => 'Orders today';
+
+  @override
+  String get demoSalesTodayLabel => 'Demo sales today';
+
+  @override
+  String get myProductsHeading => 'My products';
+
+  @override
+  String get demoOrdersHeading => 'Demo orders';
+
+  @override
+  String get sellerOrdersEmpty =>
+      'Place a demo order from this shop in Buyer Mode to see it here.';
+
+  @override
+  String get samplePotteryDescription =>
+      'Sample pottery shop in the local demo.';
+
+  @override
+  String get openMarketplaceButton => 'Open the marketplace';
+
+  @override
+  String get studioAssistantTitle => 'Studio assistant';
+
+  @override
+  String get doneButton => 'Done';
+
+  @override
+  String get speakOrTypeTitle => 'Speak or type';
+
+  @override
+  String get deviceSpeechNotice =>
+      'Your device speech service processes microphone input.';
+
+  @override
+  String get stopListeningButton => 'Stop listening';
+
+  @override
+  String get useMicrophoneButton => 'Use microphone';
+
+  @override
+  String get speechUnavailableError =>
+      'Speech is unavailable. Check your microphone permission and speech language, or type below.';
+
+  @override
+  String get continueButton => 'Continue';
+
+  @override
+  String sellerTodayOrdersReply(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count demo orders',
+      one: '1 demo order',
+    );
+    return 'You received $_temp0 today.';
+  }
+
+  @override
+  String get sellerUnknownIntentReply =>
+      'Try asking for today’s order count or say “show orders”.';
+}

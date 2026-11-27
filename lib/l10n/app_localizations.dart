@@ -1,0 +1,518 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:intl/intl.dart' as intl;
+
+import 'app_localizations_en.dart';
+import 'app_localizations_hi.dart';
+
+// ignore_for_file: type=lint
+
+/// Callers can lookup localized strings with an instance of AppLocalizations
+/// returned by `AppLocalizations.of(context)`.
+///
+/// Applications need to include `AppLocalizations.delegate()` in their app's
+/// `localizationDelegates` list, and the locales they support in the app's
+/// `supportedLocales` list. For example:
+///
+/// ```dart
+/// import 'l10n/app_localizations.dart';
+///
+/// return MaterialApp(
+///   localizationsDelegates: AppLocalizations.localizationsDelegates,
+///   supportedLocales: AppLocalizations.supportedLocales,
+///   home: MyApplicationHome(),
+/// );
+/// ```
+///
+/// ## Update pubspec.yaml
+///
+/// Please make sure to update your pubspec.yaml to include the following
+/// packages:
+///
+/// ```yaml
+/// dependencies:
+///   # Internationalization support.
+///   flutter_localizations:
+///     sdk: flutter
+///   intl: any # Use the pinned version from flutter_localizations
+///
+///   # Rest of dependencies
+/// ```
+///
+/// ## iOS Applications
+///
+/// iOS applications define key application metadata, including supported
+/// locales, in an Info.plist file that is built into the application bundle.
+/// To configure the locales supported by your app, you’ll need to edit this
+/// file.
+///
+/// First, open your project’s ios/Runner.xcworkspace Xcode workspace file.
+/// Then, in the Project Navigator, open the Info.plist file under the Runner
+/// project’s Runner folder.
+///
+/// Next, select the Information Property List item, select Add Item from the
+/// Editor menu, then select Localizations from the pop-up menu.
+///
+/// Select and expand the newly-created Localizations item then, for each
+/// locale your application supports, add a new item and select the locale
+/// you wish to add from the pop-up menu in the Value field. This list should
+/// be consistent with the languages listed in the AppLocalizations.supportedLocales
+/// property.
+abstract class AppLocalizations {
+  AppLocalizations(String locale)
+    : localeName = intl.Intl.canonicalizedLocale(locale.toString());
+
+  final String localeName;
+
+  static AppLocalizations? of(BuildContext context) {
+    return Localizations.of<AppLocalizations>(context, AppLocalizations);
+  }
+
+  static const LocalizationsDelegate<AppLocalizations> delegate =
+      _AppLocalizationsDelegate();
+
+  /// A list of this localizations delegate along with the default localizations
+  /// delegates.
+  ///
+  /// Returns a list of localizations delegates containing this delegate along with
+  /// GlobalMaterialLocalizations.delegate, GlobalCupertinoLocalizations.delegate,
+  /// and GlobalWidgetsLocalizations.delegate.
+  ///
+  /// Additional delegates can be added by appending to this list in
+  /// MaterialApp. This list does not have to be used at all if a custom list
+  /// of delegates is preferred or required.
+  static const List<LocalizationsDelegate<dynamic>> localizationsDelegates =
+      <LocalizationsDelegate<dynamic>>[
+        delegate,
+        GlobalMaterialLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
+      ];
+
+  /// A list of this localizations delegate's supported locales.
+  static const List<Locale> supportedLocales = <Locale>[
+    Locale('en'),
+    Locale('hi'),
+  ];
+
+  /// No description provided for @appTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Karigar'**
+  String get appTitle;
+
+  /// No description provided for @welcomeHeadline.
+  ///
+  /// In en, this message translates to:
+  /// **'Made by hand.\nFound by heart.'**
+  String get welcomeHeadline;
+
+  /// No description provided for @welcomeSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Discover independent makers or give your craft a home.'**
+  String get welcomeSubtitle;
+
+  /// No description provided for @exploreButton.
+  ///
+  /// In en, this message translates to:
+  /// **'I want to explore'**
+  String get exploreButton;
+
+  /// No description provided for @sellButton.
+  ///
+  /// In en, this message translates to:
+  /// **'I want to sell'**
+  String get sellButton;
+
+  /// No description provided for @localDemoLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Local demo'**
+  String get localDemoLabel;
+
+  /// No description provided for @languageLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Language'**
+  String get languageLabel;
+
+  /// No description provided for @englishLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'English'**
+  String get englishLabel;
+
+  /// No description provided for @hindiLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'हिन्दी'**
+  String get hindiLabel;
+
+  /// No description provided for @buyerTagline.
+  ///
+  /// In en, this message translates to:
+  /// **'The handmade market'**
+  String get buyerTagline;
+
+  /// No description provided for @navDiscover.
+  ///
+  /// In en, this message translates to:
+  /// **'Discover'**
+  String get navDiscover;
+
+  /// No description provided for @navSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved'**
+  String get navSaved;
+
+  /// No description provided for @navProfile.
+  ///
+  /// In en, this message translates to:
+  /// **'Profile'**
+  String get navProfile;
+
+  /// No description provided for @demoShopperTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Demo shopper'**
+  String get demoShopperTitle;
+
+  /// No description provided for @demoShopperSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Explore the marketplace or open the sample shop’s studio.'**
+  String get demoShopperSubtitle;
+
+  /// No description provided for @openSellerStudio.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Seller Studio'**
+  String get openSellerStudio;
+
+  /// No description provided for @savedEmptyState.
+  ///
+  /// In en, this message translates to:
+  /// **'Save a product to find it here.'**
+  String get savedEmptyState;
+
+  /// No description provided for @searchEmptyState.
+  ///
+  /// In en, this message translates to:
+  /// **'No matches. Try another search.'**
+  String get searchEmptyState;
+
+  /// No description provided for @searchHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Find something handmade'**
+  String get searchHint;
+
+  /// No description provided for @clearSearchTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear search'**
+  String get clearSearchTooltip;
+
+  /// No description provided for @voiceSearchTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Search by voice'**
+  String get voiceSearchTooltip;
+
+  /// No description provided for @voiceSearchPromptHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Try “show me diyas”'**
+  String get voiceSearchPromptHint;
+
+  /// No description provided for @allCraftsFilter.
+  ///
+  /// In en, this message translates to:
+  /// **'All crafts'**
+  String get allCraftsFilter;
+
+  /// No description provided for @categoryPottery.
+  ///
+  /// In en, this message translates to:
+  /// **'Pottery'**
+  String get categoryPottery;
+
+  /// No description provided for @categoryTextiles.
+  ///
+  /// In en, this message translates to:
+  /// **'Textiles'**
+  String get categoryTextiles;
+
+  /// No description provided for @categoryDecor.
+  ///
+  /// In en, this message translates to:
+  /// **'Home decor'**
+  String get categoryDecor;
+
+  /// No description provided for @heroBannerTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'From the maker’s\nhands to yours.'**
+  String get heroBannerTitle;
+
+  /// No description provided for @exploreMarketHeading.
+  ///
+  /// In en, this message translates to:
+  /// **'Explore the market'**
+  String get exploreMarketHeading;
+
+  /// No description provided for @removeFromSavedTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove from saved'**
+  String get removeFromSavedTooltip;
+
+  /// No description provided for @saveTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get saveTooltip;
+
+  /// No description provided for @sampleListingNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Sample listing for the marketplace demo.'**
+  String get sampleListingNote;
+
+  /// No description provided for @demoCheckoutButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Demo checkout'**
+  String get demoCheckoutButton;
+
+  /// No description provided for @confirmDemoOrderTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm demo order'**
+  String get confirmDemoOrderTitle;
+
+  /// No description provided for @confirmDemoOrderBody.
+  ///
+  /// In en, this message translates to:
+  /// **'{title} · {price}\nNo payment will be collected.'**
+  String confirmDemoOrderBody(String title, String price);
+
+  /// No description provided for @cancelButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get cancelButton;
+
+  /// No description provided for @placeOrderButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Place order'**
+  String get placeOrderButton;
+
+  /// No description provided for @demoOrderPlaced.
+  ///
+  /// In en, this message translates to:
+  /// **'Demo order placed'**
+  String get demoOrderPlaced;
+
+  /// No description provided for @orderSaveError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save the order. Try again.'**
+  String get orderSaveError;
+
+  /// No description provided for @sellerStudioSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Seller Studio'**
+  String get sellerStudioSubtitle;
+
+  /// No description provided for @askStudioTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask the studio'**
+  String get askStudioTooltip;
+
+  /// No description provided for @sellerVoicePromptHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Try “How many orders today?”'**
+  String get sellerVoicePromptHint;
+
+  /// No description provided for @navHome.
+  ///
+  /// In en, this message translates to:
+  /// **'Home'**
+  String get navHome;
+
+  /// No description provided for @navOrders.
+  ///
+  /// In en, this message translates to:
+  /// **'Orders'**
+  String get navOrders;
+
+  /// No description provided for @navShop.
+  ///
+  /// In en, this message translates to:
+  /// **'Shop'**
+  String get navShop;
+
+  /// No description provided for @sellerGreeting.
+  ///
+  /// In en, this message translates to:
+  /// **'Hello, Lakshmi.'**
+  String get sellerGreeting;
+
+  /// No description provided for @sampleShopLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Sample shop'**
+  String get sampleShopLabel;
+
+  /// No description provided for @askYourStudioHeading.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask your studio'**
+  String get askYourStudioHeading;
+
+  /// No description provided for @ordersTodayLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Orders today'**
+  String get ordersTodayLabel;
+
+  /// No description provided for @demoSalesTodayLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Demo sales today'**
+  String get demoSalesTodayLabel;
+
+  /// No description provided for @myProductsHeading.
+  ///
+  /// In en, this message translates to:
+  /// **'My products'**
+  String get myProductsHeading;
+
+  /// No description provided for @demoOrdersHeading.
+  ///
+  /// In en, this message translates to:
+  /// **'Demo orders'**
+  String get demoOrdersHeading;
+
+  /// No description provided for @sellerOrdersEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Place a demo order from this shop in Buyer Mode to see it here.'**
+  String get sellerOrdersEmpty;
+
+  /// No description provided for @samplePotteryDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Sample pottery shop in the local demo.'**
+  String get samplePotteryDescription;
+
+  /// No description provided for @openMarketplaceButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Open the marketplace'**
+  String get openMarketplaceButton;
+
+  /// No description provided for @studioAssistantTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Studio assistant'**
+  String get studioAssistantTitle;
+
+  /// No description provided for @doneButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get doneButton;
+
+  /// No description provided for @speakOrTypeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Speak or type'**
+  String get speakOrTypeTitle;
+
+  /// No description provided for @deviceSpeechNotice.
+  ///
+  /// In en, this message translates to:
+  /// **'Your device speech service processes microphone input.'**
+  String get deviceSpeechNotice;
+
+  /// No description provided for @stopListeningButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop listening'**
+  String get stopListeningButton;
+
+  /// No description provided for @useMicrophoneButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Use microphone'**
+  String get useMicrophoneButton;
+
+  /// No description provided for @speechUnavailableError.
+  ///
+  /// In en, this message translates to:
+  /// **'Speech is unavailable. Check your microphone permission and speech language, or type below.'**
+  String get speechUnavailableError;
+
+  /// No description provided for @continueButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue'**
+  String get continueButton;
+
+  /// No description provided for @sellerTodayOrdersReply.
+  ///
+  /// In en, this message translates to:
+  /// **'You received {count, plural, =1{1 demo order} other{{count} demo orders}} today.'**
+  String sellerTodayOrdersReply(int count);
+
+  /// No description provided for @sellerUnknownIntentReply.
+  ///
+  /// In en, this message translates to:
+  /// **'Try asking for today’s order count or say “show orders”.'**
+  String get sellerUnknownIntentReply;
+}
+
+class _AppLocalizationsDelegate
+    extends LocalizationsDelegate<AppLocalizations> {
+  const _AppLocalizationsDelegate();
+
+  @override
+  Future<AppLocalizations> load(Locale locale) {
+    return SynchronousFuture<AppLocalizations>(lookupAppLocalizations(locale));
+  }
+
+  @override
+  bool isSupported(Locale locale) =>
+      <String>['en', 'hi'].contains(locale.languageCode);
+
+  @override
+  bool shouldReload(_AppLocalizationsDelegate old) => false;
+}
+
+AppLocalizations lookupAppLocalizations(Locale locale) {
+  // Lookup logic when only language code is specified.
+  switch (locale.languageCode) {
+    case 'en':
+      return AppLocalizationsEn();
+    case 'hi':
+      return AppLocalizationsHi();
+  }
+
+  throw FlutterError(
+    'AppLocalizations.delegate failed to load unsupported locale "$locale". This is likely '
+    'an issue with the localizations generation tool. Please file an issue '
+    'on GitHub with a reproducible sample app and the gen-l10n configuration '
+    'that was used.',
+  );
+}

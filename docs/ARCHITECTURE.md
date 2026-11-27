@@ -1,19 +1,40 @@
-# Starter architecture
+# Architecture
 
-Build one Android Flutter app with distinct buyer and seller homes. Flutter owns navigation and localization. `MarketStore` is the shared local data boundary for preferences, saved products and simulated orders. `VoiceInput` wraps device speech recognition, and a small deterministic command handler answers supported questions from the store. Seed imagery is bundled for offline browsing.
+## Layer layout
 
-1. Implement mode selection and both homes.
-2. Connect discovery, product detail, simulated checkout and the seller's order summary.
-3. Add speech input with a typed fallback, then verify a smoke path and build Android.
+```text
+lib/
+  main.dart                                  # App entrypoint, MaterialApp, Welcome screen
+  l10n/
+    app_en.arb, app_hi.arb                   # Flutter ARB localization resources
+    app_localizations*.dart                  # Generated AppLocalizations
+  src/
+    market.dart                              # Public barrel export for store, contracts, repositories
+    core/
+      contracts/                             # Immutable typed domain models & moderation invariants
+      localization/language_capabilities.dart# 4-capability language matrix & INR formatting
+      market_store.dart                      # Shared ChangeNotifier coordinator
+      repositories/                          # Abstract data, auth, seller, order, cart & voice interfaces
+      theme/design.dart                      # Theme tokens, spacing/radii, CraftPhoto, shared states
+      widgets/voice_sheet.dart               # Voice capture modal with typed fallback
+    features/
+      buyer/                                 # BuyerHome, ProductTile, ProductDetailPage
+      seller/                                # SellerHome, SellerMetricCard
+      backend/
+        local/                               # Seed data + SharedPreferences/in-memory repositories
+        voice/                               # DeviceSpeechService, LocalVoiceAssistant, NoopTTS
+```
 
-## Priorities
+## Navigation & state management
 
-- Starter: language and mode selection, masonry catalog, seller snapshot, saved products, demo order and voice input.
-- Next: account and shop onboarding, product drafting with media, and independent seller/product review.
-- Later: social content, analytics, production payments and verification.
+- `MarketStore` (`ChangeNotifier`) hydrates synchronous initial state from `PreferencesRepository` (`SharedPreferences`) and delegates domain operations to injected repositories.
+- `KarigarApp` wraps `MaterialApp` in a `ListenableBuilder` over `store`:
+  - `store.experience == null` -> `Welcome`
+  - `Experience.buyer` -> `BuyerHome` (Discover / Saved / Profile tabs; pushes `ProductDetailPage`)
+  - `Experience.seller` -> `SellerHome` (Home / Orders / Shop tabs)
+- `Experience` (mode selection) is strictly decoupled from `SellerShop.approvalStatus` (seller authorization).
 
-The starter journey is Explore → open a product → place a demo order → switch to Seller Studio → see the new order or ask for today's count. The local dataset represents one sample shop and one demo shopper.
+## Boundary rules
 
-## Team boundaries
-
-Buyer work lives in `buyer.dart`, seller work in `seller.dart`, and data/voice work behind `market.dart` and `voice.dart`. For a future backend, start with `profiles`, `seller_profiles`, `products`, `product_media`, `saved_items`, `orders` and `order_items`. Verify seller and product approval independently at public reads, enforce ownership with RLS, and create orders via a stock-checking transaction. The starter has no backend credentials or network API keys. Android speech availability is device dependent.
+1. UI features (`features/buyer/`, `features/seller/`) depend only on `core/` and `l10n/`, never on `features/backend/` implementations or on each other.
+2. Data persistence and voice engines sit behind interfaces in `core/repositories/`. Replacing local implementations with Supabase or cloud voice APIs requires wiring new implementations into `MarketStore` without rewriting UI screens.

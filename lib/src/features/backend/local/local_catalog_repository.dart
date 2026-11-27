@@ -1,0 +1,99 @@
+import '../../../core/contracts/contracts.dart';
+import '../../../core/repositories/repositories.dart';
+import 'seed_data.dart';
+
+/// Local demo implementation of [CatalogRepository].
+///
+/// Enforces the marketplace invariant that only approved products from
+/// approved sellers appear in public catalog reads.
+class LocalCatalogRepository implements CatalogRepository {
+  LocalCatalogRepository({
+    this.preferences,
+    List<Product>? initialProducts,
+    List<SellerShop>? initialShops,
+  }) : _products = List<Product>.of(initialProducts ?? catalog),
+       _shops = {
+         for (final shop in initialShops ?? demoSellerShops) shop.id: shop,
+       };
+
+  final PreferencesRepository? preferences;
+  final List<Product> _products;
+  final Map<String, SellerShop> _shops;
+  final Set<String> _inMemorySaved = {};
+
+  @override
+  List<Product> get currentPublicCatalog => _products
+      .where((product) {
+        final shop = _shops[product.shopId];
+        return shop != null && product.isOfferedForSale(shop);
+      })
+      .toList(growable: false);
+
+  @override
+  Future<List<Product>> listPublicCatalog({
+    Category? category,
+    String? query,
+  }) async {
+    final normalized = (query ?? '').trim().toLowerCase();
+    return currentPublicCatalog
+        .where((item) {
+          final matchesCategory = category == null || item.category == category;
+          if (!matchesCategory) return false;
+          if (normalized.isEmpty) return true;
+          return [
+            item.id,
+            item.en,
+            item.hi,
+            item.shop,
+            item.category.en,
+            item.category.hi,
+          ].any((value) => value.toLowerCase().contains(normalized));
+        })
+        .toList(growable: false);
+  }
+
+  @override
+  Future<List<Product>> listSellerProducts(String shopId) async => _products
+      .where((product) => product.shopId == shopId)
+      .toList(growable: false);
+
+  @override
+  Future<Product?> getProductById(String productId) async =>
+      _products.where((product) => product.id == productId).firstOrNull;
+
+  @override
+  Future<Product> saveSellerProduct(Product product) async {
+    final index = _products.indexWhere((existing) => existing.id == product.id);
+    if (index >= 0) {
+      _products[index] = product;
+    } else {
+      _products.add(product);
+    }
+    return product;
+  }
+
+  @override
+  Future<List<String>> listSavedProductIds(String userId) async {
+    final prefs = preferences;
+    if (prefs != null) return prefs.savedProductIds;
+    return _inMemorySaved.toList(growable: false);
+  }
+
+  @override
+  Future<bool> toggleSavedProduct(String userId, String productId) async {
+    final current = {...await listSavedProductIds(userId)};
+    final saved = current.add(productId);
+    if (!saved) {
+      current.remove(productId);
+    }
+    final prefs = preferences;
+    if (prefs != null) {
+      await prefs.setSavedProductIds(current.toList());
+    } else {
+      _inMemorySaved
+        ..clear()
+        ..addAll(current);
+    }
+    return saved;
+  }
+}

@@ -1,0 +1,84 @@
+{
+  "@@locale": "en",
+  "appTitle": "Karigar",
+  "welcomeHeadline": "Made by hand.\nFound by heart.",
+  "welcomeSubtitle": "Discover independent makers or give your craft a home.",
+  "exploreButton": "I want to explore",
+  "sellButton": "I want to sell",
+  "localDemoLabel": "Local demo",
+  "languageLabel": "Language",
+  "englishLabel": "English",
+  "hindiLabel": "हिन्दी",
+  "buyerTagline": "The handmade market",
+  "navDiscover": "Discover",
+  "navSaved": "Saved",
+  "navProfile": "Profile",
+  "demoShopperTitle": "Demo shopper",
+  "demoShopperSubtitle": "Explore the marketplace or open the sample shop’s studio.",
+  "openSellerStudio": "Open Seller Studio",
+  "savedEmptyState": "Save a product to find it here.",
+  "searchEmptyState": "No matches. Try another search.",
+  "searchHint": "Find something handmade",
+  "clearSearchTooltip": "Clear search",
+  "voiceSearchTooltip": "Search by voice",
+  "voiceSearchPromptHint": "Try “show me diyas”",
+  "allCraftsFilter": "All crafts",
+  "categoryPottery": "Pottery",
+  "categoryTextiles": "Textiles",
+  "categoryDecor": "Home decor",
+  "heroBannerTitle": "From the maker’s\nhands to yours.",
+  "exploreMarketHeading": "Explore the market",
+  "removeFromSavedTooltip": "Remove from saved",
+  "saveTooltip": "Save",
+  "sampleListingNote": "Sample listing for the marketplace demo.",
+  "demoCheckoutButton": "Demo checkout",
+  "confirmDemoOrderTitle": "Confirm demo order",
+  "confirmDemoOrderBody": "{title} · {price}\nNo payment will be collected.",
+  "@confirmDemoOrderBody": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      },
+      "price": {
+        "type": "String"
+      }
+    }
+  },
+  "cancelButton": "Cancel",
+  "placeOrderButton": "Place order",
+  "demoOrderPlaced": "Demo order placed",
+  "orderSaveError": "Could not save the order. Try again.",
+  "sellerStudioSubtitle": "Seller Studio",
+  "askStudioTooltip": "Ask the studio",
+  "sellerVoicePromptHint": "Try “How many orders today?”",
+  "navHome": "Home",
+  "navOrders": "Orders",
+  "navShop": "Shop",
+  "sellerGreeting": "Hello, Lakshmi.",
+  "sampleShopLabel": "Sample shop",
+  "askYourStudioHeading": "Ask your studio",
+  "ordersTodayLabel": "Orders today",
+  "demoSalesTodayLabel": "Demo sales today",
+  "myProductsHeading": "My products",
+  "demoOrdersHeading": "Demo orders",
+  "sellerOrdersEmpty": "Place a demo order from this shop in Buyer Mode to see it here.",
+  "samplePotteryDescription": "Sample pottery shop in the local demo.",
+  "openMarketplaceButton": "Open the marketplace",
+  "studioAssistantTitle": "Studio assistant",
+  "doneButton": "Done",
+  "speakOrTypeTitle": "Speak or type",
+  "deviceSpeechNotice": "Your device speech service processes microphone input.",
+  "stopListeningButton": "Stop listening",
+  "useMicrophoneButton": "Use microphone",
+  "speechUnavailableError": "Speech is unavailable. Check your microphone permission and speech language, or type below.",
+  "continueButton": "Continue",
+  "sellerTodayOrdersReply": "You received {count, plural, =1{1 demo order} other{{count} demo orders}} today.",
+  "@sellerTodayOrdersReply": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "sellerUnknownIntentReply": "Try asking for today’s order count or say “show orders”."
+}
