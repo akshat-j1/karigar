@@ -1,0 +1,22 @@
+name: bol_dukaan
+description: Voice-first artisan marketplace Android starter.
+publish_to: none
+version: 0.1.0+1
+environment:
+  sdk: ^3.14.0
+  flutter: ">=3.50.0"
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_staggered_grid_view: ^0.7.0
+  material_ui: ^1.11.1
+  shared_preferences: ^2.5.3
+  speech_to_text: ^7.5.0
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/images/
