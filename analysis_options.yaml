@@ -3,4 +3,5 @@ analyzer:
     - build/**
     - android/**
     - lib/l10n/app_localizations*.dart
+    - web/**
 include: package:flutter_lints/flutter.yaml
