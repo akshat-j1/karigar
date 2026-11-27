@@ -1,4 +1,4 @@
-# Bol Dukaan
+# Karigar · कारीगर
 
 A Flutter Android starter for a voice-first artisan marketplace. Browse a photo-led buyer feed, place a demo order, then see it in the separate Seller Studio. English and Hindi are available in both experiences.
 
@@ -11,7 +11,11 @@ flutter pub get
 flutter run
 ```
 
-Connect an Android device or start an emulator before running. Use `flutter build apk --debug --target-platform android-arm64` for an ARM64 debug APK at `build/app/outputs/flutter-apk/app-debug.apk`.
+Connect an Android device or start an emulator before running. Use `flutter build apk --debug` to generate `build/app/outputs/flutter-apk/app-debug.apk`. Add `--target-platform android-arm64` to build only the ARM64 Flutter engine.
+
+## Android app identity
+
+The Android application ID is `com.boldukaan.bol_dukaan`. Keeping it and the same signing key lets Android update a compatible existing install and retain its local data. For a separate future app, consider `com.akshatjain.karigar` and plan any data migration before changing the ID.
 
 ## Try the demo
 

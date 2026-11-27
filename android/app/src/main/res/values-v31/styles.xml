@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="LaunchTheme" parent="@android:style/Theme.Light.NoTitleBar">
+        <item name="android:windowBackground">@color/karigar_cream</item>
+        <item name="android:windowSplashScreenBackground">@color/karigar_cream</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/karigar_launcher_foreground</item>
+        <item name="android:windowSplashScreenIconBackgroundColor">@color/karigar_rust</item>
+    </style>
+</resources>

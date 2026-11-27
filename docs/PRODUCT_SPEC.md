@@ -1,6 +1,6 @@
 # Starter product scope
 
-Bol Dukaan is an Android marketplace concept for Indian makers. The starter has an English/Hindi welcome screen, persistent mode selection, buyer discovery and a separate Seller Studio.
+Karigar is an Android marketplace concept for Indian makers. The starter has an English/Hindi welcome screen, persistent mode selection, buyer discovery and a separate Seller Studio.
 
 | Buyer | Seller |
 | --- | --- |

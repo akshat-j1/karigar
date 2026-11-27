@@ -62,18 +62,17 @@ class CraftPhoto extends StatelessWidget {
   );
 }
 
+String brandName(MarketStore store) => store.t('Karigar', 'कारीगर');
+
 class BrandMark extends StatelessWidget {
   const BrandMark({super.key});
 
   @override
-  Widget build(BuildContext context) => Container(
+  Widget build(BuildContext context) => Image.asset(
+    'assets/brand/karigar_mark.png',
     width: 42,
     height: 42,
-    decoration: BoxDecoration(
-      color: sand,
-      borderRadius: BorderRadius.circular(14),
-    ),
-    child: const Icon(Icons.grass_rounded, color: rust, size: 25),
+    excludeFromSemantics: true,
   );
 }
 

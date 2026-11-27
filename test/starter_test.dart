@@ -1,5 +1,5 @@
-import 'package:bol_dukaan/main.dart';
-import 'package:bol_dukaan/src/market.dart';
+import 'package:karigar/main.dart';
+import 'package:karigar/src/market.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -14,8 +14,14 @@ void main() {
     await tester.binding.setSurfaceSize(const Size(430, 960));
     addTearDown(() => tester.binding.setSurfaceSize(null));
 
-    await tester.pumpWidget(BolDukaan(store: store));
+    await tester.pumpWidget(KarigarApp(store: store));
+    expect(find.text('Karigar'), findsOneWidget);
+    expect(
+      tester.widget<MaterialApp>(find.byType(MaterialApp)).title,
+      'Karigar',
+    );
     await tap(tester, find.text('I want to explore'));
+    expect(find.text('Karigar'), findsOneWidget);
     await tap(tester, find.text('Clay diya set'));
     await tap(tester, find.text('Demo checkout'));
     await tap(tester, find.text('Place order'));
@@ -25,9 +31,15 @@ void main() {
     await tester.pumpAndSettle();
     await tap(tester, find.text('Profile'));
     await tap(tester, find.text('Open Seller Studio'));
+    expect(find.text('Karigar'), findsOneWidget);
 
     await tap(tester, find.byTooltip('Language'));
     await tap(tester, find.text('हिन्दी'));
+    expect(find.text('कारीगर'), findsOneWidget);
+    expect(
+      tester.widget<MaterialApp>(find.byType(MaterialApp)).title,
+      'कारीगर',
+    );
     await tap(tester, find.byTooltip('स्टूडियो से पूछें'));
     await tester.enterText(find.byType(TextField), 'आज कितने ऑर्डर आए?');
     await tap(tester, find.text('आगे बढ़ें'));
