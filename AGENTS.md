@@ -1,4 +1,4 @@
-# Bol Dukaan
+# Karigar
 
 - Keep Buyer Mode and Seller Studio first-class screens with shared data.
 - Preserve language and mode selections across restarts.

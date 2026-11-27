@@ -9,11 +9,11 @@ import 'src/seller.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   final store = MarketStore(await SharedPreferences.getInstance());
-  runApp(BolDukaan(store: store));
+  runApp(KarigarApp(store: store));
 }
 
-class BolDukaan extends StatelessWidget {
-  const BolDukaan({super.key, required this.store});
+class KarigarApp extends StatelessWidget {
+  const KarigarApp({super.key, required this.store});
   final MarketStore store;
 
   @override
@@ -21,7 +21,7 @@ class BolDukaan extends StatelessWidget {
     listenable: store,
     builder: (context, child) => MaterialApp(
       debugShowCheckedModeBanner: false,
-      title: 'Bol Dukaan',
+      title: brandName(store),
       theme: marketTheme(),
       locale: Locale(store.hindi ? 'hi' : 'en'),
       supportedLocales: const [Locale('en'), Locale('hi')],
@@ -51,7 +51,7 @@ class Welcome extends StatelessWidget {
               const SizedBox(width: 10),
               Expanded(
                 child: Text(
-                  'Bol Dukaan',
+                  brandName(store),
                   style: Theme.of(context).textTheme.titleLarge,
                 ),
               ),

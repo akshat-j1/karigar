@@ -1,5 +1,5 @@
-name: bol_dukaan
-description: Voice-first artisan marketplace Android starter.
+name: karigar
+description: Karigar is a voice-first artisan marketplace Android starter.
 publish_to: none
 version: 0.1.0+1
 environment:
@@ -20,3 +20,4 @@ flutter:
   uses-material-design: true
   assets:
     - assets/images/
+    - assets/brand/karigar_mark.png

@@ -79,7 +79,7 @@ class _SellerHomeState extends State<SellerHome> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Bol Dukaan',
+                      brandName(store),
                       style: Theme.of(context).textTheme.titleLarge?.copyWith(
                         fontFamily: 'serif',
                         fontWeight: FontWeight.bold,
