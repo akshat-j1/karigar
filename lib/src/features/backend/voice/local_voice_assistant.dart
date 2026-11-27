@@ -25,8 +25,15 @@ class LocalVoiceAssistant implements VoiceAssistantService {
     if (RegExp(r'verify|verification|approved|सत्यापन').hasMatch(text)) {
       return SellerIntent.verificationStatus;
     }
-    if (RegExp(r'add product|new product|उत्पाद जोड़').hasMatch(text)) {
-      return SellerIntent.addProductDraft;
+    if (RegExp(r'new product|add product|नया उत्पाद|उत्पाद जोड़')
+        .hasMatch(text)) {
+      return SellerIntent.createProduct;
+    }
+    if (RegExp(r'price|कीमत|भाव|दाम').hasMatch(text)) {
+      return SellerIntent.updateProductPrice;
+    }
+    if (RegExp(r'stock|स्टॉक').hasMatch(text)) {
+      return SellerIntent.updateStock;
     }
     if (!RegExp(r'order|ऑर्डर|आर्डर').hasMatch(text)) {
       return SellerIntent.unknown;
@@ -51,6 +58,7 @@ class LocalVoiceAssistant implements VoiceAssistantService {
         messageEn: 'Please speak or type a command first.',
         messageHi: 'कृपया पहले कुछ बोलें या लिखें।',
         action: VoiceActionType.showGuidance,
+        kind: VoiceResponseKind.retry,
         languageCode: command.languageCode,
         status: VoiceSessionState.failed,
         isSimulated: true,
@@ -63,6 +71,7 @@ class LocalVoiceAssistant implements VoiceAssistantService {
         messageEn: 'Showing results for "$normalized".',
         messageHi: '"$normalized" के परिणाम दिखा रहे हैं।',
         action: VoiceActionType.filterCatalog,
+        kind: VoiceResponseKind.answer,
         intentName: 'searchCatalog',
         parameters: {'query': normalized},
         languageCode: command.languageCode,
@@ -74,11 +83,35 @@ class LocalVoiceAssistant implements VoiceAssistantService {
     }
 
     final intent = parseSellerIntent(command.rawText);
+    if (SpokenAmountGuardrail.requiresExplicitConfirmation(intent)) {
+      return VoiceResponse(
+        messageEn: 'Please review and confirm this change before saving.',
+        messageHi: 'सहेजने से पहले कृपया इस बदलाव की पुष्टि करें।',
+        action: VoiceActionType.requestConfirmation,
+        kind: VoiceResponseKind.confirmation,
+        intentName: intent.name,
+        languageCode: command.languageCode,
+        sellerIntent: intent,
+        requiresConfirmation: true,
+        status: VoiceSessionState.confirming,
+        confirmation: VoiceConfirmation(
+          pendingActionId: 'local_preview_${intent.name}',
+          titleEn: 'Confirm action',
+          titleHi: 'कार्रवाई की पुष्टि करें',
+          lines: [
+            VoiceConfirmationLine(label: 'Command', value: command.rawText),
+          ],
+        ),
+        isSimulated: true,
+      );
+    }
+
     return switch (intent) {
       SellerIntent.showOrders => VoiceResponse(
         messageEn: 'Opening your demo orders.',
         messageHi: 'आपके डेमो ऑर्डर खोल रहे हैं।',
         action: VoiceActionType.navigateToOrders,
+        kind: VoiceResponseKind.navigate,
         intentName: 'showOrders',
         languageCode: command.languageCode,
         sellerIntent: intent,
@@ -90,19 +123,20 @@ class LocalVoiceAssistant implements VoiceAssistantService {
             'You received ${todayOrderCount == 1 ? '1 demo order' : '$todayOrderCount demo orders'} today.',
         messageHi: 'आज आपको $todayOrderCount डेमो ऑर्डर मिले।',
         action: VoiceActionType.replyOnly,
+        kind: VoiceResponseKind.answer,
         intentName: 'todayOrders',
         parameters: {'count': todayOrderCount},
         languageCode: command.languageCode,
         sellerIntent: intent,
+        cards: [VoiceMetricCard(label: 'Orders', value: '$todayOrderCount')],
         status: VoiceSessionState.completed,
         isSimulated: true,
       ),
-      SellerIntent.addProductDraft ||
-      SellerIntent.verificationStatus ||
-      SellerIntent.unknown => VoiceResponse(
+      _ => VoiceResponse(
         messageEn: 'Try asking for today’s order count or say “show orders”.',
         messageHi: 'आज के ऑर्डर की संख्या पूछें या “ऑर्डर दिखाओ” कहें।',
         action: VoiceActionType.showGuidance,
+        kind: VoiceResponseKind.answer,
         intentName: intent.name,
         languageCode: command.languageCode,
         sellerIntent: intent,
@@ -111,4 +145,27 @@ class LocalVoiceAssistant implements VoiceAssistantService {
       ),
     };
   }
+
+  @override
+  Future<VoiceResponse> submitConfirmation({
+    required String pendingActionId,
+    required bool confirmed,
+    String? conversationToken,
+  }) async => VoiceResponse(
+    messageEn: confirmed
+        ? 'Local confirmation is preview-only until backend persistence is enabled.'
+        : 'Cancelled.',
+    messageHi: confirmed
+        ? 'बैकएंड जुड़ने तक यह पुष्टि केवल पूर्वावलोकन है।'
+        : 'रद्द कर दिया गया।',
+    action: VoiceActionType.replyOnly,
+    kind: confirmed
+        ? VoiceResponseKind.confirmationReply
+        : VoiceResponseKind.cancelled,
+    status: confirmed
+        ? VoiceSessionState.completed
+        : VoiceSessionState.cancelled,
+    conversationToken: conversationToken,
+    isSimulated: true,
+  );
 }

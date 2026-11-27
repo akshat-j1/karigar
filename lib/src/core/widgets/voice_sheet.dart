@@ -4,12 +4,13 @@ import 'package:material_ui/material_ui.dart';
 import '../contracts/contracts.dart';
 import '../repositories/repositories.dart';
 
-/// Opens the voice-first input sheet with a typed fallback path.
+/// Opens the voice-first input sheet with a permanently available typed path.
 Future<String?> openVoiceSheet(
   BuildContext context, {
   required SpeechCaptureService speechService,
   required String languageCode,
   required String hint,
+  VoiceSessionConfig config = const VoiceSessionConfig(),
 }) => showModalBottomSheet<String>(
   context: context,
   isScrollControlled: true,
@@ -18,6 +19,7 @@ Future<String?> openVoiceSheet(
     speechService: speechService,
     languageCode: languageCode,
     hint: hint,
+    config: config,
   ),
 );
 
@@ -26,11 +28,13 @@ class _VoiceSheet extends StatefulWidget {
     required this.speechService,
     required this.languageCode,
     required this.hint,
+    required this.config,
   });
 
   final SpeechCaptureService speechService;
   final String languageCode;
   final String hint;
+  final VoiceSessionConfig config;
 
   @override
   State<_VoiceSheet> createState() => _VoiceSheetState();
@@ -39,6 +43,7 @@ class _VoiceSheet extends StatefulWidget {
 class _VoiceSheetState extends State<_VoiceSheet> {
   final controller = TextEditingController();
   VoiceSessionState sessionState = VoiceSessionState.idle;
+  int failedAttempts = 0;
   bool busy = false;
   String? error;
 
@@ -63,6 +68,7 @@ class _VoiceSheetState extends State<_VoiceSheet> {
         onTranscript: (transcript) {
           if (!mounted) return;
           controller.text = transcript;
+          failedAttempts = 0;
         },
         onListeningChanged: (listening) {
           if (!mounted) return;
@@ -85,7 +91,10 @@ class _VoiceSheetState extends State<_VoiceSheet> {
     if (!mounted) return;
     final l10n = AppLocalizations.of(context)!;
     setState(() {
-      sessionState = VoiceSessionState.failed;
+      failedAttempts += 1;
+      sessionState = failedAttempts >= widget.config.maxFailuresBeforeManual
+          ? VoiceSessionState.manual
+          : VoiceSessionState.failed;
       error = l10n.speechUnavailableError;
     });
   }

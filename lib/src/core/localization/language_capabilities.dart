@@ -3,29 +3,49 @@ import 'dart:ui';
 import 'package:intl/intl.dart';
 
 /// Implementation status for each language capability across the app.
-enum CapabilitySupport { implemented, mocked, planned, unavailable }
+enum CapabilitySupport { implemented, mocked, beta, planned, unavailable }
+
+/// Writing script family for typography and line-height handling.
+enum ScriptFamily {
+  latin,
+  devanagari,
+  gujarati,
+  kannada,
+  tamil,
+  telugu,
+  bengali,
+  malayalam,
+}
 
 /// Language capability matrix separating UI, STT, AI responses, and TTS.
 class LanguageOption {
   const LanguageOption({
     required this.code,
+    required this.bcp47Tag,
     required this.nativeName,
     required this.englishName,
+    required this.scriptFamily,
     required this.interfaceSupport,
     required this.speechToTextSupport,
     required this.aiResponseSupport,
     required this.textToSpeechSupport,
     this.isSelectableInUi = false,
+    this.isFeatureFlagged = false,
+    this.isBeta = false,
   });
 
   final String code;
+  final String bcp47Tag;
   final String nativeName;
   final String englishName;
+  final ScriptFamily scriptFamily;
   final CapabilitySupport interfaceSupport;
   final CapabilitySupport speechToTextSupport;
   final CapabilitySupport aiResponseSupport;
   final CapabilitySupport textToSpeechSupport;
   final bool isSelectableInUi;
+  final bool isFeatureFlagged;
+  final bool isBeta;
 
   Locale get locale => Locale(code);
 }
@@ -37,8 +57,10 @@ class LanguageCapabilities {
   static const List<LanguageOption> all = [
     LanguageOption(
       code: 'en',
+      bcp47Tag: 'en-IN',
       nativeName: 'English',
       englishName: 'English',
+      scriptFamily: ScriptFamily.latin,
       interfaceSupport: CapabilitySupport.implemented,
       speechToTextSupport: CapabilitySupport.implemented,
       aiResponseSupport: CapabilitySupport.mocked,
@@ -47,8 +69,10 @@ class LanguageCapabilities {
     ),
     LanguageOption(
       code: 'hi',
+      bcp47Tag: 'hi-IN',
       nativeName: 'हिन्दी',
       englishName: 'Hindi',
+      scriptFamily: ScriptFamily.devanagari,
       interfaceSupport: CapabilitySupport.implemented,
       speechToTextSupport: CapabilitySupport.implemented,
       aiResponseSupport: CapabilitySupport.mocked,
@@ -57,17 +81,23 @@ class LanguageCapabilities {
     ),
     LanguageOption(
       code: 'mr',
+      bcp47Tag: 'mr-IN',
       nativeName: 'मराठी',
       englishName: 'Marathi',
+      scriptFamily: ScriptFamily.devanagari,
       interfaceSupport: CapabilitySupport.planned,
       speechToTextSupport: CapabilitySupport.planned,
       aiResponseSupport: CapabilitySupport.planned,
       textToSpeechSupport: CapabilitySupport.planned,
+      isFeatureFlagged: true,
+      isBeta: true,
     ),
     LanguageOption(
       code: 'kn',
+      bcp47Tag: 'kn-IN',
       nativeName: 'ಕನ್ನಡ',
       englishName: 'Kannada',
+      scriptFamily: ScriptFamily.kannada,
       interfaceSupport: CapabilitySupport.planned,
       speechToTextSupport: CapabilitySupport.planned,
       aiResponseSupport: CapabilitySupport.planned,
@@ -75,8 +105,10 @@ class LanguageCapabilities {
     ),
     LanguageOption(
       code: 'ta',
+      bcp47Tag: 'ta-IN',
       nativeName: 'தமிழ்',
       englishName: 'Tamil',
+      scriptFamily: ScriptFamily.tamil,
       interfaceSupport: CapabilitySupport.planned,
       speechToTextSupport: CapabilitySupport.planned,
       aiResponseSupport: CapabilitySupport.planned,
@@ -84,8 +116,10 @@ class LanguageCapabilities {
     ),
     LanguageOption(
       code: 'te',
+      bcp47Tag: 'te-IN',
       nativeName: 'తెలుగు',
       englishName: 'Telugu',
+      scriptFamily: ScriptFamily.telugu,
       interfaceSupport: CapabilitySupport.planned,
       speechToTextSupport: CapabilitySupport.planned,
       aiResponseSupport: CapabilitySupport.planned,
@@ -93,8 +127,10 @@ class LanguageCapabilities {
     ),
     LanguageOption(
       code: 'bn',
+      bcp47Tag: 'bn-IN',
       nativeName: 'বাংলা',
       englishName: 'Bengali',
+      scriptFamily: ScriptFamily.bengali,
       interfaceSupport: CapabilitySupport.planned,
       speechToTextSupport: CapabilitySupport.planned,
       aiResponseSupport: CapabilitySupport.planned,
@@ -102,8 +138,10 @@ class LanguageCapabilities {
     ),
     LanguageOption(
       code: 'gu',
+      bcp47Tag: 'gu-IN',
       nativeName: 'ગુજરાતી',
       englishName: 'Gujarati',
+      scriptFamily: ScriptFamily.gujarati,
       interfaceSupport: CapabilitySupport.planned,
       speechToTextSupport: CapabilitySupport.planned,
       aiResponseSupport: CapabilitySupport.planned,
@@ -111,8 +149,10 @@ class LanguageCapabilities {
     ),
     LanguageOption(
       code: 'ml',
+      bcp47Tag: 'ml-IN',
       nativeName: 'മലയാളം',
       englishName: 'Malayalam',
+      scriptFamily: ScriptFamily.malayalam,
       interfaceSupport: CapabilitySupport.planned,
       speechToTextSupport: CapabilitySupport.planned,
       aiResponseSupport: CapabilitySupport.planned,
@@ -149,6 +189,20 @@ class LanguageCapabilities {
       (option) => option.code == resolved,
       orElse: () => all.first,
     );
+  }
+
+  /// Returns registry entry by exact code (including planned/Beta languages).
+  static LanguageOption? registryEntry(String? languageCode) {
+    if (languageCode == null || languageCode.trim().isEmpty) return null;
+    final primary = languageCode
+        .trim()
+        .toLowerCase()
+        .split(RegExp(r'[-_]'))
+        .first;
+    for (final option in all) {
+      if (option.code == primary) return option;
+    }
+    return null;
   }
 }
 

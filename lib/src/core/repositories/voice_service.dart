@@ -8,8 +8,42 @@ enum MicrophonePermissionStatus {
   unavailable,
 }
 
+/// Runtime availability metadata for an interchangeable speech provider.
+class SpeechProviderStatus {
+  const SpeechProviderStatus({
+    required this.providerId,
+    required this.isConfigured,
+    required this.isAvailable,
+    this.disabledReason,
+  });
+
+  final SpeechProviderId providerId;
+  final bool isConfigured;
+  final bool isAvailable;
+  final String? disabledReason;
+}
+
+/// Normalized transcript result returned by remote or local STT providers.
+class SpeechTranscriptionResult {
+  const SpeechTranscriptionResult({
+    required this.transcript,
+    required this.languageCode,
+    required this.providerId,
+    this.latencyMs,
+    this.confidence,
+  });
+
+  final String transcript;
+  final String languageCode;
+  final SpeechProviderId providerId;
+  final int? latencyMs;
+  final double? confidence;
+}
+
 /// Boundary for device or cloud audio-to-text capture.
 abstract class SpeechCaptureService {
+  SpeechProviderId get providerId;
+  Future<SpeechProviderStatus> providerStatus();
   Future<MicrophonePermissionStatus> checkPermission();
   Future<bool> supportsLanguage(String languageCode);
 
@@ -22,6 +56,19 @@ abstract class SpeechCaptureService {
 
   Future<void> stopListening();
   Future<void> cancel();
+}
+
+/// Boundary for uploading recorded native audio clips to server STT
+/// (e.g., Sarvam `saaras:v4` or partner-gated Wispr Flow).
+abstract class AudioTranscriptionService {
+  SpeechProviderId get providerId;
+  Future<SpeechProviderStatus> providerStatus();
+
+  Future<SpeechTranscriptionResult> transcribeAudio({
+    required List<int> audioBytes,
+    required String mimeType,
+    required String languageCode,
+  });
 }
 
 /// Boundary for deterministic or AI-backed command intent resolution.
@@ -40,9 +87,16 @@ abstract class VoiceAssistantService {
     VoiceCommand command, {
     int todayOrderCount = 0,
   });
+
+  /// Executes or rejects a previously issued [VoiceConfirmation].
+  Future<VoiceResponse> submitConfirmation({
+    required String pendingActionId,
+    required bool confirmed,
+    String? conversationToken,
+  });
 }
 
-/// Boundary for optional spoken playback (Sarvam / Azure TTS in future).
+/// Boundary for optional spoken playback (Sarvam / Azure Neural TTS in future).
 abstract class TextToSpeechService {
   bool get isAvailable;
   Future<void> speak(String text, {required String languageCode});

@@ -1,5 +1,6 @@
 import 'package:speech_to_text/speech_to_text.dart';
 
+import '../../../core/contracts/contracts.dart';
 import '../../../core/repositories/repositories.dart';
 
 /// On-device Android speech capture powered by `speech_to_text`.
@@ -12,6 +13,22 @@ class DeviceSpeechService implements SpeechCaptureService {
   final SpeechToText _speech;
   void Function(bool listening)? _onListeningChanged;
   void Function(String? reason)? _onError;
+
+  @override
+  SpeechProviderId get providerId => SpeechProviderId.device;
+
+  @override
+  Future<SpeechProviderStatus> providerStatus() async {
+    final permission = await checkPermission();
+    return SpeechProviderStatus(
+      providerId: providerId,
+      isConfigured: true,
+      isAvailable: permission == MicrophonePermissionStatus.granted,
+      disabledReason: permission == MicrophonePermissionStatus.granted
+          ? null
+          : 'Device microphone permission or speech service unavailable',
+    );
+  }
 
   @override
   Future<MicrophonePermissionStatus> checkPermission() async {

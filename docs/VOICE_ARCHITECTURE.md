@@ -1,22 +1,24 @@
 # Voice Architecture
 
-## Current implementation vs. planned integrations
+## Lessons adapted from Bol Dukaan (`bol-dukaan` web app)
 
-- **Implemented (device-dependent)**: `DeviceSpeechService` wraps `speech_to_text` (`RECORD_AUDIO` permission, Android `RecognitionService` query, prefers `*-IN` locale variants for `en` and `hi`).
-- **Implemented (mocked NLU)**: `LocalVoiceAssistant` resolves deterministic English and Hindi patterns (`todayOrders`, `showOrders`, `addProductDraft`, `verificationStatus`, and `normalizeBuyerQuery`) and marks every response `isSimulated: true`.
-- **Typed fallback**: `openVoiceSheet` (`lib/src/core/widgets/voice_sheet.dart`) always provides a text field alongside the microphone button.
-- **Not yet integrated**: Wispr Flow, Sarvam AI STT/TTS, Azure TTS, and Groq LLM intent extraction. `NoopTextToSpeechService` reports `isAvailable == false`.
+Source-level audit of `https://github.com/akshat-j1/bol-dukaan` identified proven server-side patterns that Karigar's Flutter contracts now support without importing browser-only code (`MediaRecorder`, `AudioContext`/`AnalyserNode`, `window.SpeechRecognition`, `SpeechSynthesis`, HTML `<canvas>`):
 
-## Session states & contracts
+1. **Three progressive interaction levels (`VoiceCapabilityLevel`)**:
+   - `basicCommand`: Single-turn command/search with typed fallback (active locally).
+   - `multiTurnAssistant`: Slot-filling clarification (`clarifyToken`), inline corrections (`"नहीं, बीस नहीं, पच्चीस रुपये"` via `supersedesPendingActionId`), pronoun context (`conversationToken`), and structured business summary cards (`VoiceMetricCard`).
+   - `handsFreeConversation`: Strictly opt-in (`VoiceSessionConfig.handsFreeEnabled == false` by default), with mic mute during `VoiceSessionState.speaking`, `280ms` echo-tail delay, turn/idle caps (`maxHandsFreeTurns = 12`, `maxHandsFreeIdleTurns = 2`), and automatic escalation to `VoiceSessionState.manual` after `maxFailuresBeforeManual = 2`.
+2. **State machine (`VoiceSessionState`)**:
+   `idle` -> `listening` -> `transcribing` -> `interpreting` -> (`clarifying` | `confirming`) -> `executing` -> `speaking` -> `completed` | `cancelled` | `failed` | `manual`.
+3. **Mandatory safeguards & editable transcripts**:
+   - All mutating `SellerIntent`s (`createShop`, `createProduct`, `publishProduct`, `updateProductPrice`, `updateStock`, `recordPurchase`, `recordPayment`, `recordReceivable`) set `requiresConfirmation == true`.
+   - `SpokenAmountGuardrail` enforces production bounds (`maxRupees = 10,000,000`, `maxQuantity = 100,000`). Spoken prices, quantities, and partial payments must be reconciled server-side against the raw transcript and executed via single-use HMAC-signed confirmation tokens (`pending_actions`).
+   - Touch controls, editable transcripts (`isTranscriptEditable == true`), and typed commands remain permanently available (`openVoiceSheet`).
 
-Voice sessions follow `VoiceSessionState`:
-`idle` -> `listening` -> `processing` -> `confirming` (for mutations) -> `completed` | `failed`.
+## Speech provider interchangeability
 
-Interfaces in `lib/src/core/repositories/voice_service.dart`:
-- `SpeechCaptureService`: permission checks, language support check, audio capture callbacks.
-- `VoiceAssistantService`: `validateCommand`, `parseSellerIntent`, `normalizeBuyerQuery`, `processCommand` returning typed `VoiceResponse` (`intentName`, `parameters`, `confidence`, `requiresConfirmation`, `action`).
-- `TextToSpeechService`: optional spoken response playback.
-
-## Safety rules
-
-- LLMs must never generate raw SQL or execute arbitrary client/database actions; intents must map to an allowlisted `VoiceActionType` and validated parameters, with explicit user confirmation (`confirming` state) before mutating shop/product/order records.
+- **Implemented (device-dependent)**: `DeviceSpeechService` (`SpeechProviderId.device`, wraps Android `speech_to_text` with `RECORD_AUDIO` and `RecognitionService` query).
+- **Implemented (mocked local NLU)**: `LocalVoiceAssistant` classifies buyer queries and seller intents deterministically (`isSimulated: true`), marking mutating commands with `VoiceResponseKind.confirmation`.
+- **Contract-ready for server STT**: `AudioTranscriptionService` supports uploading native mobile audio clips (`<= 25s`, AAC/M4A/WAV/Opus) to authenticated backend endpoints (`/api/voice/transcribe` -> Sarvam `saaras:v4` or future partner STT).
+- **Wispr Flow stub**: `WisprSpeechServiceStub` (`SpeechProviderId.wispr`) honestly reports `isConfigured: false` until partner API credentials exist; it never fabricates transcripts.
+- **TTS boundary**: `NoopTextToSpeechService` reports `isAvailable == false` until Azure Neural TTS (`/api/voice/speak`) or Sarvam TTS is wired.

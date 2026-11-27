@@ -1,29 +1,28 @@
 # Current Status
 
-Updated after the master baseline preparation on `main`.
+Updated after aligning Karigar's baseline with proven architectural patterns from `bol-dukaan`.
 
 ## 1. Fully implemented and tested
 
-- **Onboarding, mode & language persistence**: Welcome screen (`English` / `हिन्दी`), persistent mode selection (`Experience.buyer` / `Experience.seller`), safe fallback to Welcome on invalid persisted mode, and `SharedPreferences` restoration across restarts.
-- **ARB localization & locale-aware formatting**: `AppLocalizations` generated from `lib/l10n/app_en.arb` and `lib/l10n/app_hi.arb`, `LanguageCapabilities` fallback resolution, and Indian-grouped INR formatting (`rupees()`).
-- **Buyer Mode**: Masonry catalog grid, category filtering, search + query normalization, save/unsave persistence, `Saved` tab, product detail screen, and demo checkout with confirmation and error handling.
-- **Seller Studio**: Dashboard metrics (`Orders today`, `Demo sales today`), sample product shelf, `Demo orders` list, typed Seller Studio assistant (`todayOrders`, `showOrders`, guidance fallback), and Shop mode-switch control.
-- **Moderation gate invariant**: `Product.isOfferedForSale(SellerShop)` and `LocalCatalogRepository` enforce independent seller approval, product approval, and positive stock checks.
+- **Onboarding, mode & language persistence**: Welcome screen (`English` / `हिन्दी`), persistent mode selection (`Experience.buyer` / `Experience.seller`), safe fallback on invalid persisted mode, and `SharedPreferences` restoration.
+- **ARB localization & capability registry**: `AppLocalizations` (`app_en.arb`, `app_hi.arb`), `LanguageCapabilities` with Marathi (`mr-IN`) Beta registry metadata (`isFeatureFlagged: true`), safe fallback to `en`, and Indian-grouped INR formatting (`rupees()`).
+- **Buyer Mode & Seller Studio**: Masonry catalog, search/category filters, saved items persistence, demo checkout, Seller Studio daily metrics, demo orders list, and typed/voice command routing.
+- **Voice & safety contracts**:
+  - 3-level voice contracts (`VoiceCapabilityLevel`), full multi-turn `VoiceSessionState` machine (`clarifying`, `confirming`, `speaking`, `manual`, etc.), `VoiceSessionConfig` (opt-in hands-free/TTS defaults), `SpokenAmountGuardrail`, `AudioTranscriptionService`, `WisprSpeechServiceStub`, and `PhotoQualityReport`.
+  - Independent seller & product moderation gate (`Product.isOfferedForSale`, `LocalCatalogRepository`).
 
 ## 2. Implemented but unverified on hardware
 
-- **On-device microphone capture (`DeviceSpeechService`)**: Integrated with `speech_to_text` (`RECORD_AUDIO`, `INTERNET`, Android `<queries>` for `RecognitionService`), but real Android speech recognition requires an Android device or emulator with Google speech services. Error handling and typed fallback are tested via `_FailingSpeechService` in widget tests.
+- **On-device microphone capture (`DeviceSpeechService`)**: Integrated with `speech_to_text`, unverified on physical Android hardware or an emulator (`adb devices` = 0 connected).
 
 ## 3. Mocked or simulated
 
-- **Catalog & shops (`seed_data.dart`)**: 4 bundled sample products across 3 demo shops (`Lakshmi Pottery`, `Thread & Loom`, `Kora Studio`) using Pexels sample images.
-- **Authentication (`LocalAuthRepository`)**: Single demo user (`demo_buyer_1`) with `AuthStatus.demo`; no login/OTP/session token flow yet.
-- **Checkout & payments (`LocalOrderRepository`)**: Simulated orders (`OrderStatus.demoPlaced`, `PaymentStatus.simulated`) stored locally in `SharedPreferences` (`orders` key).
-- **Voice AI / NLU (`LocalVoiceAssistant`)**: Deterministic English/Hindi regex matching (`isSimulated: true`), not cloud LLM or Sarvam/Wispr transcription.
+- **Catalog, auth & demo orders**: Seed data (`seed_data.dart`), `LocalAuthRepository` (`AuthStatus.demo`), and `LocalOrderRepository` (`PaymentStatus.simulated` in `SharedPreferences`).
+- **Voice AI (`LocalVoiceAssistant`)**: Deterministic local pattern matching (`isSimulated: true`), setting `requiresConfirmation: true` for mutating intents (`createProduct`, `updateProductPrice`, etc.).
+- **Wispr Flow & TTS**: `WisprSpeechServiceStub` and `NoopTextToSpeechService` honestly report unavailable/unconfigured status.
 
-## 4. Missing (planned milestones)
+## 4. Missing (next integration milestones)
 
-- Supabase client, authentication, PostgreSQL tables, RLS policies, and Storage media upload.
-- Seller onboarding UI, product creation/editing UI, moderation review workflow, and server-side order transactions.
-- Multi-item cart UI, artisan profile/story screens, social posts feed, and live notifications.
-- Cloud STT (Wispr Flow / Sarvam AI), LLM intent extraction (Groq), and TTS playback (Sarvam / Azure).
+- Supabase Flutter client (`supabase_flutter`), authenticated sessions, PostgreSQL tables/RLS/RPCs, and Storage photo uploads.
+- Native Android audio recording adapter (`AudioTranscriptionService` client for Sarvam `saaras:v4`), Groq multi-turn HTTP client, and Azure Neural TTS audio playback adapter.
+- Seller onboarding UI, voice/photo product creation screens, conversational khata ledger UI, multi-item cart/checkout UI, and Marathi ARB translations (`app_mr.arb`) pending native speaker review.

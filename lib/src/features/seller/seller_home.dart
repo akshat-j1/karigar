@@ -37,6 +37,9 @@ class _SellerHomeState extends State<SellerHome> {
         setState(() => tab = 1);
       case VoiceActionType.replyOnly:
         showReply(l10n.sellerTodayOrdersReply(count));
+      case VoiceActionType.requestClarification:
+      case VoiceActionType.requestConfirmation:
+        showReply(response.localizedMessage(store.hindi));
       case VoiceActionType.showGuidance:
       case VoiceActionType.none:
       case VoiceActionType.filterCatalog:

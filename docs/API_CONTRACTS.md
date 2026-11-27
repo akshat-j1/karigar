@@ -8,12 +8,17 @@
 - `OrderRepository`: `cachedOrders`, `listOrdersForShop()`, `listOrdersForBuyer()`, `placeSingleProductOrder()`, `placeCartOrder()`.
 - `CartRepository`: `cachedCart`, `loadCart()`, `saveCart()`, `clearCart()`.
 - `PreferencesRepository`: `isHindi`, `setHindi()`, `selectedExperience`, `setSelectedExperience()`, `savedProductIds`, `setSavedProductIds()`.
-- `SpeechCaptureService`, `VoiceAssistantService`, `TextToSpeechService`: voice capture, intent validation/resolution, and optional TTS playback.
+- `SpeechCaptureService`, `AudioTranscriptionService`, `VoiceAssistantService`, `TextToSpeechService`: interchangeable live/recorded STT, multi-turn intent resolution + confirmation, and optional TTS playback.
 
-## Future Supabase & Edge Function mapping
+## Reusable backend API contracts (compatible with Bol Dukaan)
 
-1. **Public catalog reads (`CatalogRepository`)**: Query `products` joined with `seller_profiles` and `product_media`. Enforce `seller_profiles.approval_status = 'approved'` AND `products.moderation_status = 'approved'` in PostgreSQL RLS policies, not only in Flutter UI.
-2. **Seller mutations (`SellerRepository`, `CatalogRepository`)**: Enforce `auth.uid() = owner_user_id` via RLS; sellers cannot self-approve `approval_status` or `moderation_status`.
-3. **Order placement (`OrderRepository`)**: Execute via a PostgreSQL RPC/transaction that reads authoritative product prices and stock server-side, verifies seller and product approval, decrements stock atomically, and inserts `orders` + `order_items`.
-4. **Voice AI (`VoiceAssistantService`)**: Forward audio/transcripts to authenticated server endpoints / Supabase Edge Functions so third-party STT, LLM, and TTS API keys stay off the client.
-5. **Local persistence compatibility**: `LocalOrderRepository` reads both the starter `{'id', 'date'}` JSON format and full `Order.toJson()` records under the `SharedPreferences` `'orders'` key.
+1. **Voice pipeline**:
+   - `POST /api/voice/transcribe`: authenticated native audio upload (`<= 25s`) -> Sarvam `saaras:v4` (or partner Wispr), returning `{ transcript, languageCode, latencyMs }`.
+   - `POST /api/voice/interpret`: transcript + optional `clarifyToken` / `confirmToken` / `conversationToken` -> Groq `gpt-oss-120b` + deterministic offline fallback + server-side transcript money/quantity verification -> returns `answer`, `clarify`, `confirmation`, `navigate`, `photo_action`, `repeat_confirmation`, or `cancelled`.
+   - `POST /api/actions/execute`: submits `{ pendingActionId, decision }` (never client-mutable payload) to single-use HMAC-verified `execute_pending_action` RPC.
+   - `POST /api/voice/speak`: server-side Azure Neural TTS returning `audio/mpeg` (`hi-IN-SwaraNeural`, `en-IN-NeerjaNeural`, `mr-IN-AarohiNeural`).
+2. **Marketplace & moderation**:
+   - Public catalog reads enforce `seller_profiles.approval_status = 'approved'` AND `products.moderation_status = 'approved'` in PostgreSQL RLS.
+   - `POST /api/checkout` executes atomic `place_order(...)` RPC with idempotency key, `FOR UPDATE` stock locks, and server-side price calculation.
+3. **Photography guidance**:
+   - `PhotoQualityReport` (`lib/src/core/contracts/photo_quality.dart`) mirrors Bol Dukaan's pixel thresholds (`minWidth: 700`, `brightness: 55..215`, `minContrast: 18`, `minSharpness: 90`) for native Android camera/upload coaching before sending compressed images (`<= 512 KB`) to private draft storage.

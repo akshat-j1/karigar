@@ -6,6 +6,18 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 class _FailingSpeechService implements SpeechCaptureService {
   @override
+  SpeechProviderId get providerId => SpeechProviderId.device;
+
+  @override
+  Future<SpeechProviderStatus> providerStatus() async =>
+      const SpeechProviderStatus(
+        providerId: SpeechProviderId.device,
+        isConfigured: true,
+        isAvailable: false,
+        disabledReason: 'Microphone permission denied',
+      );
+
+  @override
   Future<void> cancel() async {}
 
   @override
