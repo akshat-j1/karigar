@@ -7,15 +7,17 @@
 - `CatalogRepository`: `currentPublicCatalog`, `listPublicCatalog()`, `listSellerProducts()`, `getProductById()`, `saveSellerProduct()`, `listSavedProductIds()`, `toggleSavedProduct()`.
 - `OrderRepository`: `cachedOrders`, `listOrdersForShop()`, `listOrdersForBuyer()`, `placeSingleProductOrder()`, `placeCartOrder()`.
 - `CartRepository`: `cachedCart`, `loadCart()`, `saveCart()`, `clearCart()`.
+- `SocialRepository`: `currentStories`, `currentFollowedShopIds`, `currentFollowerCounts`, `listStories()`, `listFollowedShopIds()`, `toggleFollowShop()`, `getFollowerCounts()`.
 - `PreferencesRepository`: `isHindi`, `setHindi()`, `selectedExperience`, `setSelectedExperience()`, `savedProductIds`, `setSavedProductIds()`.
 - `SpeechCaptureService`, `AudioTranscriptionService`, `VoiceAssistantService`, `TextToSpeechService`: interchangeable live/recorded STT, multi-turn intent resolution + confirmation, and optional TTS playback.
 
 ## Supabase API used by the app
 
 - `public_catalog` returns products from approved shops, with independent product approval and stock greater than zero. Sellers read their own listings through `products`, including pending ones.
-- `place_order(p_idempotency_key, p_items)` accepts an array of `{product_id, quantity}` for a single shop and returns the order header. Fetch the order with its `order_items` in a separate read under RLS. Replaying a buyer's key with equivalent items returns the existing order. Reusing it for different items fails. The database derives price, shop, stock and seller, and writes the header and item snapshots in one transaction.
+- `place_order(p_idempotency_key, p_items)` accepts an array of `{product_id, quantity}` for a single shop and returns the order header. Multi-shop checkout splits the cart by shop client-side and calls `place_order` once per shop, removing each completed shop immediately from cart state so partial failures can be retried safely without duplicate orders. Fetch the order with its `order_items` in a separate read under RLS. Replaying a buyer's key with equivalent items returns the existing order. Reusing it for different items fails. The database derives price, shop, stock and seller, and writes the header and item snapshots in one transaction.
 - `replace_cart(p_items)` atomically replaces the authenticated user's saved cart quantities. Checkout separately validates availability and price.
-- Product photos are prepared as JPEG at most 512 KiB and saved to the private `product-media` bucket at `{auth.uid()}/{product_id}/{filename}`. Upload and metadata policies restrict new media to owned pending or draft listings.
+- `public_social_posts` is a `security_invoker = true` view over `social_posts` returning only published stories from `approved` shops (`approval_status = 'approved'`). Authenticated buyers follow/unfollow approved shops through `follows`, and `shop_follower_counts(p_shop_ids)` (`SECURITY DEFINER`, `set search_path = ''`) returns aggregate follower counts for approved shops only.
+- Product photos are prepared as JPEG at most 512 KiB and saved to the private `product-media` bucket at `{auth.uid()}/{product_id}/{filename}`. Upload and metadata policies restrict new media to owned pending or draft listings, while `social_object_public_read` exposes signed story images only for published posts owned by approved shops matching `{auth.uid()}/{id}/{file}`.
 
 ## Seller verification and business tools
 

@@ -12,12 +12,12 @@ All shared contracts live in `lib/src/core/contracts/` and are exported via `lib
   - `ProductModerationStatus`: `draft`, `pendingReview`, `approved`, `rejected`, `removed`.
   - `ProductMedia`: `id`, `productId`, `urlOrAsset`, `isLocalAsset`, `aspectRatio`, `sortOrder`, `altTextEn/Hi`.
   - `Product`: `id`, `en`, `hi`, `price` (INR integer), `category`, `photo`, `ratio`, `shop`, `shopId`, `sellerUserId`, `stockCount`, `moderationStatus`, `reviewOutcomeReason`, `media`, `descriptionEn/Hi`, `storyEn/Hi`, `isDemo`.
-- **Cart (`cart.dart`)**: `CartItem` (`product`, `quantity`, `lineTotalInr`) and immutable `Cart` (`items`, `totalItems`, `subtotalInr`, `addItem`, `updateQuantity`, `removeItem`, `clear`).
+- **Cart (`cart.dart`)**: `CartItem` (`product`, `quantity`, `lineTotalInr`), immutable `Cart` (`items`, `totalItems`, `subtotalInr`, `addItem`, `updateQuantity`, `removeItem`, `clear`, `splitByShop`), and `CartCheckoutResult`.
 - **Orders (`order.dart`)**:
   - `OrderStatus`: `demoPlaced`, `pending`, `confirmed`, `packed`, `shipped`, `delivered`, `cancelled`.
   - `PaymentStatus`: `simulated`, `pending`, `paid`, `failed`, `refunded`.
   - `OrderItem` and `Order` store `shopId` and optional `sellerUserId`. Older local JSON without `sellerUserId` still loads. Seller Studio renders `SellerOrderLine` from the stored item titles and unit prices.
-- **Social Content (`social_content.dart`)**: `SocialPost` (`id`, `sellerShopId`, `authorUserId`, `captionEn/Hi`, `productIds`, `mediaType` (`image`/`video`), `mediaUrlOrAsset`, `saveCount`, `likeCount`, `isDemo`).
+- **Social Content (`social_content.dart`)**: `SocialPost` (`id`, `sellerShopId`, `authorUserId`, `captionEn/Hi`, `productIds`, `mediaType` (`image`/`video`), `mediaUrlOrAsset`, `isLocalAsset`, `saveCount`, `likeCount`, `isDemo`, `createdAt`).
 - **Voice Assistant (`voice_contract.dart`)**: `VoiceSessionState` (`idle`, `listening`, `processing`, `confirming`, `completed`, `failed`), `VoiceCommand`, `VoiceResponse` (`intentName`, `parameters`, `languageCode`, `confidence`, `requiresConfirmation`, `status`, `action`, `isSimulated`).
 
 ## Verification invariant
@@ -44,6 +44,8 @@ Only `approved` products owned by an `approved` seller with `stockCount > 0` may
 | `orders`, `order_items` | One shop per shared order. Buyer and seller IDs identify the participants. Each line snapshots the shop, seller, titles, quantity and unit price so history survives delisting. |
 | `moderation_events` | Server-written events record the reviewer, target kind and ID, previous state, decision, reason, and time. |
 | `khata_entries` | Shop-scoped sample customer name, integer INR amount, optional note, created time, and direction `they_owe` or `paid`. Settling an entry preserves its original amount and created time. |
+| `social_posts`, `public_social_posts` | Bilingual studio story captions, linked product IDs, and image paths. `public_social_posts` restricts reads to published stories from `approved` shops. |
+| `follows` | Composite primary key `(user_id, shop_id)` recording buyer shop follows for `approved` shops. |
 
 Seller fulfillment progresses from a placed or pending order through confirmed, packed, shipped and delivered. Nonterminal orders can be cancelled. Simulated payment status is independent of fulfillment.
 
