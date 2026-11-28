@@ -1291,6 +1291,60 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Continue shopping'**
   String get continueShoppingButton;
+
+  /// No description provided for @previousPhotoTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous photo'**
+  String get previousPhotoTooltip;
+
+  /// No description provided for @nextPhotoTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Next photo'**
+  String get nextPhotoTooltip;
+
+  /// No description provided for @inStockCount.
+  ///
+  /// In en, this message translates to:
+  /// **'In stock ({count} available)'**
+  String inStockCount(int count);
+
+  /// No description provided for @lowStockCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Only {count} left'**
+  String lowStockCount(int count);
+
+  /// No description provided for @craftStoryHeading.
+  ///
+  /// In en, this message translates to:
+  /// **'Craft story'**
+  String get craftStoryHeading;
+
+  /// No description provided for @artisanByLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Artisan: {name}'**
+  String artisanByLabel(String name);
+
+  /// No description provided for @visitShopButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Visit shop'**
+  String get visitShopButton;
+
+  /// No description provided for @shopNotAvailable.
+  ///
+  /// In en, this message translates to:
+  /// **'This shop storefront is not publicly available.'**
+  String get shopNotAvailable;
+
+  /// No description provided for @loadingShopLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading storefront...'**
+  String get loadingShopLabel;
 }
 
 class _AppLocalizationsDelegate

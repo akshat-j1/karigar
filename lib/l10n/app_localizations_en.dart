@@ -659,4 +659,38 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get continueShoppingButton => 'Continue shopping';
+
+  @override
+  String get previousPhotoTooltip => 'Previous photo';
+
+  @override
+  String get nextPhotoTooltip => 'Next photo';
+
+  @override
+  String inStockCount(int count) {
+    return 'In stock ($count available)';
+  }
+
+  @override
+  String lowStockCount(int count) {
+    return 'Only $count left';
+  }
+
+  @override
+  String get craftStoryHeading => 'Craft story';
+
+  @override
+  String artisanByLabel(String name) {
+    return 'Artisan: $name';
+  }
+
+  @override
+  String get visitShopButton => 'Visit shop';
+
+  @override
+  String get shopNotAvailable =>
+      'This shop storefront is not publicly available.';
+
+  @override
+  String get loadingShopLabel => 'Loading storefront...';
 }

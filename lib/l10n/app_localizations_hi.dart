@@ -655,4 +655,38 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get continueShoppingButton => 'खरीदारी जारी रखें';
+
+  @override
+  String get previousPhotoTooltip => 'पिछली तस्वीर';
+
+  @override
+  String get nextPhotoTooltip => 'अगली तस्वीर';
+
+  @override
+  String inStockCount(int count) {
+    return 'स्टॉक में उपलब्ध ($count)';
+  }
+
+  @override
+  String lowStockCount(int count) {
+    return 'केवल $count शेष';
+  }
+
+  @override
+  String get craftStoryHeading => 'शिल्प की कहानी';
+
+  @override
+  String artisanByLabel(String name) {
+    return 'कारीगर: $name';
+  }
+
+  @override
+  String get visitShopButton => 'दुकान देखें';
+
+  @override
+  String get shopNotAvailable =>
+      'यह दुकान अभी सार्वजनिक रूप से उपलब्ध नहीं है।';
+
+  @override
+  String get loadingShopLabel => 'दुकान लोड हो रही है...';
 }

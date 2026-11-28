@@ -245,5 +245,35 @@
   "orderPaymentLabel": "Payment",
   "demoPaymentSimulated": "Demo payment — no real money collected",
   "buyerOrdersHeading": "Order history",
-  "continueShoppingButton": "Continue shopping"
+  "continueShoppingButton": "Continue shopping",
+  "previousPhotoTooltip": "Previous photo",
+  "nextPhotoTooltip": "Next photo",
+  "inStockCount": "In stock ({count} available)",
+  "@inStockCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "lowStockCount": "Only {count} left",
+  "@lowStockCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "craftStoryHeading": "Craft story",
+  "artisanByLabel": "Artisan: {name}",
+  "@artisanByLabel": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "visitShopButton": "Visit shop",
+  "shopNotAvailable": "This shop storefront is not publicly available.",
+  "loadingShopLabel": "Loading storefront..."
 }

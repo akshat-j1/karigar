@@ -97,18 +97,56 @@ class ListingPhoto extends StatelessWidget {
         child: Center(child: Icon(Icons.image_outlined, color: muted)),
       );
     }
-    if (media == null || media.isLocalAsset) {
-      return CraftPhoto(media?.urlOrAsset ?? product.photo);
+    return MediaAttachmentView(
+      media ??
+          ProductMedia(
+            id: '${product.id}_primary',
+            productId: product.id,
+            urlOrAsset: product.photo,
+            isLocalAsset: true,
+            aspectRatio: product.ratio,
+          ),
+    );
+  }
+}
+
+/// Shared image renderer for local demo assets, data URIs, and signed URLs.
+class MediaAttachmentView extends StatelessWidget {
+  const MediaAttachmentView(this.media, {super.key, this.alignment});
+
+  final ProductMedia media;
+  final Alignment? alignment;
+
+  @override
+  Widget build(BuildContext context) {
+    if (media.isLocalAsset) {
+      if (media.urlOrAsset.isEmpty) {
+        return const ColoredBox(
+          color: sand,
+          child: Center(child: Icon(Icons.image_outlined, color: muted)),
+        );
+      }
+      return CraftPhoto(
+        media.urlOrAsset,
+        alignment: alignment ?? Alignment.center,
+      );
     }
     if (media.urlOrAsset.startsWith('data:image/jpeg;base64,')) {
       return Image.memory(
         base64Decode(media.urlOrAsset.split(',').last),
         fit: BoxFit.cover,
+        semanticLabel: media.altTextEn,
       );
     }
     return Image.network(
       media.urlOrAsset,
       fit: BoxFit.cover,
+      loadingBuilder: (context, child, progress) => progress == null
+          ? child
+          : const ColoredBox(
+              color: sand,
+              child: Center(child: CircularProgressIndicator(strokeWidth: 2)),
+            ),
       errorBuilder: (context, error, stackTrace) => const ColoredBox(
         color: sand,
         child: Center(child: Icon(Icons.image_outlined, color: muted)),

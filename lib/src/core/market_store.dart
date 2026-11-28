@@ -109,6 +109,7 @@ class MarketStore extends ChangeNotifier {
   List<Product> _sellerProducts = const [];
   List<Order> _buyerOrders = const [];
   List<Order> _sellerOrders = const [];
+  final Map<String, SellerShop> _shopsById = {};
   bool isRefreshing = false;
   bool loadFailed = false;
   late Cart _cart;
@@ -157,6 +158,26 @@ class MarketStore extends ChangeNotifier {
     return isDemo
         ? publicCatalog.where((item) => item.shopId == activeShop?.id).toList()
         : _sellerProducts;
+  }
+
+  SellerShop? cachedShopById(String shopId) =>
+      _activeShop?.id == shopId ? _activeShop : _shopsById[shopId];
+
+  Future<SellerShop?> loadShop(
+    String shopId, {
+    bool forceRefresh = false,
+  }) async {
+    if (!forceRefresh) {
+      final cached = cachedShopById(shopId);
+      if (cached != null) return cached;
+    }
+    final shop = await _sellers.getShopById(shopId);
+    if (shop != null && !isDemo && shop.isApproved) {
+      _shopsById[shopId] = shop;
+    } else if (shop != null && isDemo) {
+      _shopsById[shopId] = shop;
+    }
+    return shop;
   }
 
   Future<void> refresh() async {

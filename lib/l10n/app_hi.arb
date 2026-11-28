@@ -198,5 +198,14 @@
   "orderPaymentLabel": "भुगतान",
   "demoPaymentSimulated": "डेमो भुगतान — कोई पैसे नहीं लिए गए",
   "buyerOrdersHeading": "ऑर्डर इतिहास",
-  "continueShoppingButton": "खरीदारी जारी रखें"
+  "continueShoppingButton": "खरीदारी जारी रखें",
+  "previousPhotoTooltip": "पिछली तस्वीर",
+  "nextPhotoTooltip": "अगली तस्वीर",
+  "inStockCount": "स्टॉक में उपलब्ध ({count})",
+  "lowStockCount": "केवल {count} शेष",
+  "craftStoryHeading": "शिल्प की कहानी",
+  "artisanByLabel": "कारीगर: {name}",
+  "visitShopButton": "दुकान देखें",
+  "shopNotAvailable": "यह दुकान अभी सार्वजनिक रूप से उपलब्ध नहीं है।",
+  "loadingShopLabel": "दुकान लोड हो रही है..."
 }
