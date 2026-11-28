@@ -98,6 +98,8 @@ Slice-level checklists live in each phase prompt and in `docs/ROADMAP.md`. Tick 
 
 - [x] Phase 2.4 Strict Groq schema, deterministic fallback, and staged clarification context.
 
+- [x] Phase 2.5 Server-confirmed voice actions, numeric reconciliation, supersession, and SQL replay checks.
+
 ## Session log (append only, newest last)
 
 - 2026-11-28 — Repo audited, CLAUDE.md, SETUP.md, ROADMAP.md, HANDOFF.md, DECISIONS.md and `prompts/` added. No app code changed.
