@@ -10,6 +10,7 @@ import 'src/core/market_store.dart';
 import 'src/core/theme/design.dart';
 import 'src/features/auth/email_auth_page.dart';
 import 'src/features/backend/supabase/supabase_auth_repository.dart';
+import 'src/features/backend/supabase/product_media_upload.dart';
 import 'src/features/backend/supabase/supabase_cart_repository.dart';
 import 'src/features/backend/supabase/supabase_catalog_repository.dart';
 import 'src/features/backend/supabase/supabase_order_repository.dart';
@@ -70,6 +71,7 @@ class _KarigarSessionState extends State<_KarigarSession> {
       authRepository: SupabaseAuthRepository(client),
       sellerRepository: SupabaseSellerRepository(client),
       catalogRepository: catalog,
+      productPhotoRepository: SupabaseProductMediaUpload(client),
       cartRepository: SupabaseCartRepository(client, catalog),
       orderRepository: SupabaseOrderRepository(client, preferences),
       voiceAssistant: SupabaseVoiceAssistant(voiceTransport),

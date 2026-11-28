@@ -8,6 +8,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../features/backend/local/local_auth_repository.dart';
 import '../features/backend/local/local_cart_repository.dart';
 import '../features/backend/local/local_catalog_repository.dart';
+import '../features/backend/local/local_product_photo_repository.dart';
 import '../features/backend/local/local_order_repository.dart';
 import '../features/backend/local/local_preferences_repository.dart';
 import '../features/backend/local/local_seller_repository.dart';
@@ -15,8 +16,10 @@ import '../features/backend/voice/device_speech_service.dart';
 import '../features/backend/voice/local_voice_assistant.dart';
 import '../features/backend/voice/noop_tts_service.dart';
 import 'contracts/contracts.dart';
+import 'contracts/prepared_photo.dart';
 import 'localization/language_capabilities.dart';
 import 'repositories/repositories.dart';
+import 'repositories/product_photo_repository.dart';
 
 /// Shared application state coordinator bridging UI screens and repositories.
 ///
@@ -30,6 +33,7 @@ class MarketStore extends ChangeNotifier {
     AuthRepository? authRepository,
     SellerRepository? sellerRepository,
     CatalogRepository? catalogRepository,
+    ProductPhotoRepository? productPhotoRepository,
     CartRepository? cartRepository,
     OrderRepository? orderRepository,
     VoiceAssistantService? voiceAssistant,
@@ -46,6 +50,7 @@ class MarketStore extends ChangeNotifier {
        ttsService = ttsService ?? const NoopTextToSpeechService() {
     _catalog =
         catalogRepository ?? LocalCatalogRepository(preferences: _preferences);
+    _photos = productPhotoRepository ?? LocalProductPhotoRepository(_catalog);
     hindi = _preferences.isHindi;
     experience = _preferences.selectedExperience;
     _cart = _cartRepository.cachedCart;
@@ -71,6 +76,7 @@ class MarketStore extends ChangeNotifier {
   final AuthRepository _auth;
   final SellerRepository _sellers;
   late final CatalogRepository _catalog;
+  late final ProductPhotoRepository _photos;
   final CartRepository _cartRepository;
   final OrderRepository _orders;
 
@@ -346,6 +352,15 @@ class MarketStore extends ChangeNotifier {
     if (currentUser?.id != userId) return;
     _sellerProducts = [..._sellerProducts, product];
     await refresh();
+  }
+
+  Future<void> uploadProductPhoto(Product product, PreparedPhoto photo) async {
+    if (product.shopId != activeShop?.id) {
+      throw StateError('Product belongs to another shop');
+    }
+    await _photos.upload(product, photo.jpeg, photo.aspectRatio);
+    await refresh();
+    if (isDemo) _notify();
   }
 
   Future<void> toggleSaved(Product item) async {

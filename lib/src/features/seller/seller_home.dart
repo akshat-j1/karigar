@@ -9,6 +9,7 @@ import '../../core/theme/design.dart';
 import '../../core/widgets/voice_sheet.dart';
 import 'seller_metric_card.dart';
 import 'seller_editor.dart';
+import 'seller_photo_dialog.dart';
 import 'seller_onboarding.dart';
 import 'seller_voice_confirmation.dart';
 
@@ -437,7 +438,31 @@ class _SellerHomeState extends State<SellerHome> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          Expanded(child: ListingPhoto(item)),
+                          Expanded(
+                            child: Stack(
+                              fit: StackFit.expand,
+                              children: [
+                                ListingPhoto(item),
+                                if (!store.isDemo &&
+                                    (item.moderationStatus ==
+                                            ProductModerationStatus
+                                                .pendingReview ||
+                                        item.moderationStatus ==
+                                            ProductModerationStatus.draft))
+                                  Align(
+                                    alignment: Alignment.topRight,
+                                    child: IconButton.filled(
+                                      icon: const Icon(
+                                        Icons.add_a_photo_outlined,
+                                      ),
+                                      tooltip: l10n.productPhoto,
+                                      onPressed: () =>
+                                          showSellerPhoto(context, store, item),
+                                    ),
+                                  ),
+                              ],
+                            ),
+                          ),
                           Padding(
                             padding: const EdgeInsets.all(8),
                             child: Text(

@@ -3,14 +3,32 @@ import 'dart:typed_data';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'request_id.dart';
+import '../../../core/contracts/product.dart';
+import '../../../core/photos/photo_preparation.dart';
+import '../../../core/repositories/product_photo_repository.dart';
 
-class SupabaseProductMediaUpload {
+class SupabaseProductMediaUpload implements ProductPhotoRepository {
   SupabaseProductMediaUpload(this._client);
 
   static const bucket = 'product-media';
   final SupabaseClient _client;
 
-  Future<String> upload({
+  @override
+  Future<void> upload(
+    Product product,
+    Uint8List bytes,
+    double aspectRatio,
+  ) async {
+    await uploadObject(
+      productId: product.id,
+      bytes: bytes,
+      mimeType: 'image/jpeg',
+      aspectRatio: aspectRatio,
+      sortOrder: product.media.length,
+    );
+  }
+
+  Future<String> uploadObject({
     required String productId,
     required Uint8List bytes,
     required String mimeType,
@@ -24,8 +42,10 @@ class SupabaseProductMediaUpload {
       'image/png': 'png',
       'image/webp': 'webp',
     }[mimeType];
-    if (extension == null || bytes.isEmpty || bytes.length > 5 * 1024 * 1024) {
-      throw ArgumentError('Upload a JPEG, PNG or WebP image up to 5 MiB');
+    if (extension == null ||
+        bytes.isEmpty ||
+        bytes.length > maxProductPhotoBytes) {
+      throw ArgumentError('Upload a JPEG, PNG or WebP image up to 512 KiB');
     }
     final path = '$userId/$productId/${newRequestId()}.$extension';
     final storage = _client.storage.from(bucket);

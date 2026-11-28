@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:karigar/l10n/app_localizations.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -97,6 +99,12 @@ class ListingPhoto extends StatelessWidget {
     }
     if (media == null || media.isLocalAsset) {
       return CraftPhoto(media?.urlOrAsset ?? product.photo);
+    }
+    if (media.urlOrAsset.startsWith('data:image/jpeg;base64,')) {
+      return Image.memory(
+        base64Decode(media.urlOrAsset.split(',').last),
+        fit: BoxFit.cover,
+      );
     }
     return Image.network(
       media.urlOrAsset,
