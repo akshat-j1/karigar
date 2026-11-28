@@ -17,6 +17,7 @@ import 'src/features/backend/supabase/supabase_seller_repository.dart';
 import 'src/features/buyer/buyer_home.dart';
 import 'src/features/backend/voice/device_speech_service.dart';
 import 'src/features/backend/voice/recorded_speech_service.dart';
+import 'src/features/backend/voice/sarvam_text_to_speech.dart';
 import 'src/features/backend/voice/supabase_voice_assistant.dart';
 import 'src/features/backend/voice/supabase_voice_transport.dart';
 import 'src/features/seller/seller_home.dart';
@@ -76,6 +77,7 @@ class _KarigarSessionState extends State<_KarigarSession> {
         SupabaseAudioTranscription(voiceTransport),
         DeviceSpeechService(),
       ),
+      ttsService: SarvamTextToSpeech(voiceTransport),
     );
   }
 
