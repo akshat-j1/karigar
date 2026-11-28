@@ -31,3 +31,14 @@ bool isOfferedForSale(SellerShop sellerShop) =>
 ```
 
 Only `approved` products owned by an `approved` seller with `stockCount > 0` may appear in public buyer listings or be purchased.
+# Phase 1 PostgreSQL schema
+
+| Relation | Ownership and contents |
+| --- | --- |
+| `profiles` | One row per Auth user. Signup creates it. Stores display name, language and the admin flag. |
+| `seller_profiles` | One shop per owner. Stores localized descriptions, location, categories and independent approval status. |
+| `products` | Belongs to a shop. Stores Hindi and English listing text, integer INR price, stock and independent moderation status. |
+| `product_media` | Product attachment metadata keyed by the private bucket object path. |
+| `saved_items`, `cart_items` | Per-user product references. Cart rows also store quantity. |
+| `orders`, `order_items` | One shop per shared order. Buyer and seller IDs identify the participants. Each line snapshots the shop, seller, titles, quantity and unit price so history survives delisting. |
+

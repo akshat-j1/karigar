@@ -50,6 +50,7 @@ Continue with the schema, RLS policies, and order RPC migrations. The app still 
 Slice-level checklists live in each phase prompt and in `docs/ROADMAP.md`. Tick them here as they complete.
 
 - [x] Phase 1.1 compile-time config classification and demo labels. Gate 2026-11-28 passed with 48 files formatted, zero analyzer issues, and 19 tests.
+- [x] Phase 1.2 schema and signup profile trigger. Migration applied in disposable embedded PostgreSQL with Auth fixtures. Hosted application is pending.
 
 ## Session log (append only, newest last)
 
