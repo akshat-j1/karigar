@@ -15,6 +15,10 @@ import 'src/features/backend/supabase/supabase_catalog_repository.dart';
 import 'src/features/backend/supabase/supabase_order_repository.dart';
 import 'src/features/backend/supabase/supabase_seller_repository.dart';
 import 'src/features/buyer/buyer_home.dart';
+import 'src/features/backend/voice/device_speech_service.dart';
+import 'src/features/backend/voice/recorded_speech_service.dart';
+import 'src/features/backend/voice/supabase_voice_assistant.dart';
+import 'src/features/backend/voice/supabase_voice_transport.dart';
 import 'src/features/seller/seller_home.dart';
 
 Future<void> main() async {
@@ -58,6 +62,7 @@ class _KarigarSessionState extends State<_KarigarSession> {
     final preferences = widget.preferences;
     if (demo || client == null) return MarketStore(preferences);
     final catalog = SupabaseCatalogRepository(client);
+    final voiceTransport = SupabaseVoiceTransport(client);
     return MarketStore(
       preferences,
       isDemo: false,
@@ -66,6 +71,11 @@ class _KarigarSessionState extends State<_KarigarSession> {
       catalogRepository: catalog,
       cartRepository: SupabaseCartRepository(client, catalog),
       orderRepository: SupabaseOrderRepository(client, preferences),
+      voiceAssistant: SupabaseVoiceAssistant(voiceTransport),
+      speechCapture: RecordedSpeechService(
+        SupabaseAudioTranscription(voiceTransport),
+        DeviceSpeechService(),
+      ),
     );
   }
 

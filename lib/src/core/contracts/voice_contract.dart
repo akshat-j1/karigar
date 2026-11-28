@@ -250,6 +250,7 @@ class VoiceCommand {
     this.clarifyToken,
     this.confirmToken,
     this.conversationToken,
+    this.replaceTranscript = false,
   });
 
   final String rawText;
@@ -261,6 +262,7 @@ class VoiceCommand {
   final String? clarifyToken;
   final String? confirmToken;
   final String? conversationToken;
+  final bool replaceTranscript;
 }
 
 /// Typed output contract returned by a voice/intent assistant service.

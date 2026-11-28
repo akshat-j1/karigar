@@ -58,6 +58,11 @@ abstract class SpeechCaptureService {
   Future<void> cancel();
 }
 
+/// Marks a recorder whose completed transcript is safe to auto-submit.
+abstract interface class FinalTranscriptCapture {
+  bool get canAutoSubmitTranscript;
+}
+
 /// Boundary for uploading recorded native audio clips to server STT
 /// (e.g., Sarvam `saaras:v4` or partner-gated Wispr Flow).
 abstract class AudioTranscriptionService {

@@ -20,14 +20,24 @@ Deno.test("transcript fixtures preserve Hindi, Hinglish and English amounts", ()
       ["नहीं, बीस नहीं, पच्चीस रुपये", 25],
       ["२५ रुपये", 25],
       ["two hundred and five", 205],
+      ["1,200 rupees", 1200],
     ] as const
   ) {
     if (spokenNumbers(text).join(",") !== String(expected)) {
       throw Error("unexpected number: " + text);
     }
   }
-  if (spokenNumbers("price not 25").length || spokenNumbers("- twenty five").length) {
-    throw Error("negated prices must be clarified");
+  for (
+    const invalid of [
+      "price not 25",
+      "- twenty five",
+      "5e2",
+      "2.5",
+      "1/2",
+      "12,00",
+    ]
+  ) {
+    if (spokenNumbers(invalid).length) throw Error("ambiguous amount accepted");
   }
   for (
     const [text, expected] of [
@@ -52,7 +62,9 @@ Deno.test("fallback fills slots, supersedes a correction and executes only the r
     userId: owner,
     token: "fixture",
     env: (name) =>
-      name === "ACTION_HMAC_SECRET" ? "fixture-signing-value-for-offline-tests" : undefined,
+      name === "ACTION_HMAC_SECRET"
+        ? "fixture-signing-value-for-offline-tests"
+        : undefined,
     fetcher: () => {
       throw Error("network disabled");
     },
@@ -100,9 +112,39 @@ Deno.test("fallback fills slots, supersedes a correction and executes only the r
   if (proposal.kind !== "confirmation" || proposal.slots?.price !== 20) {
     throw Error("missing proposal");
   }
+  const reset = await interpret(
+    request({
+      scope: "seller",
+      transcript: "name: नया कटोरा",
+      conversationToken: proposal.conversationToken,
+      replaceTranscript: true,
+    }),
+    context,
+  );
+  if (reset.kind !== "clarify" || reset.field !== "category") {
+    throw Error("replacement kept old slots");
+  }
+  const reseeded = await turn(
+    "category: pottery\nprice: 20\nquantity: 2\ndescription: Clay",
+    reset.conversationToken,
+  );
+  if (reseeded.kind !== "confirmation") {
+    throw Error("missing replacement proposal");
+  }
+  const invalid = await turn(
+    "price: 2.5\nname: नया कटोरा",
+    reseeded.conversationToken,
+  );
+  if (invalid.kind !== "clarify" || invalid.field !== "price") {
+    throw Error("kept unedited price after an invalid edit");
+  }
+  const repaired = await turn("बीस", invalid.conversationToken);
+  if (repaired.kind !== "confirmation") {
+    throw Error("missing repaired proposal");
+  }
   const revision = await turn(
     "नहीं, बीस नहीं, पच्चीस रुपये",
-    proposal.conversationToken,
+    repaired.conversationToken,
   );
   if (
     revision.kind !== "confirmation" || revision.slots?.price !== 25 ||

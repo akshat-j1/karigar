@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:karigar/l10n/app_localizations.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -7,6 +9,7 @@ import '../../core/theme/design.dart';
 import '../../core/widgets/voice_sheet.dart';
 import 'seller_metric_card.dart';
 import 'seller_editor.dart';
+import 'seller_voice_confirmation.dart';
 
 class SellerHome extends StatefulWidget {
   const SellerHome({super.key, required this.store, this.onUseAccount});
@@ -22,38 +25,186 @@ class _SellerHomeState extends State<SellerHome> {
 
   MarketStore get store => widget.store;
 
+  bool _voiceBusy = false;
+  bool _simpleMode = false;
+  bool _speakReplies = false;
+  bool _handsFree = false;
+  int _replyGeneration = 0;
+  final _scroll = ScrollController();
+
+  @override
+  void dispose() {
+    ++_replyGeneration;
+    _scroll.dispose();
+    unawaited(store.ttsService.stop().catchError((Object _) {}));
+    super.dispose();
+  }
+
   Future<void> askStudio() async {
+    if (_voiceBusy) return;
     final l10n = AppLocalizations.of(context)!;
-    final input = await openVoiceSheet(
-      context,
-      speechService: store.speechCapture,
-      languageCode: store.languageCode,
-      hint: l10n.sellerVoicePromptHint,
-    );
-    if (!mounted || input == null) return;
-    final response = await store.askSellerStudio(input);
-    if (!mounted) return;
-    final count = store.ordersOn(DateTime.now()).length;
-    switch (response.action) {
-      case VoiceActionType.navigateToOrders:
-        setState(() => tab = 1);
-      case VoiceActionType.replyOnly:
-        showReply(l10n.sellerTodayOrdersReply(count));
-      case VoiceActionType.requestClarification:
-      case VoiceActionType.requestConfirmation:
-        showReply(response.localizedMessage(store.hindi));
-      case VoiceActionType.showGuidance:
-      case VoiceActionType.none:
-      case VoiceActionType.filterCatalog:
-      case VoiceActionType.navigateToSaved:
-      case VoiceActionType.openProductDraft:
-        showReply(l10n.sellerUnknownIntentReply);
+    const limits = VoiceSessionConfig();
+    setState(() => _voiceBusy = true);
+    var failures = 0;
+    var idleTurns = 0;
+    String? clarify;
+    String? continuation;
+    VoiceRevision? edit;
+    var hint = l10n.sellerVoicePromptHint;
+    try {
+      var automaticTurns = 0;
+      while (true) {
+        if (!mounted) return;
+        final automatic =
+            _handsFree &&
+            automaticTurns < limits.maxHandsFreeTurns &&
+            failures < limits.maxFailuresBeforeManual &&
+            idleTurns < limits.maxHandsFreeIdleTurns;
+        if (automatic) automaticTurns++;
+        final revision = edit;
+        final input =
+            revision?.transcript ??
+            await openVoiceSheet(
+              context,
+              speechService: store.speechCapture,
+              languageCode: store.languageCode,
+              hint: hint,
+              usesProviderCheck: !store.isDemo,
+              onCaptureFailure: () => failures++,
+              config: VoiceSessionConfig(handsFreeEnabled: automatic),
+            );
+        edit = null;
+        if (!mounted || input == null) return;
+        final response = await store.askSellerStudio(
+          input,
+          clarifyToken: clarify,
+          conversationToken: continuation,
+          replaceTranscript: revision?.replaceTranscript ?? false,
+        );
+        if (!mounted) return;
+        if (response.isSimpleMode || response.isSimulated && !store.isDemo) {
+          setState(() => _simpleMode = true);
+        }
+        if (response.kind == VoiceResponseKind.retry) {
+          await _reply(l10n.voiceTryTyped);
+          return;
+        }
+        if (response.clarification case final question?) {
+          clarify = question.clarifyToken;
+          continuation = response.conversationToken;
+          hint = l10n.voiceClarify(voiceFieldLabel(l10n, question.field));
+          await _speak(hint);
+          continue;
+        }
+        if (response.confirmation case final confirmation?
+            when !response.isSimulated) {
+          final decision = await reviewVoiceAction(context, response, input);
+          if (!mounted) return;
+          if (decision is VoiceRevision || decision == VoiceEdit.speak) {
+            clarify = null;
+            continuation = response.conversationToken;
+            edit = decision is VoiceRevision ? decision : null;
+            hint = l10n.voiceSpeakCorrection;
+            continue;
+          }
+          await store.confirmSellerVoice(
+            confirmation.pendingActionId,
+            confirmed: decision == true,
+          );
+          if (mounted && decision == true) {
+            await _reply(l10n.voiceSavedForReview);
+          }
+          return;
+        }
+        switch (response.action) {
+          case VoiceActionType.navigateToOrders:
+            setState(() => tab = 1);
+            return;
+          case VoiceActionType.navigateToSaved:
+            await store.openSavedListings();
+            return;
+          case VoiceActionType.openProductDraft:
+            setState(() => tab = 0);
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              if (mounted && _scroll.hasClients) {
+                unawaited(
+                  _scroll.animateTo(
+                    _scroll.position.maxScrollExtent,
+                    duration: const Duration(milliseconds: 250),
+                    curve: Curves.easeOut,
+                  ),
+                );
+              }
+            });
+            return;
+          default:
+            final known =
+                response.intentName == 'todayOrders' ||
+                response.intentName == 'todayEarnings';
+            if (known && !response.isSimulated && !store.isDemo) {
+              await store.refresh();
+              if (!mounted) return;
+            }
+            final now = DateTime.now();
+            final orders = store.ordersOn(now);
+            final message = switch (response.intentName) {
+              'todayOrders' => l10n.sellerTodayOrdersReply(
+                store.orderCountOn(now),
+              ),
+              'todayEarnings' => l10n.voiceEarnings(
+                store.formatPrice(
+                  orders.fold(0, (total, order) => total + order.totalInr),
+                ),
+              ),
+              'createShopFirst' => l10n.voiceCreateShopFirst,
+              _ when response.requiresConfirmation => l10n.voiceTryTyped,
+              _ => l10n.sellerUnknownIntentReply,
+            };
+            idleTurns = known ? 0 : idleTurns + 1;
+            if (!automatic || idleTurns >= limits.maxHandsFreeIdleTurns) {
+              await _reply(message);
+              return;
+            }
+            ScaffoldMessenger.of(context)
+                .showSnackBar(SnackBar(content: Text(message)));
+            await _speak(message);
+            clarify = continuation = null;
+            hint = l10n.sellerVoicePromptHint;
+        }
+      }
+    } catch (_) {
+      if (mounted) await _reply(l10n.voiceTryTyped);
+    } finally {
+      if (mounted) setState(() => _voiceBusy = false);
     }
   }
 
-  void showReply(String message) {
+  Future<void> _speak(String message) async {
+    if (!_speakReplies) return;
+    final generation = ++_replyGeneration;
+    try {
+      await store.speechCapture.cancel();
+      if (!mounted || generation != _replyGeneration) return;
+      await store.ttsService.speak(message, languageCode: store.languageCode);
+      if (_handsFree && store.ttsService.isAvailable) {
+        await Future<void>.delayed(const VoiceSessionConfig().echoTailDelay);
+      }
+    } catch (_) {
+      // The exact same response stays available as text.
+    }
+  }
+
+  Future<void> _reply(String message) async {
+    // Open the text card immediately. The microphone sheet has already closed.
+    unawaited(_speak(message));
+    await showReply(message);
+    ++_replyGeneration;
+    await store.ttsService.stop().catchError((Object _) {});
+  }
+
+  Future<void> showReply(String message) {
     final l10n = AppLocalizations.of(context)!;
-    showDialog<void>(
+    return showDialog<void>(
       context: context,
       builder: (context) => AlertDialog(
         icon: const Icon(Icons.graphic_eq),
@@ -75,6 +226,7 @@ class _SellerHomeState extends State<SellerHome> {
     return Scaffold(
       body: SafeArea(
         child: ListView(
+          controller: _scroll,
           key: PageStorageKey(tab),
           padding: const EdgeInsets.fromLTRB(20, 14, 20, 24),
           children: [
@@ -112,6 +264,7 @@ class _SellerHomeState extends State<SellerHome> {
               ],
             ),
             const SizedBox(height: 18),
+            if (_simpleMode) Text(l10n.voiceSimpleMode),
             if (!store.isDemo && store.isRefreshing)
               const LinearProgressIndicator(),
             if (!store.isDemo && store.loadFailed) Text(l10n.refreshError),
@@ -358,6 +511,22 @@ class _SellerHomeState extends State<SellerHome> {
           SellerApprovalStatus.rejected => l10n.statusRejected,
           SellerApprovalStatus.suspended => l10n.statusSuspended,
         }),
+    if (!store.isDemo) ...[
+      SwitchListTile(
+        title: Text(l10n.voiceSpokenReplies),
+        value: _speakReplies,
+        onChanged: _voiceBusy
+            ? null
+            : (value) => setState(() => _speakReplies = value),
+      ),
+      SwitchListTile(
+        title: Text(l10n.voiceHandsFree),
+        value: _handsFree,
+        onChanged: _voiceBusy
+            ? null
+            : (value) => setState(() => _handsFree = value),
+      ),
+    ],
     const SizedBox(height: 18),
     FilledButton.icon(
       onPressed: () => store.switchTo(Experience.buyer),

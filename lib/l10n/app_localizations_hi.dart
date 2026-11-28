@@ -10,6 +10,60 @@ class AppLocalizationsHi extends AppLocalizations {
   AppLocalizationsHi([String locale = 'hi']) : super(locale);
 
   @override
+  String get voiceProviderNotice =>
+      'उपलब्ध होने पर बोली को लिखने वाली सेवा का उपयोग होगा। आप हमेशा लिख सकते हैं।';
+
+  @override
+  String get voiceName => 'नाम';
+
+  @override
+  String get voiceDescription => 'संक्षिप्त विवरण';
+
+  @override
+  String get voiceTranscript => 'लिखी हुई बात';
+
+  @override
+  String get voiceReview => 'बोली गई कार्रवाई की समीक्षा';
+
+  @override
+  String get voiceSpeakCorrection => 'सुधार बोलें';
+
+  @override
+  String get voiceConfirm => 'पुष्टि करके सहेजें';
+
+  @override
+  String get voiceReviewChanges => 'बदलावों की समीक्षा करें';
+
+  @override
+  String get voiceSimpleMode => 'सरल मोड';
+
+  @override
+  String get voiceTryTyped =>
+      'बोलकर कार्रवाई सहेजी नहीं जा सकी। दुकान या उत्पाद का फ़ॉर्म भरें।';
+
+  @override
+  String get voiceSavedForReview => 'समीक्षा के लिए सहेजा गया।';
+
+  @override
+  String get voiceCreateShopFirst => 'उत्पाद जोड़ने से पहले दुकान बनाएँ।';
+
+  @override
+  String get voiceSpokenReplies => 'जवाब बोलकर सुनाएँ';
+
+  @override
+  String get voiceHandsFree => 'बिना बटन दबाए सुनें';
+
+  @override
+  String voiceClarify(String field) {
+    return 'कृपया यह बताएँ: $field';
+  }
+
+  @override
+  String voiceEarnings(String amount) {
+    return 'आज की डेमो बिक्री $amount है।';
+  }
+
+  @override
   String get refreshButton => 'रीफ़्रेश करें';
 
   @override

@@ -102,6 +102,8 @@ Slice-level checklists live in each phase prompt and in `docs/ROADMAP.md`. Tick 
 
 - [x] Phase 2.6 Remote assistant adapter maps clarification, confirmation, and simple mode.
 
+- [x] Phase 2.7 Editable transcript and fields, Hindi corrections, confirmed pending writes, and typed fallback.
+
 ## Session log (append only, newest last)
 
 - 2026-11-28 — Repo audited, CLAUDE.md, SETUP.md, ROADMAP.md, HANDOFF.md, DECISIONS.md and `prompts/` added. No app code changed.

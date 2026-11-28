@@ -36,6 +36,7 @@ class SupabaseVoiceAssistant implements VoiceAssistantService {
             'clarifyToken': command.clarifyToken,
           if (command.conversationToken != null)
             'conversationToken': command.conversationToken,
+          if (command.replaceTranscript) 'replaceTranscript': true,
         },
       );
       return voiceResponseFromJson(row);

@@ -10,6 +10,60 @@ class AppLocalizationsEn extends AppLocalizations {
   AppLocalizationsEn([String locale = 'en']) : super(locale);
 
   @override
+  String get voiceProviderNotice =>
+      'Speech uses the configured transcription service when available. You can always type.';
+
+  @override
+  String get voiceName => 'Name';
+
+  @override
+  String get voiceDescription => 'Short description';
+
+  @override
+  String get voiceTranscript => 'Transcript';
+
+  @override
+  String get voiceReview => 'Review voice action';
+
+  @override
+  String get voiceSpeakCorrection => 'Speak a correction';
+
+  @override
+  String get voiceConfirm => 'Confirm and save';
+
+  @override
+  String get voiceReviewChanges => 'Review changes';
+
+  @override
+  String get voiceSimpleMode => 'Simple mode';
+
+  @override
+  String get voiceTryTyped =>
+      'Voice could not save this action. Use the typed shop or product form.';
+
+  @override
+  String get voiceSavedForReview => 'Saved for review.';
+
+  @override
+  String get voiceCreateShopFirst => 'Create a shop before adding a product.';
+
+  @override
+  String get voiceSpokenReplies => 'Read replies aloud';
+
+  @override
+  String get voiceHandsFree => 'Hands-free listening';
+
+  @override
+  String voiceClarify(String field) {
+    return 'What is the $field?';
+  }
+
+  @override
+  String voiceEarnings(String amount) {
+    return 'Today’s simulated sales are $amount.';
+  }
+
+  @override
   String get refreshButton => 'Refresh';
 
   @override

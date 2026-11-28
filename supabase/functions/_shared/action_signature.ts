@@ -17,7 +17,9 @@ export async function actionMac(
   intent: string,
   payload: unknown,
 ) {
-  const keyBytes = new TextEncoder().encode(required(env, "ACTION_HMAC_SECRET"));
+  const keyBytes = new TextEncoder().encode(
+    required(env, "ACTION_HMAC_SECRET"),
+  );
   if (keyBytes.length < 32) throw new VoiceError(503, "provider_unconfigured");
   const key = await crypto.subtle.importKey(
     "raw",

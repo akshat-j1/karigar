@@ -94,6 +94,7 @@ class MarketStore extends ChangeNotifier {
   late bool hindi;
   Experience? experience;
   bool isSavingOrder = false;
+  bool _openSaved = false;
   String? lastError;
 
   String get languageCode => hindi ? 'hi' : 'en';
@@ -201,7 +202,8 @@ class MarketStore extends ChangeNotifier {
       for (final order in orders.reversed)
         if (isDemo || order.shopId == shop.id)
           for (final item in order.items)
-            if (item.shopId == shop.id) SellerOrderLine(item, order.placedAt),
+            if (item.shopId == shop.id)
+              SellerOrderLine(order.id, item, order.placedAt),
     ];
   }
 
@@ -211,6 +213,9 @@ class MarketStore extends ChangeNotifier {
         day.month == date.month &&
         day.day == date.day;
   }).toList();
+
+  int orderCountOn(DateTime date) =>
+      ordersOn(date).map((line) => line.orderId).toSet().length;
 
   Future<void> setLanguage(bool value) async {
     hindi = value;
@@ -229,6 +234,17 @@ class MarketStore extends ChangeNotifier {
     await _preferences.setSelectedExperience(value);
     _notify();
     if (!isDemo) await refresh();
+  }
+
+  Future<void> openSavedListings() async {
+    _openSaved = true;
+    await switchTo(Experience.buyer);
+  }
+
+  bool takeSavedNavigation() {
+    final requested = _openSaved;
+    _openSaved = false;
+    return requested;
   }
 
   Future<bool> authenticate(
@@ -344,8 +360,11 @@ class MarketStore extends ChangeNotifier {
   Future<VoiceResponse> askSellerStudio(
     String input, {
     VoiceInputSource source = VoiceInputSource.typed,
+    String? clarifyToken,
+    String? conversationToken,
+    bool replaceTranscript = false,
   }) {
-    final count = ordersOn(DateTime.now()).length;
+    final count = orderCountOn(DateTime.now());
     return voiceAssistant.processCommand(
       VoiceCommand(
         rawText: input,
@@ -353,6 +372,9 @@ class MarketStore extends ChangeNotifier {
         languageCode: languageCode,
         source: source,
         timestamp: DateTime.now(),
+        clarifyToken: clarifyToken,
+        conversationToken: conversationToken,
+        replaceTranscript: replaceTranscript,
       ),
       todayOrderCount: count,
     );
@@ -360,6 +382,22 @@ class MarketStore extends ChangeNotifier {
 
   String interpretBuyerQuery(String input) =>
       voiceAssistant.normalizeBuyerQuery(input);
+
+  bool isSavedVoiceRequest(String input) =>
+      voiceAssistant.parseSellerIntent(input) == SellerIntent.navigate &&
+      RegExp(r'saved|सेव|पसंदीदा').hasMatch(input.toLowerCase());
+
+  Future<VoiceResponse> confirmSellerVoice(
+    String id, {
+    required bool confirmed,
+  }) async {
+    final result = await voiceAssistant.submitConfirmation(
+      pendingActionId: id,
+      confirmed: confirmed,
+    );
+    if (confirmed && !result.isSimulated) await refresh();
+    return result;
+  }
 
   UserAccount _requireUser() =>
       currentUser ?? (throw StateError('Sign in to continue'));

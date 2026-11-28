@@ -98,6 +98,102 @@ abstract class AppLocalizations {
     Locale('hi'),
   ];
 
+  /// No description provided for @voiceProviderNotice.
+  ///
+  /// In en, this message translates to:
+  /// **'Speech uses the configured transcription service when available. You can always type.'**
+  String get voiceProviderNotice;
+
+  /// No description provided for @voiceName.
+  ///
+  /// In en, this message translates to:
+  /// **'Name'**
+  String get voiceName;
+
+  /// No description provided for @voiceDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Short description'**
+  String get voiceDescription;
+
+  /// No description provided for @voiceTranscript.
+  ///
+  /// In en, this message translates to:
+  /// **'Transcript'**
+  String get voiceTranscript;
+
+  /// No description provided for @voiceReview.
+  ///
+  /// In en, this message translates to:
+  /// **'Review voice action'**
+  String get voiceReview;
+
+  /// No description provided for @voiceSpeakCorrection.
+  ///
+  /// In en, this message translates to:
+  /// **'Speak a correction'**
+  String get voiceSpeakCorrection;
+
+  /// No description provided for @voiceConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm and save'**
+  String get voiceConfirm;
+
+  /// No description provided for @voiceReviewChanges.
+  ///
+  /// In en, this message translates to:
+  /// **'Review changes'**
+  String get voiceReviewChanges;
+
+  /// No description provided for @voiceSimpleMode.
+  ///
+  /// In en, this message translates to:
+  /// **'Simple mode'**
+  String get voiceSimpleMode;
+
+  /// No description provided for @voiceTryTyped.
+  ///
+  /// In en, this message translates to:
+  /// **'Voice could not save this action. Use the typed shop or product form.'**
+  String get voiceTryTyped;
+
+  /// No description provided for @voiceSavedForReview.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved for review.'**
+  String get voiceSavedForReview;
+
+  /// No description provided for @voiceCreateShopFirst.
+  ///
+  /// In en, this message translates to:
+  /// **'Create a shop before adding a product.'**
+  String get voiceCreateShopFirst;
+
+  /// No description provided for @voiceSpokenReplies.
+  ///
+  /// In en, this message translates to:
+  /// **'Read replies aloud'**
+  String get voiceSpokenReplies;
+
+  /// No description provided for @voiceHandsFree.
+  ///
+  /// In en, this message translates to:
+  /// **'Hands-free listening'**
+  String get voiceHandsFree;
+
+  /// No description provided for @voiceClarify.
+  ///
+  /// In en, this message translates to:
+  /// **'What is the {field}?'**
+  String voiceClarify(String field);
+
+  /// No description provided for @voiceEarnings.
+  ///
+  /// In en, this message translates to:
+  /// **'Today’s simulated sales are {amount}.'**
+  String voiceEarnings(String amount);
+
   /// No description provided for @refreshButton.
   ///
   /// In en, this message translates to:

@@ -131,8 +131,9 @@ class Order {
 
 /// A seller-visible order line rendered from the checkout snapshot.
 class SellerOrderLine {
-  const SellerOrderLine(this.item, this.placedAt);
+  const SellerOrderLine(this.orderId, this.item, this.placedAt);
 
+  final String orderId;
   final OrderItem item;
   final DateTime placedAt;
 

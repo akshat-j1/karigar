@@ -106,8 +106,13 @@ export async function interpret(request: Request, context: VoiceContext) {
   if (previous && input.scope !== "seller") {
     throw new VoiceError(400, "invalid_scope");
   }
+  const replaceTranscript = input.replaceTranscript === true;
+  if (replaceTranscript && !previous?.hmac) {
+    throw new VoiceError(400, "invalid_action");
+  }
+  const carried = replaceTranscript ? null : previous;
   const local = fallbackIntent(transcript);
-  const prediction = previous || input.scope === "buyer"
+  const prediction = carried || input.scope === "buyer"
     ? null
     : await classify(transcript, context);
   const intent = previous?.intent ??
@@ -120,7 +125,7 @@ export async function interpret(request: Request, context: VoiceContext) {
       simpleMode: true,
     };
   }
-  const simpleMode = prediction === null && !previous;
+  const simpleMode = prediction === null && !carried;
   if (intent !== "createShop" && intent !== "createProduct") {
     return {
       kind: ["showOrders", "showProducts", "openSaved"].includes(intent)
@@ -141,22 +146,26 @@ export async function interpret(request: Request, context: VoiceContext) {
 
   const slots: Slots = {};
   for (const field of requirements[intent]) {
-    const value = previous?.payload[field];
+    const value = carried?.payload[field];
     if (value !== undefined) slots[field] = value;
   }
-  const labeled = fallbackSlots(transcript);
-  const firstMissing = previous?.payload.nextField;
+  const { slots: labeled, provided } = fallbackSlots(transcript);
+  const firstMissing = carried?.payload.nextField;
   const correctionField: Field | undefined =
-    previous?.hmac && /rupees?|रुप[यए]|कीमत|price|₹/i.test(transcript)
+    carried?.hmac && /rupees?|रुप[यए]|कीमत|price|₹/i.test(transcript)
       ? "price"
-      : previous?.hmac && /units?|मात्रा|quantity|stock|स्टॉक/i.test(transcript)
+      : carried?.hmac && /units?|मात्रा|quantity|stock|स्टॉक/i.test(transcript)
       ? "quantity"
       : undefined;
   const responseField = firstMissing ?? correctionField;
   let failedField: Field | undefined;
   for (const field of requirements[intent]) {
-    const response = field === responseField &&
-      Object.keys(labeled).length === 0;
+    if (provided.has(field) && labeled[field] === undefined) {
+      delete slots[field];
+      failedField ??= field;
+      continue;
+    }
+    const response = field === responseField && provided.size === 0;
     if (field === "price" || field === "quantity") {
       const candidate = labeled[field] ??
         (response ? undefined : prediction?.[field]);
@@ -169,11 +178,13 @@ export async function interpret(request: Request, context: VoiceContext) {
         : undefined;
       const multipleProposed = labeled[field] === undefined && !response &&
         prediction?.price != null && prediction.quantity != null;
-      const otherUnit = labeled[field] === undefined && (field === "quantity"
-        ? /rupees?|रुप[यए]|कीमत|price|₹/i.test(transcript)
-        : /units?|मात्रा|quantity|stock|स्टॉक/i.test(transcript));
+      const otherUnit = labeled[field] === undefined &&
+        (field === "quantity"
+          ? /rupees?|रुप[यए]|कीमत|price|₹/i.test(transcript)
+          : /units?|मात्रा|quantity|stock|स्टॉक/i.test(transcript));
       if (
-        value === undefined || multipleProposed || otherUnit || !validAmount(field, value) ||
+        value === undefined || multipleProposed || otherUnit ||
+        !validAmount(field, value) ||
         (candidate !== undefined && candidate !== value)
       ) {
         delete slots[field];
@@ -184,10 +195,13 @@ export async function interpret(request: Request, context: VoiceContext) {
         (response ? transcript : prediction?.[field]);
       const value = clean(field, candidate);
       if (value !== undefined) slots[field] = value;
-      else if (response) failedField ??= field;
+      else if (response || provided.has(field)) {
+        delete slots[field];
+        failedField ??= field;
+      }
     }
   }
-  if (previous?.hmac && !responseField && Object.keys(labeled).length === 0) {
+  if (carried?.hmac && !responseField && provided.size === 0) {
     failedField = intent === "createProduct" ? "price" : "name";
     delete slots[failedField];
   }

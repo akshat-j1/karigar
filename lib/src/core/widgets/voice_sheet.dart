@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:karigar/l10n/app_localizations.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -10,6 +12,8 @@ Future<String?> openVoiceSheet(
   required SpeechCaptureService speechService,
   required String languageCode,
   required String hint,
+  bool usesProviderCheck = false,
+  void Function()? onCaptureFailure,
   VoiceSessionConfig config = const VoiceSessionConfig(),
 }) => showModalBottomSheet<String>(
   context: context,
@@ -19,6 +23,8 @@ Future<String?> openVoiceSheet(
     speechService: speechService,
     languageCode: languageCode,
     hint: hint,
+    usesProviderCheck: usesProviderCheck,
+    onCaptureFailure: onCaptureFailure,
     config: config,
   ),
 );
@@ -29,12 +35,16 @@ class _VoiceSheet extends StatefulWidget {
     required this.languageCode,
     required this.hint,
     required this.config,
+    required this.usesProviderCheck,
+    this.onCaptureFailure,
   });
 
   final SpeechCaptureService speechService;
   final String languageCode;
   final String hint;
   final VoiceSessionConfig config;
+  final bool usesProviderCheck;
+  final void Function()? onCaptureFailure;
 
   @override
   State<_VoiceSheet> createState() => _VoiceSheetState();
@@ -46,12 +56,38 @@ class _VoiceSheetState extends State<_VoiceSheet> {
   int failedAttempts = 0;
   bool busy = false;
   String? error;
+  bool autoListen = false;
+  bool typedInput = false;
+  Timer? _handsFreeStop;
+
+  @override
+  void initState() {
+    super.initState();
+    autoListen = widget.config.handsFreeEnabled;
+    if (autoListen) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) useMicrophone();
+      });
+    }
+  }
 
   Future<void> useMicrophone() async {
     if (sessionState == VoiceSessionState.listening) {
-      await widget.speechService.stopListening();
-      if (mounted) {
-        setState(() => sessionState = VoiceSessionState.idle);
+      autoListen = false;
+      setState(() => busy = true);
+      try {
+        await widget.speechService.stopListening();
+      } catch (_) {
+        showError();
+      } finally {
+        if (mounted) {
+          setState(() {
+            busy = false;
+            if (sessionState == VoiceSessionState.listening) {
+              sessionState = VoiceSessionState.idle;
+            }
+          });
+        }
       }
       return;
     }
@@ -59,6 +95,7 @@ class _VoiceSheetState extends State<_VoiceSheet> {
     setState(() {
       busy = true;
       error = null;
+      typedInput = false;
       sessionState = VoiceSessionState.processing;
     });
 
@@ -66,17 +103,41 @@ class _VoiceSheetState extends State<_VoiceSheet> {
       await widget.speechService.startListening(
         languageCode: widget.languageCode,
         onTranscript: (transcript) {
-          if (!mounted) return;
+          if (!mounted || typedInput) return;
           controller.text = transcript;
           failedAttempts = 0;
         },
         onListeningChanged: (listening) {
           if (!mounted) return;
+          _handsFreeStop?.cancel();
+          if (listening && autoListen) {
+            _handsFreeStop = Timer(const Duration(seconds: 7), () {
+              if (mounted) {
+                unawaited(
+                  widget.speechService.stopListening().catchError((Object _) {
+                    showError();
+                  }),
+                );
+              }
+            });
+          }
           setState(() {
-            sessionState = listening
-                ? VoiceSessionState.listening
-                : VoiceSessionState.idle;
+            if (listening) {
+              sessionState = VoiceSessionState.listening;
+            } else if (sessionState == VoiceSessionState.listening) {
+              sessionState = VoiceSessionState.idle;
+            }
           });
+          final capture = widget.speechService;
+          if (!listening &&
+              autoListen &&
+              !typedInput &&
+              capture is FinalTranscriptCapture &&
+              (capture as FinalTranscriptCapture).canAutoSubmitTranscript &&
+              controller.text.trim().isNotEmpty) {
+            autoListen = false;
+            submit();
+          }
         },
         onError: (_) => showError(),
       );
@@ -89,6 +150,9 @@ class _VoiceSheetState extends State<_VoiceSheet> {
 
   void showError() {
     if (!mounted) return;
+    autoListen = false;
+    _handsFreeStop?.cancel();
+    widget.onCaptureFailure?.call();
     final l10n = AppLocalizations.of(context)!;
     setState(() {
       failedAttempts += 1;
@@ -106,7 +170,8 @@ class _VoiceSheetState extends State<_VoiceSheet> {
 
   @override
   void dispose() {
-    widget.speechService.cancel();
+    _handsFreeStop?.cancel();
+    unawaited(widget.speechService.cancel().catchError((Object _) {}));
     controller.dispose();
     super.dispose();
   }
@@ -133,7 +198,11 @@ class _VoiceSheetState extends State<_VoiceSheet> {
                 style: Theme.of(context).textTheme.headlineSmall,
               ),
               const SizedBox(height: 8),
-              Text(l10n.deviceSpeechNotice),
+              Text(
+                widget.usesProviderCheck
+                    ? l10n.voiceProviderNotice
+                    : l10n.deviceSpeechNotice,
+              ),
               const SizedBox(height: 12),
               OutlinedButton.icon(
                 onPressed: busy ? null : useMicrophone,
@@ -154,6 +223,10 @@ class _VoiceSheetState extends State<_VoiceSheet> {
               const SizedBox(height: 10),
               TextField(
                 controller: controller,
+                onChanged: (_) {
+                  typedInput = true;
+                  autoListen = false;
+                },
                 decoration: InputDecoration(labelText: widget.hint),
                 onSubmitted: (_) => submit(),
               ),

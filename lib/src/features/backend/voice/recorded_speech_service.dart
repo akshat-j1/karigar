@@ -45,7 +45,8 @@ class SupabaseAudioTranscription implements AudioTranscriptionService {
   }
 }
 
-class RecordedSpeechService implements SpeechCaptureService {
+class RecordedSpeechService
+    implements SpeechCaptureService, FinalTranscriptCapture {
   RecordedSpeechService(this._transcription, this._fallback);
 
   static const _maxBytes = 25 * 16000 * 2;
@@ -59,6 +60,8 @@ class RecordedSpeechService implements SpeechCaptureService {
   BytesBuilder? _samples;
   _RecordingCallbacks? _callbacks;
   bool _usingFallback = false;
+  @override
+  bool get canAutoSubmitTranscript => !_usingFallback;
   int _generation = 0;
 
   @override
@@ -87,17 +90,29 @@ class RecordedSpeechService implements SpeechCaptureService {
     required void Function(bool listening) onListeningChanged,
     required void Function(String? reason) onError,
   }) async {
-    await _ready;
     final generation = ++_generation;
+    await _ready;
+    if (generation != _generation) return;
+    if (_usingFallback) {
+      await _fallback.cancel();
+      if (generation != _generation) return;
+      _usingFallback = false;
+    }
     final available = (await providerStatus()).isAvailable;
     if (generation != _generation) return;
     if (!available) {
       _usingFallback = true;
       await _fallback.startListening(
         languageCode: languageCode,
-        onTranscript: onTranscript,
-        onListeningChanged: onListeningChanged,
-        onError: onError,
+        onTranscript: (text) {
+          if (generation == _generation) onTranscript(text);
+        },
+        onListeningChanged: (listening) {
+          if (generation == _generation) onListeningChanged(listening);
+        },
+        onError: (error) {
+          if (generation == _generation) onError(error);
+        },
       );
       if (generation != _generation) await _fallback.cancel();
       return;

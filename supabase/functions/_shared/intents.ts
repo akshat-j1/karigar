@@ -100,13 +100,20 @@ const normalized = (text: string) =>
     .replace(/[०-९]/g, (digit) => String(digit.charCodeAt(0) - 0x966));
 
 export function spokenNumbers(input: string): number[] {
-  const text = normalized(input).split(/(?:नहीं|\bnahi(?:n)?\b|\bno\b)\s*[,;।]/i).at(-1) ??
-    "";
+  const text =
+    normalized(input).split(/(?:नहीं|\bnahi(?:n)?\b|\bno\b)\s*[,;।]/i).at(-1) ??
+      "";
   if (
-    /(?:[-−]\s*\d|(?:^|\s)[-−]\s*[\p{L}]|\d\.\d|\bminus\b|\bnegative\b|माइनस|\bpoint\b|दशमलव|नहीं|\bnahi(?:n)?\b|\bnot\b)/u.test(
-      text,
-    )
+    /(?:[-−–—]\s*\d|(?:^|\s)[-−–—]\s*\p{L}|\d(?:\.\d|[eE][+-]?\d|\s*[/⁄]\s*\d)|\bminus\b|\bnegative\b|माइनस|\bpoint\b|दशमलव|नहीं|\bnahi(?:n)?\b|\bnot\b|\bdon['’]t\b|\bmat\b|(?:^|[\s,])मत(?:$|[\s,.!?]))/u
+      .test(
+        text,
+      )
   ) return [];
+  for (const grouped of text.matchAll(/\d+(?:,\d+)+/g)) {
+    if (!/^(?:\d{1,3}(?:,\d{3})+|\d{1,2}(?:,\d{2})*,\d{3})$/.test(grouped[0])) {
+      return [];
+    }
+  }
   const words =
     text.replace(/(?<=\d),(?=\d)/g, "").match(/\d+|[\p{L}\p{M}]+/gu) ?? [];
   const result: number[] = [];
@@ -150,7 +157,7 @@ export function spokenNumbers(input: string): number[] {
 }
 
 export function validAmount(field: "price" | "quantity", value: number) {
-  return Number.isInteger(value) &&
+  return Number.isSafeInteger(value) &&
     (field === "price"
       ? value > 0 && value <= 10000000
       : value >= 0 && value <= 100000);
@@ -186,13 +193,15 @@ export function fallbackIntent(input: string): Intent {
     : "showOrders";
 }
 
-export function fallbackSlots(text: string): Slots {
+export function fallbackSlots(
+  text: string,
+): { slots: Slots; provided: Set<Field> } {
   const slots: Slots = {};
-  for (const segment of text.split(/[,;\n।]+/)) {
-    const match = segment.trim().match(
-      /^(name|artisan|category|description|price|quantity|नाम|कारीगर|श्रेणी|विवरण|कीमत|मात्रा)\s*[:：]\s*(.+)$/iu,
-    );
-    if (!match) continue;
+  const provided = new Set<Field>();
+  const labels = [...text.matchAll(
+    /(?:^|[,;\n।])\s*(name|artisan|category|description|price|quantity|नाम|कारीगर|श्रेणी|विवरण|कीमत|मात्रा)\s*[:：][ \t]*/giu,
+  )];
+  for (const [index, match] of labels.entries()) {
     const localized: Record<string, Field> = {
       "नाम": "name",
       "कारीगर": "artisan",
@@ -202,12 +211,24 @@ export function fallbackSlots(text: string): Slots {
       "मात्रा": "quantity",
     };
     const field = localized[match[1]] ?? match[1].toLowerCase() as Field;
+    if (provided.has(field)) {
+      delete slots[field];
+      continue;
+    }
+    provided.add(field);
+    const value = text.slice(
+      match.index + match[0].length,
+      labels[index + 1]?.index,
+    ).trim();
     if (field === "price" || field === "quantity") {
-      const values = spokenNumbers(match[2]);
+      const invalidUnit = field === "quantity"
+        ? /rupees?|रुप[यए]|₹/i.test(value)
+        : /units?|इकाई/i.test(value);
+      const values = invalidUnit ? [] : spokenNumbers(value);
       if (values.length === 1) slots[field] = values[0];
-    } else slots[field] = match[2];
+    } else if (value) slots[field] = value;
   }
-  return slots;
+  return { slots, provided };
 }
 
 export function categoryFrom(text: string): string | undefined {
