@@ -6,36 +6,47 @@ Single source of truth for "where are we". Read first, update last. Keep it shor
 
 - **Date:** 2026-11-28
 - **Current phase:** Phase 1 on `phase-1-backend-auth`
-- **Current slice:** Marketplace schema and independent access checks.
+- **Current slice:** Final phase review and hosted S1 handoff.
 - **Baseline commit:** `20c9f90` verified in Git history. Onboarding kit committed as `973e63c`.
-- **Gate (format + analyze + test):** Passed 2026-11-28 on Windows. Pub get succeeded, formatting checked 46 files with zero changes, analyzer found zero issues, and all 17 tests passed.
+- **Gate (format + analyze + test):** Phase 1 slice 10 passed 2026-11-28 on Windows. Offline pub get succeeded, formatting checked 60 files with zero changes, analyzer found zero issues, and all 23 tests passed.
 - **Android:** Doctor passes, all licenses are accepted, and the debug APK built. ADB listed no physical device. The demo walkthrough and speech packs still need verification on a phone.
-- **Backend:** none. Local demo repositories only (`isDemo = true`)
-- **Supabase project linked:** no · **Edge Function secrets set:** none · **`.env.dev.json`:** ignored local template with placeholders. Supabase CLI 3.4.0 is installed and needs account sign-in.
+- **Backend:** Supabase adapters, five numbered migrations, and RLS scripts are available locally. Demo mode uses local repositories with no keys.
+- **Supabase project linked:** no · **Migrations pushed:** no · **Edge Function secrets set:** none · **`.env.dev.json`:** ignored placeholders.
 
 ## What works now
 
-The automated suite covers the Buyer Mode → demo checkout → Seller Studio flow, typed voice fallback, language switching, and restart persistence. The [baseline audit](BASELINE_VALIDATION.md) records source findings and device status.
+The offline suite covers email auth with fakes, the typed S1 journey, the demo checkout and voice fallback, and language/mode persistence. Seller Studio reads order item snapshots even after products sell out. Native PostgreSQL passed the marketplace and media SQL assertions with minimal Auth and Storage schema fixtures. Two simultaneous database connections verified the last-unit stock lock and idempotent retries.
+
+## S1 verification · 2026-11-28
+
+1. Seller A signed up through the widget test and created “River Studio” and a one-unit listing with the typed forms. Both entered pending review and the listing appeared in Seller Studio.
+2. Buyer B signed into a separate session against the shared fake backend. The feed was empty before review and stayed empty after only the shop was approved. The listing appeared after product approval and refresh.
+3. Buyer B placed a simulated-payment order. The listing sold out and left the buyer feed. Seller A refreshed Orders and saw the title and ₹250 price from the stored line.
+4. The no-key demo journey, email confirmation prompt, session restore, sign-out, and language/mode restore passed.
+
+**real-backend S1: pending credentials.** Live Auth, PostgREST and the Storage API still need verification against a Supabase project.
 
 ## In progress
 
-1. Define the shared schema and enable row-level security as each table is created.
-2. Keep seller approval, listing moderation, and stock checks independent.
-3. Verify the database migrations on a disposable database when available.
+1. Compare the full Phase 1 diff with the exit criteria using the independent review prompt.
+2. Resolve findings and rerun the offline gate and credential scan.
+3. Keep hosted S1 pending until the dev project and client configuration are available.
 
-## Blocked / Needs human
+## Needs human
 
-- [ ] Sign in to Supabase from VS Code with `npx.cmd supabase login`, select the dev project's organization, and put its URL and public client key into local `.env.dev.json`. See `docs/SETUP.md` §4.
-- [ ] Restore Claude Code authentication or its configured API endpoint to run the next prompt in Claude. The audit attempt ended with `ConnectionRefused`, and a retry without the endpoint override found no signed-in account. The Windows gate and source audit were completed directly.
+- [ ] Put the dev Supabase project URL and public anon or publishable key in the ignored `.env.dev.json`, then sign in to the CLI and link the dev project. Hosted migration application and real S1 wait on this setup. [Setup §4](SETUP.md#4-supabase-phase-1)
+- [ ] Use separate seller and buyer sessions for hosted S1, with an admin account or SQL Editor access for the two approvals. [S1 steps](SETUP.md#verify-the-database-locally)
+
+### Later phases and device checks
+
 - [ ] Connect an Android phone via USB, accept its debugging prompt, and install the Hindi and English offline speech packs.
 - [ ] Sarvam API key, Groq API key (Phase 2). Wispr partner access is unconfirmed; Sarvam is the default STT.
-- [ ] Decide: sign-in method. Default assumption = email + password (phone OTP needs an SMS provider).
-- [ ] Decide: admin approval UI in-app (default assumption) vs Supabase dashboard only.
+- [ ] Decide whether Phase 3 adds an in-app approval UI. Phase 1 exposes admin RPCs.
 - [ ] Confirm the demo deadline, time zone and judging format. The earlier 21 Nov 2026 date has passed. **Current deadline:** awaiting confirmation.
 
 ## Next step
 
-Continue with the schema, RLS policies, and order RPC migrations. The app still uses its local repositories until the Supabase repository bootstrap is wired.
+After access is available, follow Setup §4 on the dev project, apply the migrations, and run S1 with separate sessions. Record the hosted result here before marking Phase 1 complete.
 
 ## Phase checklist
 
@@ -67,8 +78,10 @@ Slice-level checklists live in each phase prompt and in `docs/ROADMAP.md`. Tick 
 - [x] Phase 1.9 Email sign-in, signup confirmation, sign-out, session restore and demo entry. Fake Auth widget verification passed the Windows offline gate.
 
 - [x] Phase 1.10 Typed forms create pending shops and listings. Seller review status and the buyer feed passed the Windows offline gate.
+- [x] Phase 1.11 S1 passed with two fake sessions. Real-backend S1 stays pending credentials.
 
 ## Session log (append only, newest last)
 
 - 2026-11-28 — Repo audited, CLAUDE.md, SETUP.md, ROADMAP.md, HANDOFF.md, DECISIONS.md and `prompts/` added. No app code changed.
 - 2026-11-28 — Verified the Windows gate and debug APK, fixed Android SDK setup, and updated setup, security, baseline, and Phase 1 docs. Physical device checks and hosted Supabase setup are pending.
+- 2026-11-28 — Implemented Phase 1, passed the two-session fake S1 and local PostgreSQL policy and concurrency checks, and left hosted migrations pending.
