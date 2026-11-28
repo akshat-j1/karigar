@@ -1,0 +1,805 @@
+// ignore: unused_import
+import 'package:intl/intl.dart' as intl;
+
+import 'app_localizations.dart';
+
+// ignore_for_file: type=lint
+
+/// The translations for Marathi (`mr`).
+class AppLocalizationsMr extends AppLocalizations {
+  AppLocalizationsMr([String locale = 'mr']) : super(locale);
+
+  @override
+  String get sellerVerification => 'विक्रेता पडताळणी';
+
+  @override
+  String get sellerCity => 'शहर';
+
+  @override
+  String get simulatedVerification =>
+      'नमुना पडताळणी. फक्त दुकानाची माहिती भरा.';
+
+  @override
+  String get sampleIdPlaceholder =>
+      'ऐच्छिक नमुना ओळखपत्र छायाचित्र नोंद. कृपया येथे प्रत्यक्ष कागदपत्रे अपलोड करू नका.';
+
+  @override
+  String get submitVerification => 'पडताळणीसाठी पाठवा';
+
+  @override
+  String get productPhoto => 'उत्पादनाचा फोटो';
+
+  @override
+  String get takePhoto => 'फोटो काढा';
+
+  @override
+  String get choosePhoto => 'गॅलरीतून निवडा';
+
+  @override
+  String get uploadPhoto => 'उत्पादनाचा फोटो अपलोड करा';
+
+  @override
+  String get photoUnavailable =>
+      'फोटो तयार करता आला नाही. गॅलरीतून दुसरा फोटो वापरून पहा.';
+
+  @override
+  String get photoTooDark => 'थोडा अधिक प्रकाश वापरून पहा.';
+
+  @override
+  String get photoTooBright => 'थेट प्रखर प्रकाशापासून दूर जा.';
+
+  @override
+  String get photoBlurry => 'फोन स्थिर धरा आणि उत्पादनावर लक्ष केंद्रित करा.';
+
+  @override
+  String get photoTooSmall => 'मोठा फोटो निवडा.';
+
+  @override
+  String get photoFlat => 'अधिक कॉन्ट्रास्ट असलेली पार्श्वभूमी वापरून पहा.';
+
+  @override
+  String get photoReady => 'फोटो अपलोडसाठी तयार आहे.';
+
+  @override
+  String get adminReviews => 'प्रशासक समीक्षा';
+
+  @override
+  String get reviewSellers => 'विक्रेता रांग';
+
+  @override
+  String get reviewProducts => 'उत्पादन रांग';
+
+  @override
+  String get reviewApprove => 'मंजूर करा';
+
+  @override
+  String get reviewReject => 'नाकार करा';
+
+  @override
+  String get reviewReason => 'समीक्षेचे कारण';
+
+  @override
+  String get reviewEmpty => 'कोणतीही प्रलंबित समीक्षा नाही.';
+
+  @override
+  String get reviewError =>
+      'समीक्षा लोड किंवा जतन करता आल्या नाहीत. रिफ्रेश करून पुन्हा प्रयत्न करा.';
+
+  @override
+  String get sellerOrderDetails => 'ऑर्डर तपशील';
+
+  @override
+  String get orderConfirmed => 'निश्चित केले';
+
+  @override
+  String get orderPacked => 'पॅक केले';
+
+  @override
+  String get orderShipped => 'पाठवले';
+
+  @override
+  String get orderDelivered => 'वितरित केले';
+
+  @override
+  String get orderCancelled => 'रद्द केले';
+
+  @override
+  String get inventoryTitle => 'साठा';
+
+  @override
+  String get editStock => 'साठा बदला';
+
+  @override
+  String get earningsTitle => 'नमुना कमाई';
+
+  @override
+  String get todayLabel => 'आज';
+
+  @override
+  String get sevenDaysLabel => 'मागील ७ दिवस';
+
+  @override
+  String get thirtyDaysLabel => 'मागील ३० दिवस';
+
+  @override
+  String get khataTitle => 'डेमो खाते';
+
+  @override
+  String get khataCustomer => 'ग्राहकाचे नाव';
+
+  @override
+  String get khataAmount => 'रक्कम (₹)';
+
+  @override
+  String get khataNote => 'नोंद';
+
+  @override
+  String get khataOwed => 'येणे बाकी';
+
+  @override
+  String get khataPaid => 'मिळाले';
+
+  @override
+  String get khataAdd => 'नोंद जोडा';
+
+  @override
+  String get khataMarkPaid => 'मिळाले म्हणून नोंदवा';
+
+  @override
+  String get khataEmpty => 'अद्याप कोणत्याही खाते नोंदी नाहीत.';
+
+  @override
+  String get khataDisclaimer =>
+      'नमुना नावे वापरा. कोणताही प्रत्यक्ष आर्थिक व्यवहार होत नाही.';
+
+  @override
+  String get toolsError => 'विनंती पूर्ण करता आली नाही. पुन्हा प्रयत्न करा.';
+
+  @override
+  String get openSellerTools => 'विक्रेता साधने';
+
+  @override
+  String get voiceCustomer => 'ग्राहकाचे नाव';
+
+  @override
+  String get voiceProduct => 'उत्पादनाचे नाव';
+
+  @override
+  String get voiceAmount => 'रक्कम';
+
+  @override
+  String get voiceBusinessSaved => 'जतन केले.';
+
+  @override
+  String get voiceToolNotFound =>
+      'उत्पादन किंवा खाते नोंद तपासण्यासाठी विक्रेता साधने वापरा.';
+
+  @override
+  String get voiceProviderNotice =>
+      'उपलब्ध असल्यास कॉन्फिगर केलेली स्पीच सेवा वापरली जाते. तुम्ही नेहमी टाइप करू शकता.';
+
+  @override
+  String get voiceName => 'नाव';
+
+  @override
+  String get voiceDescription => 'संक्षिप्त वर्णन';
+
+  @override
+  String get voiceTranscript => 'लिखित मजकूर';
+
+  @override
+  String get voiceReview => 'व्हॉइस कृती तपासा';
+
+  @override
+  String get voiceSpeakCorrection => 'दुरुस्ती बोला';
+
+  @override
+  String get voiceConfirm => 'पुष्टी करून जतन करा';
+
+  @override
+  String get voiceReviewChanges => 'बदल तपासा';
+
+  @override
+  String get voiceSimpleMode => 'सोपा मोड';
+
+  @override
+  String get voiceTryTyped =>
+      'व्हॉइसद्वारे ही कृती जतन करता आली नाही. कृपया दुकान किंवा उत्पादन फॉर्म टाइप करून वापरा.';
+
+  @override
+  String get voiceSavedForReview => 'समीक्षेसाठी जतन केले.';
+
+  @override
+  String get voiceCreateShopFirst => 'उत्पादन जोडण्यापूर्वी दुकान तयार करा.';
+
+  @override
+  String get voiceSpokenReplies => 'उत्तरे मोठ्याने वाचा';
+
+  @override
+  String get voiceHandsFree => 'हँड्स-फ्री ऐकणे';
+
+  @override
+  String voiceClarify(String field) {
+    return '$field काय आहे?';
+  }
+
+  @override
+  String voiceEarnings(String amount) {
+    return 'आजची नमुना विक्री $amount आहे.';
+  }
+
+  @override
+  String get refreshButton => 'रिफ्रेश करा';
+
+  @override
+  String get refreshError =>
+      'सामायिक डेटा रिफ्रेश करता आला नाही. पुन्हा प्रयत्न करा.';
+
+  @override
+  String get buyerOrdersEmpty => 'तुमचे डेमो ऑर्डर येथे दिसतील.';
+
+  @override
+  String get sharedCheckoutError =>
+      'तुमचा ऑर्डर निश्चित करता आला नाही. पुन्हा प्रयत्न करण्यापूर्वी प्रोफाइल रिफ्रेश करून ऑर्डर तपासा.';
+
+  @override
+  String get savedUpdateError =>
+      'जतन केलेल्या वस्तू अद्यतनित करता आल्या नाहीत. पुन्हा प्रयत्न करा.';
+
+  @override
+  String get createShop => 'दुकान तयार करा';
+
+  @override
+  String get createProduct => 'उत्पादन तयार करा';
+
+  @override
+  String get shopNameField => 'दुकानाचे नाव';
+
+  @override
+  String get artisanNameField => 'कारागिराचे नाव';
+
+  @override
+  String get productTitleEnField => 'उत्पादनाचे इंग्रजी नाव';
+
+  @override
+  String get productTitleHiField => 'उत्पादनाचे हिंदी नाव';
+
+  @override
+  String get categoryField => 'श्रेणी';
+
+  @override
+  String get priceField => 'किंमत (₹)';
+
+  @override
+  String get stockField => 'साठा संख्या';
+
+  @override
+  String get saveButton => 'जतन करा';
+
+  @override
+  String get fieldRequired => 'मूल्य प्रविष्ट करा';
+
+  @override
+  String get invalidNumber => 'वैध पूर्णांक प्रविष्ट करा';
+
+  @override
+  String get sellerSaveError => 'जतन करता आले नाही. पुन्हा प्रयत्न करा.';
+
+  @override
+  String get statusDraft => 'मसुदा';
+
+  @override
+  String get statusPending => 'समीक्षा प्रलंबित';
+
+  @override
+  String get statusApproved => 'मंजूर';
+
+  @override
+  String get statusRejected => 'नाकारले';
+
+  @override
+  String get statusRemoved => 'काढलेले';
+
+  @override
+  String get statusSuspended => 'निलंबित';
+
+  @override
+  String get emailField => 'ईमेल';
+
+  @override
+  String get passwordField => 'पासवर्ड';
+
+  @override
+  String get invalidEmail => 'वैध ईमेल पत्ता प्रविष्ट करा';
+
+  @override
+  String get authError =>
+      'ही विनंती पूर्ण करता आली नाही. तपशील तपासून पुन्हा प्रयत्न करा.';
+
+  @override
+  String get confirmEmail =>
+      'खाते निश्चित करण्यासाठी तुमचा ईमेल तपासा, नंतर साइन इन करा.';
+
+  @override
+  String get signIn => 'साइन इन करा';
+
+  @override
+  String get signUp => 'साइन अप करा';
+
+  @override
+  String get signOut => 'साइन आउट करा';
+
+  @override
+  String get continueInDemo => 'डेमो मोडमध्ये सुरू ठेवा';
+
+  @override
+  String get useAccount => 'कारीगर खाते वापरा';
+
+  @override
+  String get appTitle => 'कारीगर';
+
+  @override
+  String get welcomeHeadline => 'हाताने घडवलेले.\nमनापासून जपलेले.';
+
+  @override
+  String get welcomeSubtitle =>
+      'स्वतंत्र कारागिरांच्या कलाकृती शोधा किंवा तुमच्या कलेला घर द्या.';
+
+  @override
+  String get exploreButton => 'मला कलाकृती पहायच्या आहेत';
+
+  @override
+  String get sellButton => 'मला विक्री करायची आहे';
+
+  @override
+  String get localDemoLabel => 'डेमो डेटा';
+
+  @override
+  String get languageLabel => 'भाषा';
+
+  @override
+  String get englishLabel => 'English';
+
+  @override
+  String get hindiLabel => 'हिन्दी';
+
+  @override
+  String get buyerTagline => 'हस्तकला बाजार';
+
+  @override
+  String get navDiscover => 'शोधा';
+
+  @override
+  String get navSaved => 'जतन केलेले';
+
+  @override
+  String get navProfile => 'प्रोफाइल';
+
+  @override
+  String get demoShopperTitle => 'डेमो खरेदीदार';
+
+  @override
+  String get demoShopperSubtitle =>
+      'बाजार पहा किंवा नमुना दुकानाचा स्टुडिओ उघडा.';
+
+  @override
+  String get openSellerStudio => 'विक्रेता स्टुडिओ उघडा';
+
+  @override
+  String get savedEmptyState => 'एखादे उत्पादन येथे पाहण्यासाठी जतन करा.';
+
+  @override
+  String get searchEmptyState => 'जुळणारे परिणाम नाहीत. दुसरा शोध घेऊन पहा.';
+
+  @override
+  String get searchHint => 'हाताने बनवलेली कलाकृती शोधा';
+
+  @override
+  String get clearSearchTooltip => 'शोध साफ करा';
+
+  @override
+  String get voiceSearchTooltip => 'आवाजाने शोधा';
+
+  @override
+  String get voiceSearchPromptHint => '“clay diya” किंवा “मातीचे दिवे” पहा';
+
+  @override
+  String get allCraftsFilter => 'सर्व कलाकृती';
+
+  @override
+  String get categoryPottery => 'मातीकाम';
+
+  @override
+  String get categoryTextiles => 'वस्त्रोद्योग';
+
+  @override
+  String get categoryDecor => 'गृहसजावट';
+
+  @override
+  String get heroBannerTitle => 'कारागिराच्या हातातून\nथेट तुमच्या घरी.';
+
+  @override
+  String get exploreMarketHeading => 'बाजार पहा';
+
+  @override
+  String get removeFromSavedTooltip => 'जतन केलेल्यातून काढा';
+
+  @override
+  String get saveTooltip => 'जतन करा';
+
+  @override
+  String get sampleListingNote => 'बाजार डेमोसाठी नमुना सूची.';
+
+  @override
+  String get demoCheckoutButton => 'डेमो चेकआउट';
+
+  @override
+  String get confirmDemoOrderTitle => 'डेमो ऑर्डर निश्चित करा';
+
+  @override
+  String confirmDemoOrderBody(String title, String price) {
+    return '$title · $price\nकोणतेही पेमेंट घेतले जाणार नाही.';
+  }
+
+  @override
+  String get cancelButton => 'रद्द करा';
+
+  @override
+  String get placeOrderButton => 'ऑर्डर द्या';
+
+  @override
+  String get demoOrderPlaced => 'डेमो ऑर्डर दिला गेला';
+
+  @override
+  String get orderSaveError => 'ऑर्डर जतन करता आला नाही. पुन्हा प्रयत्न करा.';
+
+  @override
+  String get sellerStudioSubtitle => 'विक्रेता स्टुडिओ';
+
+  @override
+  String get askStudioTooltip => 'स्टुडिओला विचारा';
+
+  @override
+  String get sellerVoicePromptHint => 'उदा. “आज किती ऑर्डर आले?”';
+
+  @override
+  String get navHome => 'होम';
+
+  @override
+  String get navOrders => 'ऑर्डर';
+
+  @override
+  String get navShop => 'दुकान';
+
+  @override
+  String get sellerGreeting => 'नमस्कार, लक्ष्मी.';
+
+  @override
+  String get sampleShopLabel => 'नमुना दुकान';
+
+  @override
+  String get askYourStudioHeading => 'तुमच्या स्टुडिओला विचारा';
+
+  @override
+  String get ordersTodayLabel => 'आजचे ऑर्डर';
+
+  @override
+  String get demoSalesTodayLabel => 'आजची डेमो विक्री';
+
+  @override
+  String get myProductsHeading => 'माझी उत्पादने';
+
+  @override
+  String get demoOrdersHeading => 'डेमो ऑर्डर';
+
+  @override
+  String get sellerOrdersEmpty =>
+      'येथे पाहण्यासाठी खरेदीदार मोडमधून या दुकानाचा डेमो ऑर्डर द्या.';
+
+  @override
+  String get samplePotteryDescription =>
+      'स्थानिक डेमोमधील नमुना मातीकाम दुकान.';
+
+  @override
+  String get openMarketplaceButton => 'बाजार उघडा';
+
+  @override
+  String get studioAssistantTitle => 'स्टुडिओ सहाय्यक';
+
+  @override
+  String get doneButton => 'पूर्ण झाले';
+
+  @override
+  String get speakOrTypeTitle => 'बोला किंवा टाइप करा';
+
+  @override
+  String get deviceSpeechNotice =>
+      'तुमच्या डिव्हाइसची स्पीच सेवा मायक्रोफोन इनपुट प्रक्रिया करते.';
+
+  @override
+  String get stopListeningButton => 'ऐकणे थांबवा';
+
+  @override
+  String get useMicrophoneButton => 'मायक्रोफोन वापरा';
+
+  @override
+  String get speechUnavailableError =>
+      'स्पीच उपलब्ध नाही. मायक्रोफोन परवानगी आणि भाषा तपासा किंवा खाली टाइप करा.';
+
+  @override
+  String get continueButton => 'सुरू ठेवा';
+
+  @override
+  String sellerTodayOrdersReply(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count डेमो ऑर्डर',
+      one: '१ डेमो ऑर्डर',
+    );
+    return 'आज तुम्हाला $_temp0 मिळाले.';
+  }
+
+  @override
+  String get sellerUnknownIntentReply =>
+      'आजच्या ऑर्डरची संख्या विचारा किंवा “ऑर्डर दाखवा” टाइप करा.';
+
+  @override
+  String get cartTooltip => 'कार्ट';
+
+  @override
+  String get cartTitle => 'तुमचे कार्ट';
+
+  @override
+  String cartItemCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count वस्तू',
+      one: '1 वस्तू',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get addToCartButton => 'कार्टमध्ये जोडा';
+
+  @override
+  String get addedToCart => 'कार्टमध्ये जोडले.';
+
+  @override
+  String get viewCartButton => 'कार्ट पहा';
+
+  @override
+  String inCartCount(int count) {
+    return 'कार्टमध्ये $count';
+  }
+
+  @override
+  String get outOfStockLabel => 'साठा समाप्त';
+
+  @override
+  String get cartStockLimitReached =>
+      'उपलब्ध साठ्यानुसार कमाल प्रमाण आधीच कार्टमध्ये आहे.';
+
+  @override
+  String get emptyCartMessage =>
+      'तुमचे कार्ट रिकामे आहे. वस्तू जोडण्यासाठी हस्तकला पहा.';
+
+  @override
+  String get browseMarketButton => 'बाजार पहा';
+
+  @override
+  String get clearCartButton => 'कार्ट रिकामे करा';
+
+  @override
+  String get decreaseQuantityTooltip => 'प्रमाण कमी करा';
+
+  @override
+  String get increaseQuantityTooltip => 'प्रमाण वाढवा';
+
+  @override
+  String get removeFromCartTooltip => 'वस्तू काढा';
+
+  @override
+  String get shopSubtotalLabel => 'दुकान उप-बेरीज';
+
+  @override
+  String get subtotalLabel => 'एकूण रक्कम';
+
+  @override
+  String separateShopOrdersNote(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count स्वतंत्र ऑर्डर',
+      one: '1 ऑर्डर',
+    );
+    return 'दुकानुसार ऑर्डर ($_temp0)';
+  }
+
+  @override
+  String get demoCheckoutNotice =>
+      'डेमो चेकआउट — कोणतेही वास्तविक पेमेंट घेतले जाणार नाही';
+
+  @override
+  String get checkoutAllShopsButton => 'डेमो ऑर्डर द्या';
+
+  @override
+  String get retryRemainingShopsButton =>
+      'उर्वरित दुकानांसाठी पुन्हा प्रयत्न करा';
+
+  @override
+  String get checkoutCompleteTitle => 'ऑर्डर दिले गेले';
+
+  @override
+  String get checkoutPartialTitle =>
+      'काही दुकानांचे ऑर्डर पूर्ण होऊ शकले नाहीत';
+
+  @override
+  String get checkoutPartialHint =>
+      'पूर्ण झालेले दुकान ऑर्डर तुमच्या कार्टमधून काढले आहेत आणि पुन्हा प्रयत्न केल्यास दुबार दिले जाणार नाहीत.';
+
+  @override
+  String checkoutShopFailed(String shop) {
+    return '$shop चा ऑर्डर पूर्ण करता आला नाही. साठा तपासा किंवा पुन्हा प्रयत्न करा.';
+  }
+
+  @override
+  String get orderReceiptTitle => 'ऑर्डर पावती';
+
+  @override
+  String get orderReferenceLabel => 'ऑर्डर संदर्भ';
+
+  @override
+  String get orderStatusLabel => 'स्थिती';
+
+  @override
+  String get orderPaymentLabel => 'पेमेंट';
+
+  @override
+  String get demoPaymentSimulated =>
+      'डेमो पेमेंट — कोणतेही प्रत्यक्ष पैसे घेतले गेले नाहीत';
+
+  @override
+  String get buyerOrdersHeading => 'ऑर्डर इतिहास';
+
+  @override
+  String get continueShoppingButton => 'खरेदी सुरू ठेवा';
+
+  @override
+  String get previousPhotoTooltip => 'मागील फोटो';
+
+  @override
+  String get nextPhotoTooltip => 'पुढील फोटो';
+
+  @override
+  String inStockCount(int count) {
+    return 'साठ्यात उपलब्ध ($count)';
+  }
+
+  @override
+  String lowStockCount(int count) {
+    return 'फक्त $count शिल्लक';
+  }
+
+  @override
+  String get craftStoryHeading => 'कलेची गोष्ट';
+
+  @override
+  String artisanByLabel(String name) {
+    return 'कारागीर: $name';
+  }
+
+  @override
+  String get visitShopButton => 'दुकान पहा';
+
+  @override
+  String get shopNotAvailable => 'हे दुकान सध्या सार्वजनिकरीत्या उपलब्ध नाही.';
+
+  @override
+  String get loadingShopLabel => 'दुकान लोड होत आहे...';
+
+  @override
+  String get shopProductsHeading => 'उपलब्ध कलाकृती';
+
+  @override
+  String get shopProductsEmpty =>
+      'या स्टुडिओमध्ये सध्या साठ्यात कोणतीही मंजूर कलाकृती नाही.';
+
+  @override
+  String get artisanStudiosHeading => 'कारागीर स्टुडिओ';
+
+  @override
+  String get clearFiltersButton => 'फिल्टर साफ करा';
+
+  @override
+  String get retryButton => 'पुन्हा प्रयत्न करा';
+
+  @override
+  String get followShopButton => 'फॉलो करा';
+
+  @override
+  String get followingShopButton => 'फॉलो करत आहे';
+
+  @override
+  String followersCountLabel(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count फॉलोअर्स',
+      one: '1 फॉलोअर',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get artisanStoriesHeading => 'कारागिरांच्या गोष्टी';
+
+  @override
+  String get followingFilterLabel => 'फॉलो केलेले';
+
+  @override
+  String get shopStoriesHeading => 'स्टुडिओ गोष्टी';
+
+  @override
+  String get shopStoriesEmpty =>
+      'अद्याप कोणत्याही स्टुडिओ गोष्टी शेअर केल्या नाहीत.';
+
+  @override
+  String get followingEmptyState =>
+      'त्यांच्या गोष्टी आणि कलाकृती येथे पाहण्यासाठी कारागीर दुकाने फॉलो करा.';
+
+  @override
+  String get viewLinkedCraftButton => 'कलाकृती पहा';
+
+  @override
+  String get signInToFollowMessage =>
+      'कारागिरांना फॉलो करण्यासाठी कृपया साइन इन करा.';
+
+  @override
+  String followedShopFeedback(String shop) {
+    return '$shop ला फॉलो केले.';
+  }
+
+  @override
+  String unfollowedShopFeedback(String shop) {
+    return '$shop ला अनफॉलो केले.';
+  }
+
+  @override
+  String cartButtonSemantics(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'कार्ट उघडा, $count वस्तू',
+      one: 'कार्ट उघडा, 1 वस्तू',
+      zero: 'कार्ट उघडा',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String productPhotoSemantics(String title, int current, int total) {
+    return '$title, फोटो $current / $total';
+  }
+
+  @override
+  String visitShopSemantics(String shop) {
+    return '$shop चे दुकान उघडा';
+  }
+
+  @override
+  String get itemUnavailableError =>
+      'ही कलाकृती सध्या उपलब्ध नाही किंवा साठा संपला आहे.';
+
+  @override
+  String get signInRequiredError => 'पुढे जाण्यासाठी कृपया साइन इन करा.';
+
+  @override
+  String get voiceMetricOrdersLabel => 'ऑर्डर';
+
+  @override
+  String get voiceUnsupportedLanguageNotice =>
+      'या भाषेसाठी मायक्रोफोन आवाज इनपुट अद्याप उपलब्ध नाही. तुम्ही खाली आदेश टाइप करू शकता.';
+}

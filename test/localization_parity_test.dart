@@ -29,28 +29,36 @@ Set<String> _extractPlaceholders(String pattern) {
 }
 
 void main() {
-  test(
-    'English and Hindi ARB files maintain strict key and placeholder parity',
-    () {
-      final en = _readArbMessages('lib/l10n/app_en.arb');
-      final hi = _readArbMessages('lib/l10n/app_hi.arb');
+  test('English, Hindi, and Marathi ARB files maintain strict key and placeholder parity', () {
+    final en = _readArbMessages('lib/l10n/app_en.arb');
+    final targets = {
+      'app_hi.arb': _readArbMessages('lib/l10n/app_hi.arb'),
+      'app_mr.arb': _readArbMessages('lib/l10n/app_mr.arb'),
+    };
 
-      final missingInHi = en.keys.toSet().difference(hi.keys.toSet());
-      final extraInHi = hi.keys.toSet().difference(en.keys.toSet());
-      expect(missingInHi, isEmpty, reason: 'Keys missing from app_hi.arb');
-      expect(extraInHi, isEmpty, reason: 'Orphan keys in app_hi.arb');
+    for (final entry in targets.entries) {
+      final name = entry.key;
+      final localeMap = entry.value;
+      final missing = en.keys.toSet().difference(localeMap.keys.toSet());
+      final extra = localeMap.keys.toSet().difference(en.keys.toSet());
+      expect(missing, isEmpty, reason: 'Keys missing from $name');
+      expect(extra, isEmpty, reason: 'Orphan keys in $name');
 
       for (final key in en.keys) {
         expect(en[key]!.trim(), isNotEmpty, reason: 'Blank EN key: $key');
-        expect(hi[key]!.trim(), isNotEmpty, reason: 'Blank HI key: $key');
         expect(
-          _extractPlaceholders(hi[key]!),
+          localeMap[key]!.trim(),
+          isNotEmpty,
+          reason: 'Blank $name key: $key',
+        );
+        expect(
+          _extractPlaceholders(localeMap[key]!),
           equals(_extractPlaceholders(en[key]!)),
-          reason: 'Placeholder mismatch for ARB key: $key',
+          reason: 'Placeholder mismatch for $name key: $key',
         );
       }
-    },
-  );
+    }
+  });
 
   test('UI screens have no inline literal store.t(...) chrome strings', () {
     final uiFiles = <File>[

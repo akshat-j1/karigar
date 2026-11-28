@@ -126,9 +126,13 @@ void main() {
         expect(mr.bcp47Tag, 'mr-IN');
         expect(mr.scriptFamily, ScriptFamily.devanagari);
         expect(mr.isBeta, isTrue);
-        expect(mr.isSelectableInUi, isFalse);
+        expect(mr.isSelectableInUi, isTrue);
         expect(
           LanguageCapabilities.resolveSupportedLocale('mr'),
+          const Locale('mr'),
+        );
+        expect(
+          LanguageCapabilities.resolveSupportedLocale('kn'),
           const Locale('en'),
         );
       },
