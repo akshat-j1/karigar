@@ -55,9 +55,12 @@ class _SellerOnboardingState extends State<_SellerOnboarding> {
   ];
 
   Future<void> _announce() async {
-    if (!widget.speakPrompts) return;
-    final step = _step;
     final store = widget.store;
+    if (!widget.speakPrompts ||
+        (store.languageCode != 'en' && store.languageCode != 'hi')) {
+      return;
+    }
+    final step = _step;
     final prompt = _prompts(AppLocalizations.of(context)!)[step];
     try {
       await store.ttsService.stop();
