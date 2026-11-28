@@ -10,8 +10,9 @@ import 'product_detail_page.dart';
 import 'product_tile.dart';
 
 class BuyerHome extends StatefulWidget {
-  const BuyerHome({super.key, required this.store});
+  const BuyerHome({super.key, required this.store, this.onUseAccount});
   final MarketStore store;
+  final VoidCallback? onUseAccount;
 
   @override
   State<BuyerHome> createState() => _BuyerHomeState();
@@ -124,6 +125,16 @@ class _BuyerHomeState extends State<BuyerHome> {
                             icon: const Icon(Icons.storefront_outlined),
                             label: Text(l10n.openSellerStudio),
                           ),
+                          if (!store.isDemo)
+                            OutlinedButton(
+                              onPressed: () => _signOut(l10n),
+                              child: Text(l10n.signOut),
+                            ),
+                          if (widget.onUseAccount != null)
+                            TextButton(
+                              onPressed: widget.onUseAccount,
+                              child: Text(l10n.useAccount),
+                            ),
                         ],
                       ),
                     ),
@@ -214,6 +225,17 @@ class _BuyerHomeState extends State<BuyerHome> {
       LanguageMenu(hindi: store.hindi, onSelected: store.setLanguage),
     ],
   );
+
+  Future<void> _signOut(AppLocalizations l10n) async {
+    try {
+      await store.signOut();
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(l10n.authError)));
+      }
+    }
+  }
 
   Widget _discovery(BuildContext context, AppLocalizations l10n) => Column(
     crossAxisAlignment: CrossAxisAlignment.start,

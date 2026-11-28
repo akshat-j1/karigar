@@ -222,6 +222,24 @@ class MarketStore extends ChangeNotifier {
     if (!isDemo) await refresh();
   }
 
+  Future<bool> authenticate(
+    String email,
+    String password, {
+    required bool signUp,
+  }) async {
+    final account = signUp
+        ? await _auth.signUp(email, password)
+        : await _auth.signIn(email, password);
+    if (account == null) return false;
+    await refresh();
+    return true;
+  }
+
+  Future<void> signOut() async {
+    await _auth.signOut();
+    await refresh();
+  }
+
   Future<void> toggleSaved(Product item) async {
     final userId = _requireUser().id;
     final saved = await _catalog.toggleSavedProduct(userId, item.id);

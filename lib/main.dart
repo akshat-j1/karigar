@@ -1,23 +1,107 @@
 import 'package:karigar/l10n/app_localizations.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
+import 'src/core/config/app_config.dart';
 import 'src/core/contracts/contracts.dart';
 import 'src/core/localization/language_capabilities.dart';
 import 'src/core/market_store.dart';
 import 'src/core/theme/design.dart';
+import 'src/features/auth/email_auth_page.dart';
+import 'src/features/backend/supabase/supabase_auth_repository.dart';
+import 'src/features/backend/supabase/supabase_cart_repository.dart';
+import 'src/features/backend/supabase/supabase_catalog_repository.dart';
+import 'src/features/backend/supabase/supabase_order_repository.dart';
+import 'src/features/backend/supabase/supabase_seller_repository.dart';
 import 'src/features/buyer/buyer_home.dart';
 import 'src/features/seller/seller_home.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  final store = MarketStore(await SharedPreferences.getInstance());
-  runApp(KarigarApp(store: store));
+  final preferences = await SharedPreferences.getInstance();
+  const config = AppConfig.environment();
+  SupabaseClient? client;
+  if (!config.isDemo) {
+    final supabase = await Supabase.initialize(
+      url: config.supabaseUrl.trim(),
+      publishableKey: config.supabaseAnonKey.trim(),
+      debug: false,
+    );
+    client = supabase.client;
+  }
+  runApp(_KarigarSession(preferences: preferences, client: client));
+}
+
+class _KarigarSession extends StatefulWidget {
+  const _KarigarSession({required this.preferences, required this.client});
+
+  final SharedPreferences preferences;
+  final SupabaseClient? client;
+
+  @override
+  State<_KarigarSession> createState() => _KarigarSessionState();
+}
+
+class _KarigarSessionState extends State<_KarigarSession> {
+  static const _demoSessionKey = 'continueInDemoMode';
+  late MarketStore _store;
+
+  @override
+  void initState() {
+    super.initState();
+    _store = _makeStore(widget.preferences.getBool(_demoSessionKey) ?? false);
+  }
+
+  MarketStore _makeStore(bool demo) {
+    final client = widget.client;
+    final preferences = widget.preferences;
+    if (demo || client == null) return MarketStore(preferences);
+    final catalog = SupabaseCatalogRepository(client);
+    return MarketStore(
+      preferences,
+      isDemo: false,
+      authRepository: SupabaseAuthRepository(client),
+      sellerRepository: SupabaseSellerRepository(client),
+      catalogRepository: catalog,
+      cartRepository: SupabaseCartRepository(client, catalog),
+      orderRepository: SupabaseOrderRepository(client, preferences),
+    );
+  }
+
+  void _switch(bool demo) {
+    widget.preferences.setBool(_demoSessionKey, demo);
+    setState(() {
+      _store.dispose();
+      _store = _makeStore(demo);
+    });
+  }
+
+  @override
+  void dispose() {
+    _store.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => KarigarApp(
+    key: ValueKey(_store),
+    store: _store,
+    onContinueInDemo: widget.client == null ? null : () => _switch(true),
+    onUseAccount: widget.client == null ? null : () => _switch(false),
+  );
 }
 
 class KarigarApp extends StatelessWidget {
-  const KarigarApp({super.key, required this.store});
+  const KarigarApp({
+    super.key,
+    required this.store,
+    this.onContinueInDemo,
+    this.onUseAccount,
+  });
   final MarketStore store;
+  final VoidCallback? onContinueInDemo;
+  final VoidCallback? onUseAccount;
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
@@ -35,18 +119,29 @@ class KarigarApp extends StatelessWidget {
       ],
       localeResolutionCallback: (locale, supportedLocales) =>
           LanguageCapabilities.resolveSupportedLocale(locale?.languageCode),
-      home: switch (store.experience) {
-        Experience.buyer => BuyerHome(store: store),
-        Experience.seller => SellerHome(store: store),
-        null => Welcome(store: store),
+      home: switch ((store.isDemo, store.currentUser, store.homeExperience)) {
+        (false, null, _) => EmailAuthPage(
+          store: store,
+          onContinueInDemo: onContinueInDemo,
+        ),
+        (_, _, Experience.buyer) => BuyerHome(
+          store: store,
+          onUseAccount: store.isDemo ? onUseAccount : null,
+        ),
+        (_, _, Experience.seller) => SellerHome(
+          store: store,
+          onUseAccount: store.isDemo ? onUseAccount : null,
+        ),
+        _ => Welcome(store: store, onUseAccount: onUseAccount),
       },
     ),
   );
 }
 
 class Welcome extends StatelessWidget {
-  const Welcome({super.key, required this.store});
+  const Welcome({super.key, required this.store, this.onUseAccount});
   final MarketStore store;
+  final VoidCallback? onUseAccount;
 
   @override
   Widget build(BuildContext context) {
@@ -108,6 +203,8 @@ class Welcome extends StatelessWidget {
                   style: const TextStyle(color: muted),
                 ),
               ),
+            if (onUseAccount != null)
+              TextButton(onPressed: onUseAccount, child: Text(l10n.useAccount)),
           ],
         ),
       ),
