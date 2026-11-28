@@ -23,7 +23,9 @@ To build the Android debug APK (set `ANDROID_HOME` if not in your global shell e
 ANDROID_HOME="$HOME/Developer/bol-dukaan-toolchain/android" flutter build apk --debug
 ```
 
-Output: `build/app/outputs/flutter-apk/app-debug.apk`.
+Output: `build/app/outputs/flutter-apk/app-debug.apk`. Release builds require external signing in gitignored `android/key.properties` and a dedicated production configuration—see [docs/SETUP.md §7](docs/SETUP.md#7-release-signing--environments-phase-6).
+
+For repeatable connected demo fixtures on `karigar-dev`, see [scripts/demo_karigar_dev.sh](scripts/demo_karigar_dev.sh) and [docs/DEMO_GUIDE.md](docs/DEMO_GUIDE.md).
 
 ## Android app identity
 
