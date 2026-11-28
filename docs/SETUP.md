@@ -8,19 +8,24 @@ Goal: a new developer goes from zero to the app running on an Android phone in u
 | --- | --- | --- |
 | Git | any recent | `git --version` |
 | Flutter (stable) | 3.50.x, Dart 3.14 (what `pubspec.yaml` requires) | `flutter --version` |
-| Android Studio | current stable (installs Android SDK, platform-tools, emulator) | open SDK Manager |
+| Android SDK | platform-tools, SDK platform, build-tools, and command-line tools | `adb version` and `flutter doctor -v` |
 | JDK | Android Studio's bundled JDK (17/21) normally works. The baseline was validated on Temurin 25; the Gradle config targets Java 17 | `java -version` |
 | Node 20+ | for the Supabase CLI via `npx` (Phase 1+) | `node -v` |
 | Supabase CLI | latest (`npx supabase --version`) | Phase 1+ |
 | Claude Code | latest | `claude --version` |
 
-Install Flutter from https://docs.flutter.dev/install, then:
+Install Flutter from the [SDK archive](https://docs.flutter.dev/install/archive). Add its `bin` directory and the Android SDK's `platform-tools` directory to PATH. On Windows, the default SDK path is `%LOCALAPPDATA%\Android\Sdk`. Restart VS Code after changing the user PATH, then open a new PowerShell terminal and run `Get-Command flutter,dart,adb`.
+
+Use Android Studio's SDK Manager to install **Android SDK Command-line Tools (latest)**, or follow the [standalone SDK Manager setup](https://developer.android.com/tools/sdkmanager). Then run:
 
 ```sh
 flutter config --android-sdk "<path to Android SDK>"   # only if not auto-detected
 flutter doctor -v                                       # fix every red item for Android
 flutter doctor --android-licenses                       # accept all
+flutter doctor -v                                       # confirm Android toolchain passes
 ```
+
+Visual Studio's C++ toolchain is only required for Windows desktop builds. VS Code is sufficient for editing and running the Android app.
 
 ## 2. Get the code and run the baseline
 
@@ -44,6 +49,8 @@ Use a **physical Android phone** for anything involving voice. Emulators often l
 4. `flutter run` (demo mode, no keys). Grant the microphone permission when asked.
 5. Debug APK: `flutter build apk --debug` → `build/app/outputs/flutter-apk/app-debug.apk`; install with `adb install -r <apk>`.
 
+The first Android build can install additional SDK platforms and the Flutter-pinned NDK after licenses are accepted. Let Gradle finish those downloads before retrying.
+
 Wireless debugging works too (`adb pair`, `adb connect`) if you have no cable.
 
 ## 4. Supabase (Phase 1)
@@ -51,8 +58,8 @@ Wireless debugging works too (`adb pair`, `adb connect`) if you have no cable.
 One person creates the project; everyone else gets the URL and anon key from them (never the service-role key).
 
 1. https://supabase.com → New project (region near India, e.g. Mumbai if offered). Save the database password in your password manager.
-2. Project Settings → API: copy **Project URL** and **anon public key**. These two are safe in the client.
-3. Authentication → Providers → Email: enabled. For the dev project, turn **Confirm email** off so sign-up works instantly.
+2. Copy **Project URL** from the project's Connect dialog and the **legacy anon public key** from Settings → API Keys. The Phase 1 config uses `SUPABASE_ANON_KEY`. Supabase recommends publishable keys for new integrations, and Phase 1 should verify support before moving to that key type. See [Supabase API keys](https://supabase.com/docs/guides/getting-started/api-keys).
+3. Enable Email under Authentication → Sign In / Providers. Turn **Confirm email** off for the dev project so sign-up works instantly. See [Supabase hosted Auth testing](https://supabase.com/docs/guides/auth/testing-auth-flows).
 4. Link the repo (once the Phase 1 prompt has created `supabase/`):
 
 ```sh
@@ -68,6 +75,8 @@ cp .env.example .env.dev.json
 # edit: SUPABASE_URL and SUPABASE_ANON_KEY
 flutter run --dart-define-from-file=.env.dev.json
 ```
+
+In PowerShell, use `Copy-Item .env.example .env.dev.json` the first time and `npx.cmd supabase ...` if execution policy blocks `npx.ps1`. Confirm the local file is ignored with `git check-ignore .env.dev.json`.
 
 6. Make yourself admin (Phase 3 uses it), in the SQL editor after signing up once in the app:
 
@@ -117,7 +126,8 @@ Create `android/key.properties` (gitignored) and wire it in `android/app/build.g
 ## Troubleshooting
 
 - `flutter doctor` complains about licenses: `flutter doctor --android-licenses`.
-- Gradle/JDK mismatch errors: point Flutter at Android Studio's JDK with `flutter config --jdk-dir "<AS>/jbr"`.
+- If `sdkmanager.bat` rejects a verified JDK 25.0.0 as older than 17, its Windows launcher is misreading the version. Use a patched JDK or set `$env:SKIP_JDK_VERSION_CHECK = '1'` in the current PowerShell terminal before running the license command, after verifying `java -version` is at least 17.
+- Gradle/JDK mismatch errors: point Flutter at Android Studio's JDK with `flutter config --jdk-dir "<AS>/jbr"`. Compare `flutter doctor -v` with `java -version` to see which runtime Flutter selected.
 - Strings missing after editing ARB: `flutter gen-l10n`.
 - Mic does nothing: check permission in app settings, offline speech packs installed, and that the typed fallback in the voice sheet still works.
 - Supabase auth errors "Email not confirmed": disable Confirm email in the dev project.

@@ -8,7 +8,7 @@ Karigar (कारीगर) is a voice-first social-commerce Android app for In
 
 ## Stack and commands
 
-- Flutter stable (repo baseline: Flutter 3.50.1 / Dart 3.14, `pubspec.yaml` requires `sdk ^3.14.0`), Android only. Setup: `docs/SETUP.md`.
+- Flutter stable (repo baseline: Flutter 3.50.1 / Dart 3.14, `pubspec.yaml` requires `sdk ^3.14.0`). Android is the device validation target. The repo also supports a Chrome web preview. See `docs/SETUP.md` and `README.md`.
 - State: one `ChangeNotifier` (`MarketStore`) over repository interfaces. UI uses `ListenableBuilder`. Do not add a second state-management library without recording a decision in `docs/DECISIONS.md`.
 - Android app id is `com.boldukaan.bol_dukaan`. Do not change it (existing installs keep local data).
 
@@ -76,13 +76,13 @@ Record non-obvious choices in `docs/DECISIONS.md` (context, choice, consequence)
 - Commits: `feat|fix|docs|test|chore(scope): summary`. Branch per phase: `phase-N-short-name`.
 - Verify vendor model names, endpoints and limits against the vendor's current docs before coding; the repo docs may be stale.
 
-## Known gaps found in the 2026-11-28 audit (fix when you reach them)
+## Known gaps from the baseline audit
 
-- `MarketStore.sellerName` is a constant (`Lakshmi Pottery`); `seller_home.dart` and `sellerOrders` filter by shop **name**. Must become the signed-in seller's `shopId` (Phase 1).
-- `Order` carries `shopName`; it needs `shopId`/`sellerUserId` for RLS-backed queries (Phase 1).
+- `MarketStore.sellerName` resolves to the demo shop (`Lakshmi Pottery`). `seller_home.dart` and `sellerOrders` filter by shop name. Phase 1 should use the signed-in seller's `shopId`.
+- `Order` already serializes `shopId` and `shopName`. Phase 1 must add seller ownership where needed for backend queries and keep older persisted orders readable.
 - Only three categories (`pottery`, `textiles`, `decor`); extend with ARB labels (Phase 4).
 - Release build still uses debug signing (`android/app/build.gradle.kts`); add a keystore before distributing (Phase 6).
 - No dependency yet for Supabase, audio recording, image picking/compression, video, or HTTP. Add each in the phase that needs it and note it in DECISIONS.
-- `Welcome`/main still carry one inline `store.t(...)` string and `Text('...')` literals; migrate to ARB in Phase 5 at the latest.
-- Baseline never ran on a physical Android device; microphone/speech is unverified on hardware (`docs/BASELINE_VALIDATION.md`).
-- The audit environment had no Flutter SDK, so the baseline gate result in `docs/BASELINE_VALIDATION.md` is as reported by the previous developer. Re-run it first (`prompts/00-audit-and-baseline.md`).
+- The app's `MaterialApp.title` fallback still uses inline bilingual text. Welcome screen copy comes from ARB. Migrate remaining inline copy to ARB when touching those screens.
+- The local voice assistant marks recognized mutations as requiring confirmation and leaves writes simulated. Backend validation and single-use confirmations are Phase 2 work.
+- See `docs/BASELINE_VALIDATION.md` for the latest gate, APK and physical device results.
