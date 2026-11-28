@@ -63,11 +63,13 @@ class _BuyerHomeState extends State<BuyerHome> {
     });
   }
 
-  void openProduct(Product item) {
+  void openProduct(Product item, {String? heroTag}) {
     Navigator.push<void>(
       context,
-      MaterialPageRoute(
-        builder: (context) => ProductDetailPage(item: item, store: store),
+      adaptiveMarketRoute(
+        context,
+        (context) =>
+            ProductDetailPage(item: item, store: store, heroTag: heroTag),
       ),
     );
   }
@@ -75,15 +77,16 @@ class _BuyerHomeState extends State<BuyerHome> {
   void openCart() {
     Navigator.push<void>(
       context,
-      MaterialPageRoute(builder: (context) => CartPage(store: store)),
+      adaptiveMarketRoute(context, (context) => CartPage(store: store)),
     );
   }
 
   void openShop(String shopId, String shopName) {
     Navigator.push<void>(
       context,
-      MaterialPageRoute(
-        builder: (context) => ArtisanShopPage(
+      adaptiveMarketRoute(
+        context,
+        (context) => ArtisanShopPage(
           shopId: shopId,
           store: store,
           initialShopName: shopName,
@@ -310,15 +313,18 @@ class _BuyerHomeState extends State<BuyerHome> {
                           mainAxisSpacing: 14,
                           crossAxisSpacing: 12,
                           childCount: items.length,
-                          itemBuilder: (context, index) => ProductTile(
-                            item: items[index],
-                            store: store,
-                            onTap: () => openProduct(items[index]),
-                            onOpenShop: () => openShop(
-                              items[index].shopId,
-                              items[index].shop,
-                            ),
-                          ),
+                          itemBuilder: (context, index) {
+                            final item = items[index];
+                            final tag = 'discover-${item.id}';
+                            return ProductTile(
+                              item: item,
+                              store: store,
+                              heroTag: tag,
+                              onTap: () => openProduct(item, heroTag: tag),
+                              onOpenShop: () =>
+                                  openShop(item.shopId, item.shop),
+                            );
+                          },
                         ),
                       ),
                     if (tab == 0 &&
@@ -353,30 +359,47 @@ class _BuyerHomeState extends State<BuyerHome> {
                               ),
                               if (stories.isNotEmpty) ...[
                                 const SizedBox(height: 10),
-                                SizedBox(
-                                  height: 256,
-                                  child: ListView.separated(
-                                    scrollDirection: Axis.horizontal,
-                                    itemCount: stories.length,
-                                    separatorBuilder: (_, _) =>
-                                        const SizedBox(width: 12),
-                                    itemBuilder: (context, index) {
-                                      final post = stories[index];
-                                      final shopName = _storyShopName(post);
-                                      final product = _storyProduct(post);
-                                      return StoryCard(
-                                        post: post,
-                                        store: store,
-                                        shopName: shopName,
-                                        onOpenShop: () => openShop(
-                                          post.sellerShopId,
-                                          shopName,
-                                        ),
-                                        onOpenProduct: product == null
-                                            ? null
-                                            : () => openProduct(product),
-                                      );
-                                    },
+                                SingleChildScrollView(
+                                  scrollDirection: Axis.horizontal,
+                                  child: IntrinsicHeight(
+                                    child: Row(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.stretch,
+                                      children: [
+                                        for (
+                                          var index = 0;
+                                          index < stories.length;
+                                          index++
+                                        ) ...[
+                                          if (index > 0)
+                                            const SizedBox(width: 12),
+                                          Builder(
+                                            builder: (context) {
+                                              final post = stories[index];
+                                              final shopName = _storyShopName(
+                                                post,
+                                              );
+                                              final product = _storyProduct(
+                                                post,
+                                              );
+                                              return StoryCard(
+                                                post: post,
+                                                store: store,
+                                                shopName: shopName,
+                                                onOpenShop: () => openShop(
+                                                  post.sellerShopId,
+                                                  shopName,
+                                                ),
+                                                onOpenProduct: product == null
+                                                    ? null
+                                                    : () =>
+                                                          openProduct(product),
+                                              );
+                                            },
+                                          ),
+                                        ],
+                                      ],
+                                    ),
                                   ),
                                 ),
                               ],
@@ -451,45 +474,25 @@ class _BuyerHomeState extends State<BuyerHome> {
     );
   }
 
-  Widget _header(BuildContext context, AppLocalizations l10n) => Row(
-    children: [
-      const BrandMark(),
-      const SizedBox(width: 10),
-      Expanded(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Wrap(
-              spacing: 8,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              children: [
-                Text(
-                  l10n.appTitle,
-                  style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                    fontFamily: 'serif',
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-                if (store.isDemo) Text(l10n.localDemoLabel),
-              ],
+  Widget _header(BuildContext context, AppLocalizations l10n) =>
+      MarketBrandHeader(
+        title: l10n.appTitle,
+        subtitle: l10n.buyerTagline,
+        badge: store.isDemo ? l10n.localDemoLabel : null,
+        actions: [
+          CartIconButton(store: store, onTap: openCart),
+          if (!store.isDemo)
+            IconButton(
+              onPressed: store.isRefreshing ? null : store.refresh,
+              tooltip: l10n.refreshButton,
+              icon: const Icon(Icons.refresh),
             ),
-            Text(l10n.buyerTagline, style: const TextStyle(color: muted)),
-          ],
-        ),
-      ),
-      CartIconButton(store: store, onTap: openCart),
-      if (!store.isDemo)
-        IconButton(
-          onPressed: store.isRefreshing ? null : store.refresh,
-          tooltip: l10n.refreshButton,
-          icon: const Icon(Icons.refresh),
-        ),
-      LanguageMenu(
-        languageCode: store.languageCode,
-        onSelected: store.setLanguageCode,
-      ),
-    ],
-  );
+          LanguageMenu(
+            languageCode: store.languageCode,
+            onSelected: store.setLanguageCode,
+          ),
+        ],
+      );
 
   Future<void> _signOut(AppLocalizations l10n) async {
     try {

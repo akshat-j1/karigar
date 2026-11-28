@@ -138,13 +138,21 @@ class _SellerHomeState extends State<SellerHome> {
             setState(() => tab = 0);
             WidgetsBinding.instance.addPostFrameCallback((_) {
               if (mounted && _scroll.hasClients) {
-                unawaited(
-                  _scroll.animateTo(
-                    _scroll.position.maxScrollExtent,
-                    duration: const Duration(milliseconds: 250),
-                    curve: Curves.easeOut,
-                  ),
+                final duration = motionDuration(
+                  context,
+                  const Duration(milliseconds: 250),
                 );
+                if (duration == Duration.zero) {
+                  _scroll.jumpTo(_scroll.position.maxScrollExtent);
+                } else {
+                  unawaited(
+                    _scroll.animateTo(
+                      _scroll.position.maxScrollExtent,
+                      duration: duration,
+                      curve: Curves.easeOut,
+                    ),
+                  );
+                }
               }
             });
             return;
@@ -244,32 +252,12 @@ class _SellerHomeState extends State<SellerHome> {
             key: PageStorageKey(tab),
             padding: const EdgeInsets.fromLTRB(20, 14, 20, 24),
             children: [
-              Row(
-                children: [
-                  const BrandMark(),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          l10n.appTitle,
-                          style: Theme.of(context).textTheme.titleLarge
-                              ?.copyWith(
-                                fontFamily: 'serif',
-                                fontWeight: FontWeight.bold,
-                              ),
-                        ),
-                        Text(
-                          l10n.sellerStudioSubtitle,
-                          style: const TextStyle(color: muted),
-                        ),
-                      ],
-                    ),
-                  ),
-                  if (store.isDemo)
-                    Text(l10n.localDemoLabel)
-                  else
+              MarketBrandHeader(
+                title: l10n.appTitle,
+                subtitle: l10n.sellerStudioSubtitle,
+                badge: store.isDemo ? l10n.localDemoLabel : null,
+                actions: [
+                  if (!store.isDemo)
                     IconButton(
                       onPressed: store.isRefreshing ? null : store.refresh,
                       tooltip: l10n.refreshButton,
@@ -438,79 +426,85 @@ class _SellerHomeState extends State<SellerHome> {
             store.activeShop == null ? l10n.createShop : l10n.createProduct,
           ),
         ),
-      SizedBox(
-        height: store.isDemo ? 160 : 204,
-        child: ListView(
-          scrollDirection: Axis.horizontal,
-          children: [
-            for (final item in store.sellerProducts)
-              Padding(
-                padding: const EdgeInsets.only(right: 10),
-                child: SizedBox(
-                  width: 140,
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(16),
-                    child: ColoredBox(
-                      color: paper,
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          Expanded(
-                            child: Stack(
-                              fit: StackFit.expand,
-                              children: [
-                                ListingPhoto(item),
-                                if (!store.isDemo &&
-                                    (item.moderationStatus ==
-                                            ProductModerationStatus
-                                                .pendingReview ||
-                                        item.moderationStatus ==
-                                            ProductModerationStatus.draft))
-                                  Align(
-                                    alignment: Alignment.topRight,
-                                    child: IconButton.filled(
-                                      icon: const Icon(
-                                        Icons.add_a_photo_outlined,
+      SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        child: IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (final item in store.sellerProducts)
+                Padding(
+                  padding: const EdgeInsets.only(right: 10),
+                  child: SizedBox(
+                    width: 140,
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(16),
+                      child: ColoredBox(
+                        color: paper,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            SizedBox(
+                              height: store.isDemo ? 96 : 120,
+                              child: Stack(
+                                fit: StackFit.expand,
+                                children: [
+                                  ListingPhoto(item),
+                                  if (!store.isDemo &&
+                                      (item.moderationStatus ==
+                                              ProductModerationStatus
+                                                  .pendingReview ||
+                                          item.moderationStatus ==
+                                              ProductModerationStatus.draft))
+                                    Align(
+                                      alignment: Alignment.topRight,
+                                      child: IconButton.filled(
+                                        icon: const Icon(
+                                          Icons.add_a_photo_outlined,
+                                        ),
+                                        tooltip: l10n.productPhoto,
+                                        onPressed: () => showSellerPhoto(
+                                          context,
+                                          store,
+                                          item,
+                                        ),
                                       ),
-                                      tooltip: l10n.productPhoto,
-                                      onPressed: () =>
-                                          showSellerPhoto(context, store, item),
                                     ),
-                                  ),
-                              ],
+                                ],
+                              ),
                             ),
-                          ),
-                          Padding(
-                            padding: const EdgeInsets.all(8),
-                            child: Text(
-                              store.title(item),
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          ),
-                          if (!store.isDemo)
                             Padding(
-                              padding: const EdgeInsets.fromLTRB(8, 0, 8, 8),
-                              child: Text(switch (item.moderationStatus) {
-                                ProductModerationStatus.draft =>
-                                  l10n.statusDraft,
-                                ProductModerationStatus.pendingReview =>
-                                  l10n.statusPending,
-                                ProductModerationStatus.approved =>
-                                  l10n.statusApproved,
-                                ProductModerationStatus.rejected =>
-                                  l10n.statusRejected,
-                                ProductModerationStatus.removed =>
-                                  l10n.statusRemoved,
-                              }),
+                              padding: const EdgeInsets.all(8),
+                              child: Text(
+                                store.title(item),
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                              ),
                             ),
-                        ],
+                            if (!store.isDemo)
+                              Padding(
+                                padding: const EdgeInsets.fromLTRB(8, 0, 8, 8),
+                                child: Text(switch (item.moderationStatus) {
+                                  ProductModerationStatus.draft =>
+                                    l10n.statusDraft,
+                                  ProductModerationStatus.pendingReview =>
+                                    l10n.statusPending,
+                                  ProductModerationStatus.approved =>
+                                    l10n.statusApproved,
+                                  ProductModerationStatus.rejected =>
+                                    l10n.statusRejected,
+                                  ProductModerationStatus.removed =>
+                                    l10n.statusRemoved,
+                                }),
+                              ),
+                          ],
+                        ),
                       ),
                     ),
                   ),
                 ),
-              ),
-          ],
+            ],
+          ),
         ),
       ),
     ];
@@ -566,14 +560,14 @@ class _SellerHomeState extends State<SellerHome> {
     if (store.canReview)
       OutlinedButton(
         onPressed: () => Navigator.of(context).push<void>(
-          MaterialPageRoute(builder: (_) => SellerAdminPage(store: store)),
+          adaptiveMarketRoute(context, (_) => SellerAdminPage(store: store)),
         ),
         child: Text(l10n.adminReviews),
       ),
     if (!store.isDemo && store.activeShop != null)
       OutlinedButton(
         onPressed: () => Navigator.of(context).push<void>(
-          MaterialPageRoute(builder: (_) => SellerBusinessPage(store: store)),
+          adaptiveMarketRoute(context, (_) => SellerBusinessPage(store: store)),
         ),
         child: Text(l10n.openSellerTools),
       ),

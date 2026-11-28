@@ -155,16 +155,26 @@ class _CartPageState extends State<CartPage> {
       final shopGroups = cart.splitByShop();
       final busy = _busy || store.isSavingOrder;
       final hasRetry = _failedByShopId.isNotEmpty;
+      final compactAppBar =
+          MediaQuery.sizeOf(context).width < 460 &&
+          MediaQuery.textScalerOf(context).scale(1) >= 1.4;
 
       return Scaffold(
         appBar: AppBar(
           title: Text(l10n.cartTitle),
           actions: [
             if (!cart.isEmpty)
-              TextButton(
-                onPressed: busy ? null : _clearCart,
-                child: Text(l10n.clearCartButton),
-              ),
+              if (compactAppBar)
+                IconButton(
+                  tooltip: l10n.clearCartButton,
+                  onPressed: busy ? null : _clearCart,
+                  icon: const Icon(Icons.delete_sweep_outlined),
+                )
+              else
+                TextButton(
+                  onPressed: busy ? null : _clearCart,
+                  child: Text(l10n.clearCartButton),
+                ),
             LanguageMenu(
               languageCode: store.languageCode,
               onSelected: store.setLanguageCode,
@@ -402,7 +412,6 @@ class _CartPageState extends State<CartPage> {
                   crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
                     IconButton(
-                      visualDensity: VisualDensity.compact,
                       tooltip: l10n.decreaseQuantityTooltip,
                       onPressed: busy
                           ? null
@@ -414,7 +423,6 @@ class _CartPageState extends State<CartPage> {
                       style: const TextStyle(fontWeight: FontWeight.w700),
                     ),
                     IconButton(
-                      visualDensity: VisualDensity.compact,
                       tooltip: l10n.increaseQuantityTooltip,
                       onPressed: canIncrement
                           ? () => _updateQuantity(item, item.quantity + 1)
@@ -422,7 +430,6 @@ class _CartPageState extends State<CartPage> {
                       icon: const Icon(Icons.add_circle_outline),
                     ),
                     IconButton(
-                      visualDensity: VisualDensity.compact,
                       tooltip: l10n.removeFromCartTooltip,
                       onPressed: busy ? null : () => _removeItem(item),
                       icon: const Icon(Icons.delete_outline, color: muted),
@@ -469,23 +476,34 @@ class _CartPageState extends State<CartPage> {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Row(
+                Wrap(
+                  spacing: AppSpacing.sm,
+                  runSpacing: 4,
+                  alignment: WrapAlignment.spaceBetween,
+                  crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
-                    Expanded(
-                      child: Text(
-                        l10n.separateShopOrdersNote(shopCount),
-                        style: const TextStyle(color: muted, fontSize: 12),
-                      ),
-                    ),
                     Text(
-                      '${l10n.subtotalLabel}: ',
-                      style: Theme.of(context).textTheme.titleMedium
-                          ?.copyWith(fontWeight: FontWeight.w700),
+                      l10n.separateShopOrdersNote(shopCount),
+                      style: const TextStyle(color: muted, fontSize: 12),
                     ),
-                    Text(
-                      store.formatPrice(cart.subtotalInr),
-                      style: Theme.of(context).textTheme.titleLarge
-                          ?.copyWith(color: rust, fontWeight: FontWeight.bold),
+                    Wrap(
+                      spacing: 4,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        Text(
+                          '${l10n.subtotalLabel}:',
+                          style: Theme.of(context).textTheme.titleMedium
+                              ?.copyWith(fontWeight: FontWeight.w700),
+                        ),
+                        Text(
+                          store.formatPrice(cart.subtotalInr),
+                          style: Theme.of(context).textTheme.titleLarge
+                              ?.copyWith(
+                                color: rust,
+                                fontWeight: FontWeight.bold,
+                              ),
+                        ),
+                      ],
                     ),
                   ],
                 ),

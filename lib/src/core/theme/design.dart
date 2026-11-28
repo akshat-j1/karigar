@@ -32,6 +32,45 @@ abstract final class AppRadii {
   static const double hero = 28;
 }
 
+/// Returns [Duration.zero] when the platform or accessibility settings request
+/// reduced motion (`MediaQuery.disableAnimationsOf(context)`).
+Duration motionDuration(
+  BuildContext context, [
+  Duration normal = const Duration(milliseconds: 220),
+]) => MediaQuery.disableAnimationsOf(context) ? Duration.zero : normal;
+
+/// Builds a subtle fade-and-slide route transition that honors reduced-motion.
+Route<T> adaptiveMarketRoute<T>(BuildContext context, WidgetBuilder builder) {
+  final reducedMotion = MediaQuery.disableAnimationsOf(context);
+  return PageRouteBuilder<T>(
+    pageBuilder: (routeContext, animation, secondaryAnimation) =>
+        builder(routeContext),
+    transitionDuration: reducedMotion
+        ? Duration.zero
+        : const Duration(milliseconds: 240),
+    reverseTransitionDuration: reducedMotion
+        ? Duration.zero
+        : const Duration(milliseconds: 200),
+    transitionsBuilder: (routeContext, animation, secondaryAnimation, child) {
+      if (reducedMotion) return child;
+      final curved = CurvedAnimation(
+        parent: animation,
+        curve: Curves.easeOutCubic,
+      );
+      return FadeTransition(
+        opacity: curved,
+        child: SlideTransition(
+          position: Tween<Offset>(
+            begin: const Offset(0, 0.03),
+            end: Offset.zero,
+          ).animate(curved),
+          child: child,
+        ),
+      );
+    },
+  );
+}
+
 ThemeData marketTheme() {
   final base = ThemeData(
     useMaterial3: true,
@@ -193,20 +232,100 @@ class BrandMark extends StatelessWidget {
   );
 }
 
+/// Responsive header shared by buyer and seller home screens so actions wrap
+/// cleanly at narrow widths or 2.0x text scaling without horizontal overflow.
+class MarketBrandHeader extends StatelessWidget {
+  const MarketBrandHeader({
+    super.key,
+    required this.title,
+    required this.subtitle,
+    required this.actions,
+    this.badge,
+  });
+
+  final String title;
+  final String subtitle;
+  final List<Widget> actions;
+  final String? badge;
+
+  @override
+  Widget build(BuildContext context) {
+    final brandTitle = Wrap(
+      spacing: 8,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: [
+        Text(
+          title,
+          style: Theme.of(context).textTheme.titleLarge
+              ?.copyWith(fontFamily: 'serif', fontWeight: FontWeight.bold),
+        ),
+        if (badge != null) Text(badge!),
+      ],
+    );
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final compactHeader =
+            constraints.maxWidth < 460 &&
+            MediaQuery.textScalerOf(context).scale(1) >= 1.4;
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            if (compactHeader) ...[
+              Row(
+                children: [
+                  const BrandMark(),
+                  const SizedBox(width: 10),
+                  Expanded(child: brandTitle),
+                ],
+              ),
+              const SizedBox(height: 6),
+              Wrap(
+                spacing: 4,
+                runSpacing: 4,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: actions,
+              ),
+            ] else
+              Row(
+                children: [
+                  const BrandMark(),
+                  const SizedBox(width: 10),
+                  Expanded(child: brandTitle),
+                  ...actions,
+                ],
+              ),
+            const SizedBox(height: 2),
+            Text(subtitle, style: const TextStyle(color: muted)),
+          ],
+        );
+      },
+    );
+  }
+}
+
 class LanguageMenu extends StatelessWidget {
   const LanguageMenu({
     super.key,
     required this.languageCode,
     required this.onSelected,
+    this.compact,
   });
 
   final String languageCode;
   final ValueChanged<String> onSelected;
+  final bool? compact;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final currentOption = LanguageCapabilities.optionFor(languageCode);
+    final useCompact =
+        compact ??
+        (MediaQuery.sizeOf(context).width < 460 &&
+            MediaQuery.textScalerOf(context).scale(1) >= 1.4);
+    final label = useCompact
+        ? currentOption.code.toUpperCase()
+        : currentOption.nativeName;
     return PopupMenuButton<String>(
       tooltip: l10n.languageLabel,
       initialValue: currentOption.code,
@@ -215,16 +334,25 @@ class LanguageMenu extends StatelessWidget {
         for (final option in LanguageCapabilities.uiSelectable)
           PopupMenuItem(value: option.code, child: Text(option.nativeName)),
       ],
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Icon(Icons.translate, size: 17),
-            const SizedBox(width: 6),
-            Text(currentOption.nativeName),
-            const Icon(Icons.expand_more, size: 17),
-          ],
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(
+          minWidth: kMinInteractiveDimension,
+          minHeight: kMinInteractiveDimension,
+        ),
+        child: Center(
+          widthFactor: 1,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(Icons.translate, size: 17),
+                const SizedBox(width: 6),
+                Text(label),
+                const Icon(Icons.expand_more, size: 17),
+              ],
+            ),
+          ),
         ),
       ),
     );

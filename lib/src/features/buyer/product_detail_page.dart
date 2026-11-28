@@ -9,10 +9,16 @@ import 'artisan_shop_page.dart';
 import 'cart_page.dart';
 
 class ProductDetailPage extends StatefulWidget {
-  const ProductDetailPage({super.key, required this.item, required this.store});
+  const ProductDetailPage({
+    super.key,
+    required this.item,
+    required this.store,
+    this.heroTag,
+  });
 
   final Product item;
   final MarketStore store;
+  final String? heroTag;
 
   @override
   State<ProductDetailPage> createState() => _ProductDetailPageState();
@@ -70,7 +76,7 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
   void _openCart() {
     Navigator.push<void>(
       context,
-      MaterialPageRoute(builder: (_) => CartPage(store: widget.store)),
+      adaptiveMarketRoute(context, (_) => CartPage(store: widget.store)),
     );
   }
 
@@ -93,8 +99,9 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
               onPressed: () {
                 if (!navigator.mounted) return;
                 navigator.push<void>(
-                  MaterialPageRoute(
-                    builder: (_) => CartPage(store: widget.store),
+                  adaptiveMarketRoute(
+                    navigator.context,
+                    (_) => CartPage(store: widget.store),
                   ),
                 );
               },
@@ -182,8 +189,9 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
   void _openShop(Product live) {
     Navigator.push<void>(
       context,
-      MaterialPageRoute(
-        builder: (_) => ArtisanShopPage(
+      adaptiveMarketRoute(
+        context,
+        (_) => ArtisanShopPage(
           shopId: live.shopId,
           store: widget.store,
           initialShopName: live.shop,
@@ -206,9 +214,14 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
   void _stepPhoto(int delta, int count) {
     if (!_pageController.hasClients) return;
     final next = (_photoIndex + delta).clamp(0, count - 1);
+    final duration = motionDuration(context);
+    if (duration == Duration.zero) {
+      _pageController.jumpToPage(next);
+      return;
+    }
     _pageController.animateToPage(
       next,
-      duration: const Duration(milliseconds: 220),
+      duration: duration,
       curve: Curves.easeOut,
     );
   }
@@ -294,24 +307,40 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
               constraints: const BoxConstraints(maxWidth: 980),
               child: Padding(
                 padding: const EdgeInsets.all(18),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: OutlinedButton.icon(
-                        onPressed: busy || soldOut ? null : _addToCart,
-                        icon: const Icon(Icons.add_shopping_cart),
-                        label: Text(l10n.addToCartButton),
-                      ),
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: FilledButton.icon(
-                        onPressed: busy || soldOut ? null : buy,
-                        icon: const Icon(Icons.shopping_bag_outlined),
-                        label: Text(l10n.demoCheckoutButton),
-                      ),
-                    ),
-                  ],
+                child: LayoutBuilder(
+                  builder: (context, constraints) {
+                    final textScale = MediaQuery.textScalerOf(context).scale(1);
+                    final stackButtons =
+                        constraints.maxWidth < 360 || textScale >= 1.5;
+                    final cartButton = OutlinedButton.icon(
+                      onPressed: busy || soldOut ? null : _addToCart,
+                      icon: const Icon(Icons.add_shopping_cart),
+                      label: Text(l10n.addToCartButton),
+                    );
+                    final checkoutButton = FilledButton.icon(
+                      onPressed: busy || soldOut ? null : buy,
+                      icon: const Icon(Icons.shopping_bag_outlined),
+                      label: Text(l10n.demoCheckoutButton),
+                    );
+                    if (stackButtons) {
+                      return Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          cartButton,
+                          const SizedBox(height: 10),
+                          checkoutButton,
+                        ],
+                      );
+                    }
+                    return Row(
+                      children: [
+                        Expanded(child: cartButton),
+                        const SizedBox(width: 10),
+                        Expanded(child: checkoutButton),
+                      ],
+                    );
+                  },
                 ),
               ),
             ),
@@ -341,14 +370,23 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                   controller: _pageController,
                   itemCount: mediaList.length,
                   onPageChanged: (index) => setState(() => _photoIndex = index),
-                  itemBuilder: (context, index) => MediaAttachmentView(
-                    mediaList[index],
-                    fallbackAltText: l10n.productPhotoSemantics(
-                      productTitle,
-                      index + 1,
-                      mediaList.length,
-                    ),
-                  ),
+                  itemBuilder: (context, index) {
+                    final image = MediaAttachmentView(
+                      mediaList[index],
+                      fallbackAltText: l10n.productPhotoSemantics(
+                        productTitle,
+                        index + 1,
+                        mediaList.length,
+                      ),
+                    );
+                    final reduceMotion = MediaQuery.disableAnimationsOf(
+                      context,
+                    );
+                    if (index == 0 && widget.heroTag != null && !reduceMotion) {
+                      return Hero(tag: widget.heroTag!, child: image);
+                    }
+                    return image;
+                  },
                 ),
                 if (mediaList.length > 1) ...[
                   Positioned(
@@ -419,7 +457,10 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
             children: [
               for (var i = 0; i < mediaList.length; i++)
                 AnimatedContainer(
-                  duration: const Duration(milliseconds: 180),
+                  duration: motionDuration(
+                    context,
+                    const Duration(milliseconds: 180),
+                  ),
                   margin: const EdgeInsets.symmetric(horizontal: 4),
                   width: i == current ? 18 : 7,
                   height: 7,
@@ -556,44 +597,67 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
             onTap: () => _openShop(live),
             child: Padding(
               padding: const EdgeInsets.all(AppSpacing.md),
-              child: Row(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const CircleAvatar(
-                    backgroundColor: sand,
-                    foregroundColor: rust,
-                    child: Icon(Icons.storefront_outlined),
-                  ),
-                  const SizedBox(width: AppSpacing.sm),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          shop?.shopName ?? live.shop,
-                          style: Theme.of(context).textTheme.titleMedium
-                              ?.copyWith(fontWeight: FontWeight.w700),
+                  Row(
+                    children: [
+                      const CircleAvatar(
+                        backgroundColor: sand,
+                        foregroundColor: rust,
+                        child: Icon(Icons.storefront_outlined),
+                      ),
+                      const SizedBox(width: AppSpacing.sm),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              shop?.shopName ?? live.shop,
+                              style: Theme.of(context).textTheme.titleMedium
+                                  ?.copyWith(fontWeight: FontWeight.w700),
+                            ),
+                            if (shop != null)
+                              Text(
+                                [
+                                  l10n.artisanByLabel(shop.artisanName),
+                                  if (shop.city?.isNotEmpty == true) shop.city!,
+                                ].join(' · '),
+                                style: const TextStyle(
+                                  color: muted,
+                                  fontSize: 12,
+                                ),
+                              )
+                            else if (_shopLoading)
+                              Text(
+                                l10n.loadingShopLabel,
+                                style: const TextStyle(
+                                  color: muted,
+                                  fontSize: 12,
+                                ),
+                              ),
+                          ],
                         ),
-                        if (shop != null)
-                          Text(
-                            [
-                              l10n.artisanByLabel(shop.artisanName),
-                              if (shop.city?.isNotEmpty == true) shop.city!,
-                            ].join(' · '),
-                            style: const TextStyle(color: muted, fontSize: 12),
-                          )
-                        else if (_shopLoading)
-                          Text(
-                            l10n.loadingShopLabel,
-                            style: const TextStyle(color: muted, fontSize: 12),
-                          ),
+                      ),
+                      if (MediaQuery.textScalerOf(context).scale(1) < 1.4) ...[
+                        const SizedBox(width: AppSpacing.xs),
+                        TextButton(
+                          onPressed: () => _openShop(live),
+                          child: Text(l10n.visitShopButton),
+                        ),
                       ],
+                    ],
+                  ),
+                  if (MediaQuery.textScalerOf(context).scale(1) >= 1.4) ...[
+                    const SizedBox(height: AppSpacing.xs),
+                    Align(
+                      alignment: Alignment.centerRight,
+                      child: TextButton(
+                        onPressed: () => _openShop(live),
+                        child: Text(l10n.visitShopButton),
+                      ),
                     ),
-                  ),
-                  const SizedBox(width: AppSpacing.xs),
-                  TextButton(
-                    onPressed: () => _openShop(live),
-                    child: Text(l10n.visitShopButton),
-                  ),
+                  ],
                 ],
               ),
             ),
