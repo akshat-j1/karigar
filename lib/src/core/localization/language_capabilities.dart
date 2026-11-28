@@ -85,10 +85,11 @@ class LanguageCapabilities {
       nativeName: 'मराठी',
       englishName: 'Marathi',
       scriptFamily: ScriptFamily.devanagari,
-      interfaceSupport: CapabilitySupport.planned,
+      interfaceSupport: CapabilitySupport.beta,
       speechToTextSupport: CapabilitySupport.planned,
       aiResponseSupport: CapabilitySupport.planned,
-      textToSpeechSupport: CapabilitySupport.planned,
+      textToSpeechSupport: CapabilitySupport.unavailable,
+      isSelectableInUi: true,
       isFeatureFlagged: true,
       isBeta: true,
     ),
@@ -204,11 +205,39 @@ class LanguageCapabilities {
     }
     return null;
   }
+
+  static LanguageOption? _capabilityTarget(String? languageCode) {
+    if (languageCode == null || languageCode.trim().isEmpty) {
+      return optionFor(null);
+    }
+    return registryEntry(languageCode);
+  }
+
+  /// Whether voice microphone capture (STT) is supported for [languageCode].
+  static bool supportsVoiceCapture(String? languageCode) =>
+      _capabilityTarget(languageCode)?.speechToTextSupport ==
+      CapabilitySupport.implemented;
+
+  /// Whether AI intent interpretation is wired (implemented or mocked) for [languageCode].
+  static bool supportsAiAssistant(String? languageCode) {
+    final support = _capabilityTarget(languageCode)?.aiResponseSupport;
+    return support == CapabilitySupport.implemented ||
+        support == CapabilitySupport.mocked;
+  }
+
+  /// Whether spoken TTS replies are enabled for [languageCode].
+  static bool supportsTextToSpeech(String? languageCode) =>
+      _capabilityTarget(languageCode)?.textToSpeechSupport ==
+      CapabilitySupport.implemented;
 }
 
 /// Locale-aware Indian Rupee formatter (always displays `₹` with Indian grouping).
 String rupees(int amount, {String languageCode = 'en'}) {
-  final localeName = languageCode == 'hi' ? 'hi_IN' : 'en_IN';
+  final localeName = switch (languageCode) {
+    'hi' => 'hi_IN',
+    'mr' => 'en_IN',
+    _ => 'en_IN',
+  };
   final formatter = NumberFormat('#,##,##0', localeName);
   return '₹${formatter.format(amount)}';
 }

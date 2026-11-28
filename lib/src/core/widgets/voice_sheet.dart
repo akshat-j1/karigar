@@ -4,7 +4,9 @@ import 'package:karigar/l10n/app_localizations.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../contracts/contracts.dart';
+import '../localization/language_capabilities.dart';
 import '../repositories/repositories.dart';
+import '../theme/design.dart';
 
 /// Opens the voice-first input sheet with a permanently available typed path.
 Future<String?> openVoiceSheet(
@@ -60,10 +62,13 @@ class _VoiceSheetState extends State<_VoiceSheet> {
   bool typedInput = false;
   Timer? _handsFreeStop;
 
+  bool get _micSupported =>
+      LanguageCapabilities.supportsVoiceCapture(widget.languageCode);
+
   @override
   void initState() {
     super.initState();
-    autoListen = widget.config.handsFreeEnabled;
+    autoListen = widget.config.handsFreeEnabled && _micSupported;
     if (autoListen) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) useMicrophone();
@@ -199,22 +204,46 @@ class _VoiceSheetState extends State<_VoiceSheet> {
               ),
               const SizedBox(height: 8),
               Text(
-                widget.usesProviderCheck
+                !_micSupported
+                    ? l10n.voiceUnsupportedLanguageNotice
+                    : widget.usesProviderCheck
                     ? l10n.voiceProviderNotice
                     : l10n.deviceSpeechNotice,
               ),
-              const SizedBox(height: 12),
-              OutlinedButton.icon(
-                onPressed: busy ? null : useMicrophone,
-                icon: Icon(
-                  isListening ? Icons.stop_circle_outlined : Icons.mic_none,
+              if (_micSupported) ...[
+                const SizedBox(height: 12),
+                AnimatedContainer(
+                  duration: motionDuration(
+                    context,
+                    const Duration(milliseconds: 240),
+                  ),
+                  padding: const EdgeInsets.all(4),
+                  decoration: BoxDecoration(
+                    color: isListening ? sand : Colors.transparent,
+                    borderRadius: BorderRadius.circular(AppRadii.feature),
+                  ),
+                  child: AnimatedScale(
+                    scale: isListening ? 1.02 : 1.0,
+                    duration: motionDuration(
+                      context,
+                      const Duration(milliseconds: 180),
+                    ),
+                    child: OutlinedButton.icon(
+                      onPressed: busy ? null : useMicrophone,
+                      icon: Icon(
+                        isListening
+                            ? Icons.stop_circle_outlined
+                            : Icons.mic_none,
+                      ),
+                      label: Text(
+                        isListening
+                            ? l10n.stopListeningButton
+                            : l10n.useMicrophoneButton,
+                      ),
+                    ),
+                  ),
                 ),
-                label: Text(
-                  isListening
-                      ? l10n.stopListeningButton
-                      : l10n.useMicrophoneButton,
-                ),
-              ),
+              ],
               if (error != null)
                 Padding(
                   padding: const EdgeInsets.symmetric(vertical: 8),

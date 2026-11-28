@@ -5,12 +5,12 @@ Single source of truth for "where are we". Read first, update last. Keep it shor
 ## Snapshot
 
 - **Date:** 2026-11-28
-- **Current phase:** Phase 4 Buyer Marketplace complete on `phase-4-buyer-marketplace`
-- **Current slice:** Phase 4 Milestones 1–6 implemented, audited, and verified end-to-end against `karigar-dev` (`qbascxzkjnnkxfmksliz`, Mumbai `ap-south-1`). Phase 5 (Multilingual expansion & polish) and physical-device Android media/microphone checks remain.
-- **Baseline commit:** `20c9f90` verified in Git history. Onboarding kit committed as `973e63c`. Phase 1–3 merged into `main` through `75bde12`.
-- **Gate (format + analyze + test):** Passed 2026-11-28 with 95 formatted files, zero changes, zero analyzer issues, and 60 Flutter unit/widget/adapter tests. Five PostgreSQL RLS/security assertion suites (`rls.sql`, `storage_rls.sql`, `seller_tools.sql`, `voice_actions.sql`, `social_rls.sql`) passed against `karigar-dev`.
-- **Web & Android:** `flutter build web --dart-define-from-file=.env.dev.json` (`build/web`) and `flutter build apk --debug` (`app-debug.apk`) both succeeded; consolidated Chrome E2E passed across auth, EN/HI, buyer discovery, search/filters, detail carousel, artisan storefront, moderation isolation, multi-shop cart/demo checkout/receipts, stories, follows persistence, Seller Studio, and mobile sizing with 0 console errors. Physical Android camera/audio hardware checks remain pending.
-- **Backend:** 19 numbered migrations (through `20261128001900_public_social_posts_view.sql`) and five voice Edge Functions deployed on `karigar-dev`. Demo mode uses local repositories with no keys.
+- **Current phase:** Phase 5 Multilingual Support, UI Polish & Performance complete on `phase-5-multilingual-polish`
+- **Current slice:** Phase 5 Milestones 1–6 implemented, independently reviewed, and verified offline + Chrome E2E against `karigar-dev` (`qbascxzkjnnkxfmksliz`, Mumbai `ap-south-1`). Phase 6 (Integration, hackathon demo `S3`) and physical-device Android hardware verification (`DEVICE_TEST_LOG.md`) remain.
+- **Baseline commit:** `5d8dee8` (`main` after Phase 4 PR #2 merge).
+- **Gate (format + analyze + test):** Passed 2026-11-28 with 101 formatted files, zero changes, zero analyzer issues, and 73 Flutter unit/widget/a11y/perf tests. Five PostgreSQL RLS/security assertion suites (`rls.sql`, `storage_rls.sql`, `seller_tools.sql`, `voice_actions.sql`, `social_rls.sql`) passed against `karigar-dev`.
+- **Web & Android:** `flutter build web --dart-define-from-file=.env.dev.json` (`build/web`) and `flutter build apk --debug` (`app-debug.apk`) both succeeded; consolidated Chrome E2E on `http://127.0.0.1:4173` passed EN -> HI -> MR switching & reload persistence, Marathi disabled-mic capability gating + typed path, responsive `390x844` + `prefers-reduced-motion: reduce`, moderation gate, multi-shop cart/demo checkout/receipts, storefront follow & filter, and Seller Studio Hindi typed `voice-interpret` (`"आज आपको 1 डेमो ऑर्डर मिले।"`). Physical Android camera/audio hardware checks remain pending in [DEVICE_TEST_LOG.md](DEVICE_TEST_LOG.md).
+- **Backend:** 20 numbered migrations (through `20261128002000_profile_language_marathi.sql`) and five voice Edge Functions deployed on `karigar-dev`. Demo mode uses local repositories with no keys.
 - **Supabase project linked:** yes (`karigar-dev` / `qbascxzkjnnkxfmksliz`) · **Migrations and functions deployed:** yes · **Project secrets:** `ACTION_HMAC_SECRET`, `SARVAM_API_KEY`, `GROQ_API_KEY` set on `karigar-dev` · **`.env.dev.json`:** gitignored dev config.
 
 ## What works now
@@ -52,14 +52,14 @@ The offline suite covers email auth with fakes, the typed S1 journey, the demo c
 
 ## Needs human
 
-- [x] Link the dev Supabase project (`karigar-dev` / `qbascxzkjnnkxfmksliz`), apply all 19 migrations, configure `ACTION_HMAC_SECRET`/`SARVAM_API_KEY`/`GROQ_API_KEY`, and verify Chrome Web E2E flows across Phases 1–4.
-- [ ] Connect a physical Android device for product camera capture, gallery fallback, live microphone Hindi S2 correction, and spoken playback walkthroughs.
-- [ ] Collect Marathi (`app_mr.arb`) native-speaker translations and confirm hackathon demo deadline/time zone/judging format (`S3`).
+- [x] Apply migration `20261128002000_profile_language_marathi.sql` on `karigar-dev` and verify EN/HI/MR persistence, Marathi voice gating, accessibility, and Chrome E2E.
+- [ ] Connect two physical Android devices for camera capture, gallery fallback, live microphone Hindi S2 correction, spoken playback, mid-range profiling, and TalkBack checks in [DEVICE_TEST_LOG.md](DEVICE_TEST_LOG.md).
+- [ ] Review Marathi Beta translations (`app_mr.arb`) with a native Marathi speaker and confirm hackathon demo deadline/time zone/judging format (`S3`).
 - [ ] Wispr partner access remains unconfirmed; Sarvam STT (`saaras:v4`) is the active server-side speech path.
 
 ## Next step
 
-Review and merge `phase-4-buyer-marketplace` into `main` when ready, then start Phase 5 (Multilingual expansion & polish) and run physical Android hardware verification before the final S3 recording.
+Review and merge `phase-5-multilingual-polish` PR into `main` when ready, then run physical Android hardware checks (`DEVICE_TEST_LOG.md`) and proceed to Phase 6 (`S3`).
 
 ## Phase checklist
 
@@ -68,7 +68,7 @@ Review and merge `phase-4-buyer-marketplace` into `main` when ready, then start 
 - [x] 2 Voice-first Seller Studio · spine S2 (hosted Sarvam/Groq dev verified; physical device audio pending)
 - [x] 3 Seller verification and business tools (hosted dev verified; physical camera pending)
 - [x] 4 Pinterest-style buyer marketplace (Milestones 1–6 verified offline & Chrome E2E on `karigar-dev`; short videos deferred per cut line)
-- [ ] 5 Multilingual expansion and polish
+- [x] 5 Multilingual expansion and polish (Milestones 1–6 offline, SQL, and Chrome E2E verified; physical-device hardware matrix tracked in `DEVICE_TEST_LOG.md`)
 - [ ] 6 Integration, testing, hackathon demo · spine S3
 
 Slice-level checklists live in each phase prompt and in `docs/ROADMAP.md`. Tick them here as they complete.
@@ -169,3 +169,4 @@ The fresh review followed `prompts/review-phase.md`. It found stale moderation d
 
 - 2026-11-28 — Completed Phase 3 offline and addressed its independent review. The hosted workflow and physical camera remain pending.
 - 2026-11-28 — Completed Phase 4 Buyer Marketplace across Milestones 1–6 on `phase-4-buyer-marketplace` (`karigar-dev`): cart persistence & shop-split checkout (`LocalCartRepository`, `SupabaseCartRepository`, `CartPage`), moderation isolation fix + regression test, multi-image `ProductDetailPage` carousel & craft stories, `ArtisanShopPage` storefront & discovery polish, image-first `social_posts` & `follows` (`SocialRepository`, `20261128001800` + `20261128001900` migrations, `social_rls.sql`), independent `review-phase` fixes (immediate demo story hydration, shared `orderStatusLabel`, stale shop/cart guards, `public_social_posts` view, Supabase contract tests), all 60 Flutter tests + 5 SQL/RLS suites + Web & APK builds + consolidated Chrome verification passing with 0 console errors and synthetic test records cleaned up.
+- 2026-11-28 — Completed Phase 5 Multilingual Support, UI Polish & Performance across Milestones 1–6 on `phase-5-multilingual-polish`: string/semantics audit & ARB parity guard (`localized_labels.dart`, `localization_parity_test.dart`), explicit `languageCode` preference migration & `profiles.preferred_language` (`'en'`, `'hi'`, `'mr'`) migration `20261128002000`, Marathi Beta ARB (`app_mr.arb`) & `LanguageCapabilities` gating, reduced-motion transitions (`motionDuration`, `adaptiveMarketRoute`) + 48dp touch targets + `1.3x`–`2.0x` scaling (`motion_and_accessibility_test.dart`), bounded image decoding & scoped home rebuilds (`performance_benchmark_test.dart`), independent `review-phase` fixes (Seller Studio runtime STT/TTS guards, Seller Onboarding mic hiding in Marathi, 1.25x compact threshold, high-contrast `rust` followed badge, typed `CartPage` error localization), all 73 Flutter tests + 5 remote SQL/RLS suites + Web & APK builds + consolidated Chrome E2E verification passing; pending physical Android hardware matrix logged in `docs/DEVICE_TEST_LOG.md`.

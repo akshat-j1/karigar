@@ -110,7 +110,7 @@ class _KarigarSessionState extends State<_KarigarSession> {
   );
 }
 
-class KarigarApp extends StatelessWidget {
+class KarigarApp extends StatefulWidget {
   const KarigarApp({
     super.key,
     required this.store,
@@ -122,12 +122,65 @@ class KarigarApp extends StatelessWidget {
   final VoidCallback? onUseAccount;
 
   @override
-  Widget build(BuildContext context) => ListenableBuilder(
-    listenable: store,
-    builder: (context, child) => MaterialApp(
+  State<KarigarApp> createState() => _KarigarAppState();
+}
+
+typedef _AppShellState = ({
+  bool isDemo,
+  String? userId,
+  String languageCode,
+  Experience? experience,
+  Experience? homeExperience,
+});
+
+class _KarigarAppState extends State<KarigarApp> {
+  late _AppShellState _shell;
+
+  static _AppShellState _readShell(MarketStore store) => (
+    isDemo: store.isDemo,
+    userId: store.currentUser?.id,
+    languageCode: store.languageCode,
+    experience: store.experience,
+    homeExperience: store.homeExperience,
+  );
+
+  @override
+  void initState() {
+    super.initState();
+    _shell = _readShell(widget.store);
+    widget.store.addListener(_onStoreChanged);
+  }
+
+  @override
+  void didUpdateWidget(covariant KarigarApp oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.store != widget.store) {
+      oldWidget.store.removeListener(_onStoreChanged);
+      _shell = _readShell(widget.store);
+      widget.store.addListener(_onStoreChanged);
+    }
+  }
+
+  void _onStoreChanged() {
+    if (!mounted) return;
+    final next = _readShell(widget.store);
+    if (next == _shell) return;
+    setState(() => _shell = next);
+  }
+
+  @override
+  void dispose() {
+    widget.store.removeListener(_onStoreChanged);
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final store = widget.store;
+    return MaterialApp(
       key: ValueKey(store.currentUser?.id),
       debugShowCheckedModeBanner: false,
-      title: store.t('Karigar', 'कारीगर'),
+      title: lookupAppLocalizations(store.locale).appTitle,
       onGenerateTitle: (context) => AppLocalizations.of(context)!.appTitle,
       theme: marketTheme(),
       locale: store.locale,
@@ -141,20 +194,20 @@ class KarigarApp extends StatelessWidget {
       home: switch ((store.isDemo, store.currentUser, store.homeExperience)) {
         (false, null, _) => EmailAuthPage(
           store: store,
-          onContinueInDemo: onContinueInDemo,
+          onContinueInDemo: widget.onContinueInDemo,
         ),
         (_, _, Experience.buyer) => BuyerHome(
           store: store,
-          onUseAccount: store.isDemo ? onUseAccount : null,
+          onUseAccount: store.isDemo ? widget.onUseAccount : null,
         ),
         (_, _, Experience.seller) => SellerHome(
           store: store,
-          onUseAccount: store.isDemo ? onUseAccount : null,
+          onUseAccount: store.isDemo ? widget.onUseAccount : null,
         ),
-        _ => Welcome(store: store, onUseAccount: onUseAccount),
+        _ => Welcome(store: store, onUseAccount: widget.onUseAccount),
       },
-    ),
-  );
+    );
+  }
 }
 
 class Welcome extends StatelessWidget {
@@ -180,7 +233,10 @@ class Welcome extends StatelessWidget {
                     style: Theme.of(context).textTheme.titleLarge,
                   ),
                 ),
-                LanguageMenu(hindi: store.hindi, onSelected: store.setLanguage),
+                LanguageMenu(
+                  languageCode: store.languageCode,
+                  onSelected: store.setLanguageCode,
+                ),
               ],
             ),
             const SizedBox(height: 24),

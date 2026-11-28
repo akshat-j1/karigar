@@ -313,5 +313,38 @@
         "type": "String"
       }
     }
-  }
+  },
+  "cartButtonSemantics": "{count, plural, =0{Open cart} =1{Open cart, 1 item} other{Open cart, {count} items}}",
+  "@cartButtonSemantics": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "productPhotoSemantics": "{title}, photo {current} of {total}",
+  "@productPhotoSemantics": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      },
+      "current": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "visitShopSemantics": "Open artisan shop {shop}",
+  "@visitShopSemantics": {
+    "placeholders": {
+      "shop": {
+        "type": "String"
+      }
+    }
+  },
+  "itemUnavailableError": "This craft is currently unavailable or out of stock.",
+  "signInRequiredError": "Please sign in to continue.",
+  "voiceUnsupportedLanguageNotice": "Microphone speech input is not available for this language yet. You can type your command below."
 }

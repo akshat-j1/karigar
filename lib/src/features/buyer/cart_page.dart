@@ -2,6 +2,7 @@ import 'package:karigar/l10n/app_localizations.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/contracts/contracts.dart';
+import '../../core/localization/localized_labels.dart';
 import '../../core/market_store.dart';
 import '../../core/theme/design.dart';
 import 'order_receipt_dialog.dart';
@@ -13,21 +14,28 @@ class CartIconButton extends StatelessWidget {
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
-    final count = store.cart.totalItems;
-    return IconButton(
-      onPressed: onTap,
-      tooltip: l10n.cartTooltip,
-      icon: Badge.count(
-        count: count,
-        isLabelVisible: count > 0,
-        backgroundColor: rust,
-        textColor: Colors.white,
-        child: const Icon(Icons.shopping_cart_outlined),
-      ),
-    );
-  }
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: store,
+    builder: (context, _) {
+      final l10n = AppLocalizations.of(context)!;
+      final count = store.cart.totalItems;
+      return Semantics(
+        label: l10n.cartButtonSemantics(count),
+        button: true,
+        child: IconButton(
+          onPressed: onTap,
+          tooltip: l10n.cartTooltip,
+          icon: Badge.count(
+            count: count,
+            isLabelVisible: count > 0,
+            backgroundColor: rust,
+            textColor: Colors.white,
+            child: const Icon(Icons.shopping_cart_outlined),
+          ),
+        ),
+      );
+    },
+  );
 }
 
 class CartPage extends StatefulWidget {
@@ -64,10 +72,15 @@ class _CartPageState extends State<CartPage> {
           ..remove(item.product.shopId);
         setState(() => _failedByShopId = nextErrors);
       }
-    } on StateError {
+    } on StateError catch (error) {
       if (mounted) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text(l10n.cartStockLimitReached)));
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              localizedErrorMessage(l10n, error, isDemo: store.isDemo),
+            ),
+          ),
+        );
       }
     } catch (_) {
       if (mounted) {
@@ -151,17 +164,30 @@ class _CartPageState extends State<CartPage> {
       final shopGroups = cart.splitByShop();
       final busy = _busy || store.isSavingOrder;
       final hasRetry = _failedByShopId.isNotEmpty;
+      final compactAppBar =
+          MediaQuery.sizeOf(context).width < 460 &&
+          MediaQuery.textScalerOf(context).scale(1) >= 1.25;
 
       return Scaffold(
         appBar: AppBar(
           title: Text(l10n.cartTitle),
           actions: [
             if (!cart.isEmpty)
-              TextButton(
-                onPressed: busy ? null : _clearCart,
-                child: Text(l10n.clearCartButton),
-              ),
-            LanguageMenu(hindi: store.hindi, onSelected: store.setLanguage),
+              if (compactAppBar)
+                IconButton(
+                  tooltip: l10n.clearCartButton,
+                  onPressed: busy ? null : _clearCart,
+                  icon: const Icon(Icons.delete_sweep_outlined),
+                )
+              else
+                TextButton(
+                  onPressed: busy ? null : _clearCart,
+                  child: Text(l10n.clearCartButton),
+                ),
+            LanguageMenu(
+              languageCode: store.languageCode,
+              onSelected: store.setLanguageCode,
+            ),
           ],
         ),
         body: Center(
@@ -373,7 +399,7 @@ class _CartPageState extends State<CartPage> {
             child: SizedBox(
               width: 64,
               height: 64,
-              child: ListingPhoto(item.product),
+              child: ListingPhoto(item.product, maxLogicalWidth: 64),
             ),
           ),
           const SizedBox(width: AppSpacing.sm),
@@ -395,7 +421,6 @@ class _CartPageState extends State<CartPage> {
                   crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
                     IconButton(
-                      visualDensity: VisualDensity.compact,
                       tooltip: l10n.decreaseQuantityTooltip,
                       onPressed: busy
                           ? null
@@ -407,7 +432,6 @@ class _CartPageState extends State<CartPage> {
                       style: const TextStyle(fontWeight: FontWeight.w700),
                     ),
                     IconButton(
-                      visualDensity: VisualDensity.compact,
                       tooltip: l10n.increaseQuantityTooltip,
                       onPressed: canIncrement
                           ? () => _updateQuantity(item, item.quantity + 1)
@@ -415,7 +439,6 @@ class _CartPageState extends State<CartPage> {
                       icon: const Icon(Icons.add_circle_outline),
                     ),
                     IconButton(
-                      visualDensity: VisualDensity.compact,
                       tooltip: l10n.removeFromCartTooltip,
                       onPressed: busy ? null : () => _removeItem(item),
                       icon: const Icon(Icons.delete_outline, color: muted),
@@ -462,23 +485,34 @@ class _CartPageState extends State<CartPage> {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Row(
+                Wrap(
+                  spacing: AppSpacing.sm,
+                  runSpacing: 4,
+                  alignment: WrapAlignment.spaceBetween,
+                  crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
-                    Expanded(
-                      child: Text(
-                        l10n.separateShopOrdersNote(shopCount),
-                        style: const TextStyle(color: muted, fontSize: 12),
-                      ),
-                    ),
                     Text(
-                      '${l10n.subtotalLabel}: ',
-                      style: Theme.of(context).textTheme.titleMedium
-                          ?.copyWith(fontWeight: FontWeight.w700),
+                      l10n.separateShopOrdersNote(shopCount),
+                      style: const TextStyle(color: muted, fontSize: 12),
                     ),
-                    Text(
-                      store.formatPrice(cart.subtotalInr),
-                      style: Theme.of(context).textTheme.titleLarge
-                          ?.copyWith(color: rust, fontWeight: FontWeight.bold),
+                    Wrap(
+                      spacing: 4,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        Text(
+                          '${l10n.subtotalLabel}:',
+                          style: Theme.of(context).textTheme.titleMedium
+                              ?.copyWith(fontWeight: FontWeight.w700),
+                        ),
+                        Text(
+                          store.formatPrice(cart.subtotalInr),
+                          style: Theme.of(context).textTheme.titleLarge
+                              ?.copyWith(
+                                color: rust,
+                                fontWeight: FontWeight.bold,
+                              ),
+                        ),
+                      ],
                     ),
                   ],
                 ),

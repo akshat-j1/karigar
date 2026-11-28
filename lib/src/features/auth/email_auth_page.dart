@@ -72,8 +72,8 @@ class _EmailAuthPageState extends State<EmailAuthPage> {
                     ),
                   ),
                   LanguageMenu(
-                    hindi: store.hindi,
-                    onSelected: store.setLanguage,
+                    languageCode: store.languageCode,
+                    onSelected: store.setLanguageCode,
                   ),
                 ],
               ),

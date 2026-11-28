@@ -54,6 +54,7 @@ class StoryCard extends StatelessWidget {
                           isLocalAsset: post.isLocalAsset,
                           aspectRatio: 1.4,
                         ),
+                        maxLogicalWidth: width,
                       )
                     : const ColoredBox(
                         color: sand,
@@ -77,13 +78,21 @@ class StoryCard extends StatelessWidget {
                           Expanded(
                             child: InkWell(
                               onTap: onOpenShop,
-                              child: Text(
-                                shopName!,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
-                                  fontWeight: FontWeight.w700,
-                                  color: rust,
+                              child: ConstrainedBox(
+                                constraints: const BoxConstraints(
+                                  minHeight: kMinInteractiveDimension,
+                                ),
+                                child: Align(
+                                  alignment: Alignment.centerLeft,
+                                  child: Text(
+                                    shopName!,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                      fontWeight: FontWeight.w700,
+                                      color: rust,
+                                    ),
+                                  ),
                                 ),
                               ),
                             ),
@@ -94,7 +103,7 @@ class StoryCard extends StatelessWidget {
                               child: Icon(
                                 Icons.check_circle,
                                 size: 15,
-                                color: sage,
+                                color: rust,
                                 semanticLabel: l10n.followingShopButton,
                               ),
                             ),

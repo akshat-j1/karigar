@@ -755,4 +755,37 @@ class AppLocalizationsHi extends AppLocalizations {
   String unfollowedShopFeedback(String shop) {
     return '$shop को अनफ़ॉलो किया गया।';
   }
+
+  @override
+  String cartButtonSemantics(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'कार्ट खोलें, $count आइटम',
+      one: 'कार्ट खोलें, 1 आइटम',
+      zero: 'कार्ट खोलें',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String productPhotoSemantics(String title, int current, int total) {
+    return '$title, तस्वीर $current / $total';
+  }
+
+  @override
+  String visitShopSemantics(String shop) {
+    return '$shop की दुकान खोलें';
+  }
+
+  @override
+  String get itemUnavailableError =>
+      'यह शिल्प अभी उपलब्ध नहीं है या स्टॉक समाप्त हो गया है।';
+
+  @override
+  String get signInRequiredError => 'आगे बढ़ने के लिए कृपया साइन इन करें।';
+
+  @override
+  String get voiceUnsupportedLanguageNotice =>
+      'इस भाषा के लिए माइक्रोफ़ोन वॉइस इनपुट अभी उपलब्ध नहीं है। आप नीचे टाइप कर सकते हैं।';
 }

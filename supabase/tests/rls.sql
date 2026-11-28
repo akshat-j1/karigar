@@ -144,4 +144,20 @@ begin
   end if;
 end;
 $$;
+select set_config('request.jwt.claim.sub', '10000000-0000-0000-0000-000000000002', true);
+do $$
+begin
+  update public.profiles set preferred_language = 'mr' where id = auth.uid();
+  if (select preferred_language from public.profiles where id = auth.uid()) <> 'mr' then
+    raise exception 'Marathi language preference update failed';
+  end if;
+  begin
+    update public.profiles set preferred_language = 'zz' where id = auth.uid();
+    raise exception 'Unsupported language code persisted' using errcode = 'XX000';
+  exception when check_violation then null;
+  end;
+  update public.profiles set preferred_language = 'en' where id = auth.uid();
+end;
+$$;
+
 rollback;

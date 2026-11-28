@@ -7,6 +7,7 @@ import 'package:intl/intl.dart' as intl;
 
 import 'app_localizations_en.dart';
 import 'app_localizations_hi.dart';
+import 'app_localizations_mr.dart';
 
 // ignore_for_file: type=lint
 
@@ -96,6 +97,7 @@ abstract class AppLocalizations {
   static const List<Locale> supportedLocales = <Locale>[
     Locale('en'),
     Locale('hi'),
+    Locale('mr'),
   ];
 
   /// No description provided for @sellerVerification.
@@ -1447,6 +1449,42 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Unfollowed {shop}.'**
   String unfollowedShopFeedback(String shop);
+
+  /// No description provided for @cartButtonSemantics.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{Open cart} =1{Open cart, 1 item} other{Open cart, {count} items}}'**
+  String cartButtonSemantics(int count);
+
+  /// No description provided for @productPhotoSemantics.
+  ///
+  /// In en, this message translates to:
+  /// **'{title}, photo {current} of {total}'**
+  String productPhotoSemantics(String title, int current, int total);
+
+  /// No description provided for @visitShopSemantics.
+  ///
+  /// In en, this message translates to:
+  /// **'Open artisan shop {shop}'**
+  String visitShopSemantics(String shop);
+
+  /// No description provided for @itemUnavailableError.
+  ///
+  /// In en, this message translates to:
+  /// **'This craft is currently unavailable or out of stock.'**
+  String get itemUnavailableError;
+
+  /// No description provided for @signInRequiredError.
+  ///
+  /// In en, this message translates to:
+  /// **'Please sign in to continue.'**
+  String get signInRequiredError;
+
+  /// No description provided for @voiceUnsupportedLanguageNotice.
+  ///
+  /// In en, this message translates to:
+  /// **'Microphone speech input is not available for this language yet. You can type your command below.'**
+  String get voiceUnsupportedLanguageNotice;
 }
 
 class _AppLocalizationsDelegate
@@ -1460,7 +1498,7 @@ class _AppLocalizationsDelegate
 
   @override
   bool isSupported(Locale locale) =>
-      <String>['en', 'hi'].contains(locale.languageCode);
+      <String>['en', 'hi', 'mr'].contains(locale.languageCode);
 
   @override
   bool shouldReload(_AppLocalizationsDelegate old) => false;
@@ -1473,6 +1511,8 @@ AppLocalizations lookupAppLocalizations(Locale locale) {
       return AppLocalizationsEn();
     case 'hi':
       return AppLocalizationsHi();
+    case 'mr':
+      return AppLocalizationsMr();
   }
 
   throw FlutterError(

@@ -3,6 +3,7 @@ import 'package:karigar/l10n/app_localizations.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/contracts/contracts.dart';
+import '../../core/localization/localized_labels.dart';
 import '../../core/market_store.dart';
 import '../../core/theme/design.dart';
 import '../../core/widgets/voice_sheet.dart';
@@ -27,16 +28,35 @@ class _BuyerHomeState extends State<BuyerHome> {
   int tab = 0;
   Category? category;
   bool followingOnly = false;
+  late int _lastMarketVersion;
 
   MarketStore get store => widget.store;
   @override
   void initState() {
     super.initState();
+    _lastMarketVersion = widget.store.marketVersion;
+    widget.store.addListener(_onStoreChanged);
     if (store.takeSavedNavigation()) tab = 1;
   }
 
   @override
+  void didUpdateWidget(covariant BuyerHome oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.store != widget.store) {
+      oldWidget.store.removeListener(_onStoreChanged);
+      _lastMarketVersion = widget.store.marketVersion;
+      widget.store.addListener(_onStoreChanged);
+    }
+  }
+
+  void _onStoreChanged() {
+    if (store.marketVersion == _lastMarketVersion) return;
+    setState(() => _lastMarketVersion = store.marketVersion);
+  }
+
+  @override
   void dispose() {
+    widget.store.removeListener(_onStoreChanged);
     search.dispose();
     super.dispose();
   }
@@ -62,11 +82,13 @@ class _BuyerHomeState extends State<BuyerHome> {
     });
   }
 
-  void openProduct(Product item) {
+  void openProduct(Product item, {String? heroTag}) {
     Navigator.push<void>(
       context,
-      MaterialPageRoute(
-        builder: (context) => ProductDetailPage(item: item, store: store),
+      adaptiveMarketRoute(
+        context,
+        (context) =>
+            ProductDetailPage(item: item, store: store, heroTag: heroTag),
       ),
     );
   }
@@ -74,15 +96,16 @@ class _BuyerHomeState extends State<BuyerHome> {
   void openCart() {
     Navigator.push<void>(
       context,
-      MaterialPageRoute(builder: (context) => CartPage(store: store)),
+      adaptiveMarketRoute(context, (context) => CartPage(store: store)),
     );
   }
 
   void openShop(String shopId, String shopName) {
     Navigator.push<void>(
       context,
-      MaterialPageRoute(
-        builder: (context) => ArtisanShopPage(
+      adaptiveMarketRoute(
+        context,
+        (context) => ArtisanShopPage(
           shopId: shopId,
           store: store,
           initialShopName: shopName,
@@ -90,13 +113,6 @@ class _BuyerHomeState extends State<BuyerHome> {
       ),
     );
   }
-
-  String _categoryLabel(AppLocalizations l10n, Category filter) =>
-      switch (filter) {
-        Category.pottery => l10n.categoryPottery,
-        Category.textiles => l10n.categoryTextiles,
-        Category.decor => l10n.categoryDecor,
-      };
 
   String _storyShopName(SocialPost post) {
     final cached = store.cachedShopById(post.sellerShopId);
@@ -123,19 +139,20 @@ class _BuyerHomeState extends State<BuyerHome> {
     final items = store.publicCatalog.where((item) {
       if (tab == 1) return store.isSaved(item);
       if (followingOnly && !store.isFollowingShop(item.shopId)) return false;
-      return (category == null || category == item.category) &&
-          [
-            item.id,
-            item.en,
-            item.hi,
-            item.shop,
-            item.category.en,
-            item.category.hi,
-            item.descriptionEn ?? '',
-            item.descriptionHi ?? '',
-            item.storyEn ?? '',
-            item.storyHi ?? '',
-          ].any((value) => value.toLowerCase().contains(query));
+      if (category != null && category != item.category) return false;
+      if (query.isEmpty) return true;
+      return [
+        item.id,
+        item.en,
+        item.hi,
+        item.shop,
+        item.category.en,
+        item.category.hi,
+        item.descriptionEn ?? '',
+        item.descriptionHi ?? '',
+        item.storyEn ?? '',
+        item.storyHi ?? '',
+      ].any((value) => value.toLowerCase().contains(query));
     }).toList();
     final stories = store.socialStories.where((post) {
       if (followingOnly && !store.isFollowingShop(post.sellerShopId)) {
@@ -316,15 +333,20 @@ class _BuyerHomeState extends State<BuyerHome> {
                           mainAxisSpacing: 14,
                           crossAxisSpacing: 12,
                           childCount: items.length,
-                          itemBuilder: (context, index) => ProductTile(
-                            item: items[index],
-                            store: store,
-                            onTap: () => openProduct(items[index]),
-                            onOpenShop: () => openShop(
-                              items[index].shopId,
-                              items[index].shop,
-                            ),
-                          ),
+                          itemBuilder: (context, index) {
+                            final item = items[index];
+                            final tag = 'discover-${item.id}';
+                            return RepaintBoundary(
+                              child: ProductTile(
+                                item: item,
+                                store: store,
+                                heroTag: tag,
+                                onTap: () => openProduct(item, heroTag: tag),
+                                onOpenShop: () =>
+                                    openShop(item.shopId, item.shop),
+                              ),
+                            );
+                          },
                         ),
                       ),
                     if (tab == 0 &&
@@ -359,30 +381,50 @@ class _BuyerHomeState extends State<BuyerHome> {
                               ),
                               if (stories.isNotEmpty) ...[
                                 const SizedBox(height: 10),
-                                SizedBox(
-                                  height: 256,
-                                  child: ListView.separated(
-                                    scrollDirection: Axis.horizontal,
-                                    itemCount: stories.length,
-                                    separatorBuilder: (_, _) =>
-                                        const SizedBox(width: 12),
-                                    itemBuilder: (context, index) {
-                                      final post = stories[index];
-                                      final shopName = _storyShopName(post);
-                                      final product = _storyProduct(post);
-                                      return StoryCard(
-                                        post: post,
-                                        store: store,
-                                        shopName: shopName,
-                                        onOpenShop: () => openShop(
-                                          post.sellerShopId,
-                                          shopName,
-                                        ),
-                                        onOpenProduct: product == null
-                                            ? null
-                                            : () => openProduct(product),
-                                      );
-                                    },
+                                SingleChildScrollView(
+                                  scrollDirection: Axis.horizontal,
+                                  child: IntrinsicHeight(
+                                    child: Row(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.stretch,
+                                      children: [
+                                        for (
+                                          var index = 0;
+                                          index < stories.length;
+                                          index++
+                                        ) ...[
+                                          if (index > 0)
+                                            const SizedBox(width: 12),
+                                          Builder(
+                                            builder: (context) {
+                                              final post = stories[index];
+                                              final shopName = _storyShopName(
+                                                post,
+                                              );
+                                              final product = _storyProduct(
+                                                post,
+                                              );
+                                              return RepaintBoundary(
+                                                child: StoryCard(
+                                                  post: post,
+                                                  store: store,
+                                                  shopName: shopName,
+                                                  onOpenShop: () => openShop(
+                                                    post.sellerShopId,
+                                                    shopName,
+                                                  ),
+                                                  onOpenProduct: product == null
+                                                      ? null
+                                                      : () => openProduct(
+                                                          product,
+                                                        ),
+                                                ),
+                                              );
+                                            },
+                                          ),
+                                        ],
+                                      ],
+                                    ),
                                   ),
                                 ),
                               ],
@@ -457,42 +499,25 @@ class _BuyerHomeState extends State<BuyerHome> {
     );
   }
 
-  Widget _header(BuildContext context, AppLocalizations l10n) => Row(
-    children: [
-      const BrandMark(),
-      const SizedBox(width: 10),
-      Expanded(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Wrap(
-              spacing: 8,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              children: [
-                Text(
-                  l10n.appTitle,
-                  style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                    fontFamily: 'serif',
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-                if (store.isDemo) Text(l10n.localDemoLabel),
-              ],
+  Widget _header(BuildContext context, AppLocalizations l10n) =>
+      MarketBrandHeader(
+        title: l10n.appTitle,
+        subtitle: l10n.buyerTagline,
+        badge: store.isDemo ? l10n.localDemoLabel : null,
+        actions: [
+          CartIconButton(store: store, onTap: openCart),
+          if (!store.isDemo)
+            IconButton(
+              onPressed: store.isRefreshing ? null : store.refresh,
+              tooltip: l10n.refreshButton,
+              icon: const Icon(Icons.refresh),
             ),
-            Text(l10n.buyerTagline, style: const TextStyle(color: muted)),
-          ],
-        ),
-      ),
-      CartIconButton(store: store, onTap: openCart),
-      if (!store.isDemo)
-        IconButton(
-          onPressed: store.isRefreshing ? null : store.refresh,
-          tooltip: l10n.refreshButton,
-          icon: const Icon(Icons.refresh),
-        ),
-      LanguageMenu(hindi: store.hindi, onSelected: store.setLanguage),
-    ],
-  );
+          LanguageMenu(
+            languageCode: store.languageCode,
+            onSelected: store.setLanguageCode,
+          ),
+        ],
+      );
 
   Future<void> _signOut(AppLocalizations l10n) async {
     try {
@@ -548,7 +573,7 @@ class _BuyerHomeState extends State<BuyerHome> {
                   label: Text(
                     filter == null
                         ? l10n.allCraftsFilter
-                        : _categoryLabel(l10n, filter),
+                        : categoryLabel(l10n, filter),
                   ),
                   selected: !followingOnly && category == filter,
                   onSelected: (_) => setState(() {

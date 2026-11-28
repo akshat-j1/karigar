@@ -41,15 +41,18 @@ void main() {
       final marathi = LanguageCapabilities.all.firstWhere(
         (option) => option.code == 'mr',
       );
-      expect(marathi.isSelectableInUi, isFalse);
-      expect(marathi.interfaceSupport, CapabilitySupport.planned);
+      expect(marathi.isSelectableInUi, isTrue);
+      expect(marathi.interfaceSupport, CapabilitySupport.beta);
+      expect(marathi.speechToTextSupport, CapabilitySupport.planned);
+      expect(marathi.textToSpeechSupport, CapabilitySupport.unavailable);
     });
 
-    test('formats INR amounts with Indian grouping in English and Hindi', () {
+    test('formats INR amounts with Indian grouping in EN, HI, and MR', () {
       expect(rupees(249, languageCode: 'en'), '₹249');
       expect(rupees(1249, languageCode: 'en'), '₹1,249');
       expect(rupees(124900, languageCode: 'en'), '₹1,24,900');
       expect(rupees(1249, languageCode: 'hi'), '₹1,249');
+      expect(rupees(124900, languageCode: 'mr'), '₹1,24,900');
     });
   });
 

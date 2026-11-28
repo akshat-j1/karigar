@@ -2,6 +2,9 @@ import '../contracts/contracts.dart';
 
 /// Boundary for device-local session preferences (language, mode, saved IDs).
 abstract class PreferencesRepository {
+  String get languageCode;
+  Future<void> setLanguageCode(String code);
+
   bool get isHindi;
   Future<void> setHindi(bool value);
 
