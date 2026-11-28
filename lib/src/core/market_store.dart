@@ -287,6 +287,7 @@ class MarketStore extends ChangeNotifier {
     required Category category,
     required int price,
     required int stock,
+    String? description,
   }) async {
     final userId = _requireUser().id;
     final shop = activeShop ?? (throw StateError('Create a shop first'));
@@ -303,6 +304,8 @@ class MarketStore extends ChangeNotifier {
         shopId: shop.id,
         sellerUserId: shop.ownerUserId,
         stockCount: stock,
+        descriptionEn: description,
+        descriptionHi: description,
         moderationStatus: ProductModerationStatus.pendingReview,
         isDemo: isDemo,
       ),

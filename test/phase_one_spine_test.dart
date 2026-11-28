@@ -219,8 +219,13 @@ void main() {
     await tester.enterText(find.byType(TextFormField).at(1), 'नदी का कटोरा');
     await tester.enterText(find.byType(TextFormField).at(2), '250');
     await tester.enterText(find.byType(TextFormField).at(3), '1');
+    await tester.enterText(
+      find.byType(TextFormField).at(4),
+      'Wheel-thrown clay',
+    );
     await _tap(tester, 'Save');
     final product = seller.sellerProducts.single;
+    expect(product.descriptionEn, 'Wheel-thrown clay');
     expect(find.text('Pending review'), findsOneWidget);
     expect(find.text('Hello, Lakshmi.'), findsNothing);
     expect(seller.publicCatalog, isEmpty);

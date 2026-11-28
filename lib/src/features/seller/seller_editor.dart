@@ -30,6 +30,7 @@ class _SellerEditorState extends State<_SellerEditor> {
   final _second = TextEditingController();
   final _price = TextEditingController();
   final _stock = TextEditingController();
+  final _description = TextEditingController();
   Category _category = Category.pottery;
   bool _busy = false;
   bool _failed = false;
@@ -40,6 +41,7 @@ class _SellerEditorState extends State<_SellerEditor> {
     _second.dispose();
     _price.dispose();
     _stock.dispose();
+    _description.dispose();
     super.dispose();
   }
 
@@ -53,12 +55,14 @@ class _SellerEditorState extends State<_SellerEditor> {
       if (widget.shop) {
         await widget.store.createShop(_first.text.trim(), _second.text.trim());
       } else {
+        final description = _description.text.trim();
         await widget.store.createProduct(
           titleEn: _first.text.trim(),
           titleHi: _second.text.trim(),
           category: _category,
           price: int.parse(_price.text.trim()),
           stock: int.parse(_stock.text.trim()),
+          description: description.isEmpty ? null : description,
         );
       }
       if (mounted) Navigator.of(context).pop();
@@ -119,6 +123,15 @@ class _SellerEditorState extends State<_SellerEditor> {
                   ),
                   _field(l10n.priceField, _price, l10n, min: 1),
                   _field(l10n.stockField, _stock, l10n, min: 0),
+                  TextFormField(
+                    controller: _description,
+                    enabled: !_busy,
+                    maxLength: 300,
+                    maxLines: 2,
+                    decoration: InputDecoration(
+                      labelText: l10n.voiceDescription,
+                    ),
+                  ),
                 ],
                 if (_failed) Text(l10n.sellerSaveError),
                 if (_busy) const LinearProgressIndicator(),
