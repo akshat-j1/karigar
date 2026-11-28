@@ -1,0 +1,29 @@
+import { type VoiceContext, VoiceError } from "./guard.ts";
+import type { Field, Slots } from "./intents.ts";
+
+export type Pending = {
+  id: string;
+  intent: "createShop" | "createProduct";
+  payload: Slots & { nextField?: Field };
+  hmac: string | null;
+  expires_at: string;
+};
+
+export async function loadPending(
+  context: VoiceContext,
+  id: unknown,
+): Promise<Pending> {
+  if (
+    typeof id !== "string" ||
+    !/^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i.test(id)
+  ) {
+    throw new VoiceError(400, "invalid_action");
+  }
+  const matching = await context.db(
+    `pending_actions?id=eq.${id}&user_id=eq.${context.userId}&used_at=is.null&superseded_at=is.null&select=id,intent,payload,hmac,expires_at`,
+  ) as Pending[];
+  if (!matching[0] || Date.parse(matching[0].expires_at) <= Date.now()) {
+    throw new VoiceError(409, "voice_action_unavailable");
+  }
+  return matching[0];
+}
