@@ -288,6 +288,7 @@ class VoiceResponse {
     this.supersedesPendingActionId,
     this.isTranscriptEditable = true,
     this.isSimulated = true,
+    this.isSimpleMode = false,
   });
 
   final String messageEn;
@@ -312,6 +313,7 @@ class VoiceResponse {
   final String? supersedesPendingActionId;
   final bool isTranscriptEditable;
   final bool isSimulated;
+  final bool isSimpleMode;
 
   String localizedMessage(bool hindi) => hindi ? messageHi : messageEn;
 }
