@@ -7,6 +7,8 @@ import '../contracts/contracts.dart';
 abstract class AuthRepository {
   UserAccount? get currentUser;
   Stream<UserAccount?> watchAuthState();
+  Future<UserAccount?> signUp(String email, String password);
+  Future<UserAccount> signIn(String email, String password);
   Future<UserAccount> signInDemo({UserRole role = UserRole.buyer});
   Future<void> signOut();
   Future<UserAccount> updateLanguagePreference(String languageCode);

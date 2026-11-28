@@ -24,6 +24,7 @@ class OrderItem {
     required this.shopId,
     required this.shopName,
     required this.unitPriceInr,
+    this.sellerUserId,
     this.quantity = 1,
     this.photo,
   });
@@ -35,6 +36,7 @@ class OrderItem {
   final String shopId;
   final String shopName;
   final int unitPriceInr;
+  final String? sellerUserId;
   final int quantity;
   final String? photo;
 
@@ -48,6 +50,7 @@ class OrderItem {
     'shopId': shopId,
     'shopName': shopName,
     'unitPriceInr': unitPriceInr,
+    if (sellerUserId != null) 'sellerUserId': sellerUserId,
     'quantity': quantity,
     if (photo != null) 'photo': photo,
   };
@@ -60,6 +63,7 @@ class OrderItem {
     shopId: json['shopId'] as String,
     shopName: json['shopName'] as String,
     unitPriceInr: (json['unitPriceInr'] as num).toInt(),
+    sellerUserId: json['sellerUserId'] as String?,
     quantity: (json['quantity'] as num?)?.toInt() ?? 1,
     photo: json['photo'] as String?,
   );
@@ -74,6 +78,7 @@ class Order {
     required this.shopName,
     required this.items,
     required this.placedAt,
+    this.sellerUserId,
     this.status = OrderStatus.demoPlaced,
     this.paymentStatus = PaymentStatus.simulated,
     this.isDemo = true,
@@ -85,6 +90,7 @@ class Order {
   final String shopName;
   final List<OrderItem> items;
   final DateTime placedAt;
+  final String? sellerUserId;
   final OrderStatus status;
   final PaymentStatus paymentStatus;
   final bool isDemo;
@@ -95,6 +101,7 @@ class Order {
   Map<String, dynamic> toJson() => {
     'id': id,
     'buyerUserId': buyerUserId,
+    if (sellerUserId != null) 'sellerUserId': sellerUserId,
     'shopId': shopId,
     'shopName': shopName,
     'items': items.map((item) => item.toJson()).toList(),
@@ -107,6 +114,7 @@ class Order {
   factory Order.fromJson(Map<String, dynamic> json) => Order(
     id: json['id'] as String,
     buyerUserId: json['buyerUserId'] as String,
+    sellerUserId: json['sellerUserId'] as String?,
     shopId: json['shopId'] as String,
     shopName: json['shopName'] as String,
     items: (json['items'] as List<dynamic>)

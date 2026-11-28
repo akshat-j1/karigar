@@ -19,6 +19,14 @@ class LocalAuthRepository implements AuthRepository {
   Stream<UserAccount?> watchAuthState() => _controller.stream;
 
   @override
+  Future<UserAccount?> signUp(String email, String password) async =>
+      throw UnsupportedError('Email authentication requires Supabase');
+
+  @override
+  Future<UserAccount> signIn(String email, String password) async =>
+      throw UnsupportedError('Email authentication requires Supabase');
+
+  @override
   Future<UserAccount> signInDemo({UserRole role = UserRole.buyer}) async {
     final roles = role == UserRole.seller
         ? const {UserRole.buyer, UserRole.seller}
