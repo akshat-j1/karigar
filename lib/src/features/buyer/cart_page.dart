@@ -16,15 +16,19 @@ class CartIconButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final count = store.cart.totalItems;
-    return IconButton(
-      onPressed: onTap,
-      tooltip: l10n.cartTooltip,
-      icon: Badge.count(
-        count: count,
-        isLabelVisible: count > 0,
-        backgroundColor: rust,
-        textColor: Colors.white,
-        child: const Icon(Icons.shopping_cart_outlined),
+    return Semantics(
+      label: l10n.cartButtonSemantics(count),
+      button: true,
+      child: IconButton(
+        onPressed: onTap,
+        tooltip: l10n.cartTooltip,
+        icon: Badge.count(
+          count: count,
+          isLabelVisible: count > 0,
+          backgroundColor: rust,
+          textColor: Colors.white,
+          child: const Icon(Icons.shopping_cart_outlined),
+        ),
       ),
     );
   }

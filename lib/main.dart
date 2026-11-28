@@ -127,7 +127,7 @@ class KarigarApp extends StatelessWidget {
     builder: (context, child) => MaterialApp(
       key: ValueKey(store.currentUser?.id),
       debugShowCheckedModeBanner: false,
-      title: store.t('Karigar', 'कारीगर'),
+      title: lookupAppLocalizations(store.locale).appTitle,
       onGenerateTitle: (context) => AppLocalizations.of(context)!.appTitle,
       theme: marketTheme(),
       locale: store.locale,

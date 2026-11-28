@@ -1447,6 +1447,42 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Unfollowed {shop}.'**
   String unfollowedShopFeedback(String shop);
+
+  /// No description provided for @cartButtonSemantics.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{Open cart} =1{Open cart, 1 item} other{Open cart, {count} items}}'**
+  String cartButtonSemantics(int count);
+
+  /// No description provided for @productPhotoSemantics.
+  ///
+  /// In en, this message translates to:
+  /// **'{title}, photo {current} of {total}'**
+  String productPhotoSemantics(String title, int current, int total);
+
+  /// No description provided for @visitShopSemantics.
+  ///
+  /// In en, this message translates to:
+  /// **'Open artisan shop {shop}'**
+  String visitShopSemantics(String shop);
+
+  /// No description provided for @itemUnavailableError.
+  ///
+  /// In en, this message translates to:
+  /// **'This craft is currently unavailable or out of stock.'**
+  String get itemUnavailableError;
+
+  /// No description provided for @signInRequiredError.
+  ///
+  /// In en, this message translates to:
+  /// **'Please sign in to continue.'**
+  String get signInRequiredError;
+
+  /// No description provided for @voiceMetricOrdersLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Orders'**
+  String get voiceMetricOrdersLabel;
 }
 
 class _AppLocalizationsDelegate

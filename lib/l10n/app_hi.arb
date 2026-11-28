@@ -224,5 +224,11 @@
   "viewLinkedCraftButton": "शिल्प देखें",
   "signInToFollowMessage": "कारीगरों को फ़ॉलो करने के लिए कृपया साइन इन करें।",
   "followedShopFeedback": "{shop} को फ़ॉलो किया गया।",
-  "unfollowedShopFeedback": "{shop} को अनफ़ॉलो किया गया।"
+  "unfollowedShopFeedback": "{shop} को अनफ़ॉलो किया गया।",
+  "cartButtonSemantics": "{count, plural, =0{कार्ट खोलें} =1{कार्ट खोलें, 1 आइटम} other{कार्ट खोलें, {count} आइटम}}",
+  "productPhotoSemantics": "{title}, तस्वीर {current} / {total}",
+  "visitShopSemantics": "{shop} की दुकान खोलें",
+  "itemUnavailableError": "यह शिल्प अभी उपलब्ध नहीं है या स्टॉक समाप्त हो गया है।",
+  "signInRequiredError": "आगे बढ़ने के लिए कृपया साइन इन करें।",
+  "voiceMetricOrdersLabel": "ऑर्डर"
 }

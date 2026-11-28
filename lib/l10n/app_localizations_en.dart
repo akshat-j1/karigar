@@ -758,4 +758,36 @@ class AppLocalizationsEn extends AppLocalizations {
   String unfollowedShopFeedback(String shop) {
     return 'Unfollowed $shop.';
   }
+
+  @override
+  String cartButtonSemantics(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Open cart, $count items',
+      one: 'Open cart, 1 item',
+      zero: 'Open cart',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String productPhotoSemantics(String title, int current, int total) {
+    return '$title, photo $current of $total';
+  }
+
+  @override
+  String visitShopSemantics(String shop) {
+    return 'Open artisan shop $shop';
+  }
+
+  @override
+  String get itemUnavailableError =>
+      'This craft is currently unavailable or out of stock.';
+
+  @override
+  String get signInRequiredError => 'Please sign in to continue.';
+
+  @override
+  String get voiceMetricOrdersLabel => 'Orders';
 }

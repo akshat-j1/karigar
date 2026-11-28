@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../contracts/product.dart';
 import '../localization/language_capabilities.dart';
+import '../localization/localized_labels.dart';
 
 const cream = Color(0xfffaf3e9);
 const paper = Color(0xfffffbf5);
@@ -66,16 +67,24 @@ ThemeData marketTheme() {
 }
 
 class CraftPhoto extends StatelessWidget {
-  const CraftPhoto(this.name, {super.key, this.alignment = Alignment.center});
+  const CraftPhoto(
+    this.name, {
+    super.key,
+    this.alignment = Alignment.center,
+    this.semanticLabel,
+  });
 
   final String name;
   final Alignment alignment;
+  final String? semanticLabel;
 
   @override
   Widget build(BuildContext context) => Image.asset(
     'assets/images/$name.jpg',
     fit: BoxFit.cover,
     alignment: alignment,
+    semanticLabel: semanticLabel,
+    excludeFromSemantics: semanticLabel == null,
     errorBuilder: (context, error, stackTrace) => const ColoredBox(
       color: sand,
       child: Center(child: Icon(Icons.image_outlined, color: muted, size: 32)),
@@ -84,9 +93,10 @@ class CraftPhoto extends StatelessWidget {
 }
 
 class ListingPhoto extends StatelessWidget {
-  const ListingPhoto(this.product, {super.key});
+  const ListingPhoto(this.product, {super.key, this.semanticLabel});
 
   final Product product;
+  final String? semanticLabel;
 
   @override
   Widget build(BuildContext context) {
@@ -106,19 +116,31 @@ class ListingPhoto extends StatelessWidget {
             isLocalAsset: true,
             aspectRatio: product.ratio,
           ),
+      fallbackAltText: semanticLabel,
     );
   }
 }
 
 /// Shared image renderer for local demo assets, data URIs, and signed URLs.
 class MediaAttachmentView extends StatelessWidget {
-  const MediaAttachmentView(this.media, {super.key, this.alignment});
+  const MediaAttachmentView(
+    this.media, {
+    super.key,
+    this.alignment,
+    this.fallbackAltText,
+  });
 
   final ProductMedia media;
   final Alignment? alignment;
+  final String? fallbackAltText;
 
   @override
   Widget build(BuildContext context) {
+    final altText = localizedAltText(
+      context,
+      media,
+      fallbackLabel: fallbackAltText,
+    );
     if (media.isLocalAsset) {
       if (media.urlOrAsset.isEmpty) {
         return const ColoredBox(
@@ -129,18 +151,22 @@ class MediaAttachmentView extends StatelessWidget {
       return CraftPhoto(
         media.urlOrAsset,
         alignment: alignment ?? Alignment.center,
+        semanticLabel: altText,
       );
     }
     if (media.urlOrAsset.startsWith('data:image/jpeg;base64,')) {
       return Image.memory(
         base64Decode(media.urlOrAsset.split(',').last),
         fit: BoxFit.cover,
-        semanticLabel: media.altTextEn,
+        semanticLabel: altText,
+        excludeFromSemantics: altText == null,
       );
     }
     return Image.network(
       media.urlOrAsset,
       fit: BoxFit.cover,
+      semanticLabel: altText,
+      excludeFromSemantics: altText == null,
       loadingBuilder: (context, child, progress) => progress == null
           ? child
           : const ColoredBox(

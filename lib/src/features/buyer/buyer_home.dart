@@ -3,6 +3,7 @@ import 'package:karigar/l10n/app_localizations.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/contracts/contracts.dart';
+import '../../core/localization/localized_labels.dart';
 import '../../core/market_store.dart';
 import '../../core/theme/design.dart';
 import '../../core/widgets/voice_sheet.dart';
@@ -90,13 +91,6 @@ class _BuyerHomeState extends State<BuyerHome> {
       ),
     );
   }
-
-  String _categoryLabel(AppLocalizations l10n, Category filter) =>
-      switch (filter) {
-        Category.pottery => l10n.categoryPottery,
-        Category.textiles => l10n.categoryTextiles,
-        Category.decor => l10n.categoryDecor,
-      };
 
   String _storyShopName(SocialPost post) {
     final cached = store.cachedShopById(post.sellerShopId);
@@ -548,7 +542,7 @@ class _BuyerHomeState extends State<BuyerHome> {
                   label: Text(
                     filter == null
                         ? l10n.allCraftsFilter
-                        : _categoryLabel(l10n, filter),
+                        : categoryLabel(l10n, filter),
                   ),
                   selected: !followingOnly && category == filter,
                   onSelected: (_) => setState(() {

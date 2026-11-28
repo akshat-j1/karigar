@@ -36,7 +36,9 @@ class ProductTile extends StatelessWidget {
               aspectRatio: item.ratio,
               child: Stack(
                 children: [
-                  Positioned.fill(child: ListingPhoto(item)),
+                  Positioned.fill(
+                    child: ListingPhoto(item, semanticLabel: store.title(item)),
+                  ),
                   Positioned(
                     top: 6,
                     right: 6,

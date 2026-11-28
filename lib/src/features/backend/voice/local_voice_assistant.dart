@@ -121,7 +121,7 @@ class LocalVoiceAssistant implements VoiceAssistantService {
           titleEn: 'Confirm action',
           titleHi: 'कार्रवाई की पुष्टि करें',
           lines: [
-            VoiceConfirmationLine(label: 'Command', value: command.rawText),
+            VoiceConfirmationLine(label: 'transcript', value: command.rawText),
           ],
         ),
         isSimulated: true,

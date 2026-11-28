@@ -3,6 +3,7 @@ import 'package:karigar/l10n/app_localizations.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/contracts/contracts.dart';
+import '../../core/localization/localized_labels.dart';
 import '../../core/market_store.dart';
 import '../../core/theme/design.dart';
 import 'cart_page.dart';
@@ -131,10 +132,15 @@ class _ArtisanShopPageState extends State<ArtisanShopPage> {
           ),
         ),
       );
-    } catch (_) {
+    } catch (error) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(l10n.refreshError)));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            localizedErrorMessage(l10n, error, isDemo: store.isDemo),
+          ),
+        ),
+      );
     }
   }
 
@@ -431,7 +437,7 @@ class _ArtisanShopPageState extends State<ArtisanShopPage> {
                 children: [
                   for (final cat in shop.categories)
                     Chip(
-                      label: Text(store.t(cat.en, cat.hi)),
+                      label: Text(categoryLabel(l10n, cat)),
                       backgroundColor: sand,
                       side: BorderSide.none,
                     ),

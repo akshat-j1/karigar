@@ -2,6 +2,7 @@ import 'package:karigar/l10n/app_localizations.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/contracts/contracts.dart';
+import '../../core/localization/localized_labels.dart';
 import '../../core/market_store.dart';
 import '../../core/theme/design.dart';
 import 'artisan_shop_page.dart';
@@ -100,11 +101,17 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
             ),
           ),
         );
-    } on StateError {
+    } on StateError catch (error) {
       if (!mounted) return;
       messenger
         ..clearSnackBars()
-        ..showSnackBar(SnackBar(content: Text(l10n.cartStockLimitReached)));
+        ..showSnackBar(
+          SnackBar(
+            content: Text(
+              localizedErrorMessage(l10n, error, isDemo: widget.store.isDemo),
+            ),
+          ),
+        );
     } catch (_) {
       if (!mounted) return;
       messenger
@@ -244,7 +251,12 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                       children: [
                         Expanded(
                           flex: 5,
-                          child: _carousel(context, l10n, mediaList),
+                          child: _carousel(
+                            context,
+                            l10n,
+                            mediaList,
+                            widget.store.title(live),
+                          ),
                         ),
                         const SizedBox(width: AppSpacing.xl),
                         Expanded(
@@ -262,7 +274,12 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                   : Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        _carousel(context, l10n, mediaList),
+                        _carousel(
+                          context,
+                          l10n,
+                          mediaList,
+                          widget.store.title(live),
+                        ),
                         const SizedBox(height: 18),
                         _detailsColumn(context, l10n, live, inCart, soldOut),
                       ],
@@ -308,6 +325,7 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
     BuildContext context,
     AppLocalizations l10n,
     List<ProductMedia> mediaList,
+    String productTitle,
   ) {
     final current = _photoIndex.clamp(0, mediaList.length - 1);
     return Column(
@@ -323,8 +341,14 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                   controller: _pageController,
                   itemCount: mediaList.length,
                   onPageChanged: (index) => setState(() => _photoIndex = index),
-                  itemBuilder: (context, index) =>
-                      MediaAttachmentView(mediaList[index]),
+                  itemBuilder: (context, index) => MediaAttachmentView(
+                    mediaList[index],
+                    fallbackAltText: l10n.productPhotoSemantics(
+                      productTitle,
+                      index + 1,
+                      mediaList.length,
+                    ),
+                  ),
                 ),
                 if (mediaList.length > 1) ...[
                   Positioned(
@@ -423,7 +447,7 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
       live.descriptionHi ?? '',
     );
     final story = widget.store.t(live.storyEn ?? '', live.storyHi ?? '');
-    final categoryLabel = widget.store.t(live.category.en, live.category.hi);
+    final catLabel = categoryLabel(l10n, live.category);
     final shop = _shop;
 
     return Column(
@@ -435,7 +459,7 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
           crossAxisAlignment: WrapCrossAlignment.center,
           children: [
             Chip(
-              label: Text(categoryLabel),
+              label: Text(catLabel),
               backgroundColor: sand,
               side: BorderSide.none,
             ),
