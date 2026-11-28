@@ -129,8 +129,18 @@ class MarketStore extends ChangeNotifier {
   SellerShop? get activeShop => _activeShop;
   List<Product> get publicCatalog =>
       isDemo ? _catalog.currentPublicCatalog : _publicCatalog;
-  List<Order> get buyerOrders =>
-      _snapshotUserId == currentUser?.id ? _buyerOrders : const [];
+  List<Order> get buyerOrders {
+    if (isDemo) {
+      final userId = currentUser?.id;
+      return _orders.cachedOrders
+          .where((order) => order.buyerUserId == userId)
+          .toList()
+          .reversed
+          .toList(growable: false);
+    }
+    return _snapshotUserId == currentUser?.id ? _buyerOrders : const [];
+  }
+
   Cart get cart => isDemo || _snapshotUserId == currentUser?.id
       ? _cart
       : const Cart(isDemo: false);

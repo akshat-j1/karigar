@@ -540,4 +540,123 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get sellerUnknownIntentReply =>
       'Try asking for today’s order count or say “show orders”.';
+
+  @override
+  String get cartTooltip => 'Cart';
+
+  @override
+  String get cartTitle => 'Your cart';
+
+  @override
+  String cartItemCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count items',
+      one: '1 item',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get addToCartButton => 'Add to cart';
+
+  @override
+  String get addedToCart => 'Added to cart.';
+
+  @override
+  String get viewCartButton => 'View cart';
+
+  @override
+  String inCartCount(int count) {
+    return '$count in cart';
+  }
+
+  @override
+  String get outOfStockLabel => 'Out of stock';
+
+  @override
+  String get cartStockLimitReached =>
+      'Maximum available stock is already in your cart.';
+
+  @override
+  String get emptyCartMessage =>
+      'Your cart is empty. Explore handmade crafts to add items.';
+
+  @override
+  String get browseMarketButton => 'Browse market';
+
+  @override
+  String get clearCartButton => 'Clear cart';
+
+  @override
+  String get decreaseQuantityTooltip => 'Decrease quantity';
+
+  @override
+  String get increaseQuantityTooltip => 'Increase quantity';
+
+  @override
+  String get removeFromCartTooltip => 'Remove item';
+
+  @override
+  String get shopSubtotalLabel => 'Shop subtotal';
+
+  @override
+  String get subtotalLabel => 'Subtotal';
+
+  @override
+  String separateShopOrdersNote(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count separate orders',
+      one: '1 order',
+    );
+    return 'Orders by shop ($_temp0)';
+  }
+
+  @override
+  String get demoCheckoutNotice => 'Demo checkout — no real payment collected';
+
+  @override
+  String get checkoutAllShopsButton => 'Place demo orders';
+
+  @override
+  String get retryRemainingShopsButton => 'Retry remaining shops';
+
+  @override
+  String get checkoutCompleteTitle => 'Orders placed';
+
+  @override
+  String get checkoutPartialTitle => 'Some shop orders need attention';
+
+  @override
+  String get checkoutPartialHint =>
+      'Completed shop orders were removed from your cart and will not be ordered again on retry.';
+
+  @override
+  String checkoutShopFailed(String shop) {
+    return 'Could not complete order for $shop. Check stock or try again.';
+  }
+
+  @override
+  String get orderReceiptTitle => 'Order receipt';
+
+  @override
+  String get orderReferenceLabel => 'Order reference';
+
+  @override
+  String get orderStatusLabel => 'Status';
+
+  @override
+  String get orderPaymentLabel => 'Payment';
+
+  @override
+  String get demoPaymentSimulated => 'Demo payment — no real money collected';
+
+  @override
+  String get buyerOrdersHeading => 'Order history';
+
+  @override
+  String get continueShoppingButton => 'Continue shopping';
 }

@@ -6,6 +6,8 @@ import '../../core/contracts/contracts.dart';
 import '../../core/market_store.dart';
 import '../../core/theme/design.dart';
 import '../../core/widgets/voice_sheet.dart';
+import 'cart_page.dart';
+import 'order_receipt_dialog.dart';
 import 'product_detail_page.dart';
 import 'product_tile.dart';
 
@@ -63,6 +65,13 @@ class _BuyerHomeState extends State<BuyerHome> {
       MaterialPageRoute(
         builder: (context) => ProductDetailPage(item: item, store: store),
       ),
+    );
+  }
+
+  void openCart() {
+    Navigator.push<void>(
+      context,
+      MaterialPageRoute(builder: (context) => CartPage(store: store)),
     );
   }
 
@@ -140,35 +149,21 @@ class _BuyerHomeState extends State<BuyerHome> {
                               onPressed: () => _signOut(l10n),
                               child: Text(l10n.signOut),
                             ),
-                          if (!store.isDemo) ...[
-                            const SizedBox(height: 18),
-                            Text(
-                              l10n.demoOrdersHeading,
-                              style: Theme.of(context).textTheme.titleMedium,
+                          const SizedBox(height: 18),
+                          Text(
+                            l10n.buyerOrdersHeading,
+                            style: Theme.of(context).textTheme.titleMedium,
+                          ),
+                          const SizedBox(height: 8),
+                          if (store.buyerOrders.isEmpty)
+                            Text(l10n.buyerOrdersEmpty),
+                          for (final order in store.buyerOrders)
+                            OrderSummaryCard(
+                              store: store,
+                              order: order,
+                              onTap: () =>
+                                  showBuyerOrderReceipt(context, store, order),
                             ),
-                            if (store.buyerOrders.isEmpty)
-                              Text(l10n.buyerOrdersEmpty),
-                            for (final order in store.buyerOrders)
-                              ListTile(
-                                contentPadding: EdgeInsets.zero,
-                                title: Text(
-                                  order.items
-                                      .map(
-                                        (item) => store.t(
-                                          item.productTitleEn,
-                                          item.productTitleHi,
-                                        ),
-                                      )
-                                      .join(', '),
-                                ),
-                                subtitle: Text(
-                                  store.formatOrderDate(order.placedAt),
-                                ),
-                                trailing: Text(
-                                  store.formatPrice(order.totalInr),
-                                ),
-                              ),
-                          ],
                           if (widget.onUseAccount != null)
                             TextButton(
                               onPressed: widget.onUseAccount,
@@ -255,6 +250,7 @@ class _BuyerHomeState extends State<BuyerHome> {
           ],
         ),
       ),
+      CartIconButton(store: store, onTap: openCart),
       if (!store.isDemo)
         IconButton(
           onPressed: store.isRefreshing ? null : store.refresh,

@@ -185,5 +185,65 @@
       }
     }
   },
-  "sellerUnknownIntentReply": "Try asking for today’s order count or say “show orders”."
+  "sellerUnknownIntentReply": "Try asking for today’s order count or say “show orders”.",
+  "cartTooltip": "Cart",
+  "cartTitle": "Your cart",
+  "cartItemCount": "{count, plural, =1{1 item} other{{count} items}}",
+  "@cartItemCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "addToCartButton": "Add to cart",
+  "addedToCart": "Added to cart.",
+  "viewCartButton": "View cart",
+  "inCartCount": "{count} in cart",
+  "@inCartCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "outOfStockLabel": "Out of stock",
+  "cartStockLimitReached": "Maximum available stock is already in your cart.",
+  "emptyCartMessage": "Your cart is empty. Explore handmade crafts to add items.",
+  "browseMarketButton": "Browse market",
+  "clearCartButton": "Clear cart",
+  "decreaseQuantityTooltip": "Decrease quantity",
+  "increaseQuantityTooltip": "Increase quantity",
+  "removeFromCartTooltip": "Remove item",
+  "shopSubtotalLabel": "Shop subtotal",
+  "subtotalLabel": "Subtotal",
+  "separateShopOrdersNote": "Orders by shop ({count, plural, =1{1 order} other{{count} separate orders}})",
+  "@separateShopOrdersNote": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "demoCheckoutNotice": "Demo checkout — no real payment collected",
+  "checkoutAllShopsButton": "Place demo orders",
+  "retryRemainingShopsButton": "Retry remaining shops",
+  "checkoutCompleteTitle": "Orders placed",
+  "checkoutPartialTitle": "Some shop orders need attention",
+  "checkoutPartialHint": "Completed shop orders were removed from your cart and will not be ordered again on retry.",
+  "checkoutShopFailed": "Could not complete order for {shop}. Check stock or try again.",
+  "@checkoutShopFailed": {
+    "placeholders": {
+      "shop": {
+        "type": "String"
+      }
+    }
+  },
+  "orderReceiptTitle": "Order receipt",
+  "orderReferenceLabel": "Order reference",
+  "orderStatusLabel": "Status",
+  "orderPaymentLabel": "Payment",
+  "demoPaymentSimulated": "Demo payment — no real money collected",
+  "buyerOrdersHeading": "Order history",
+  "continueShoppingButton": "Continue shopping"
 }
