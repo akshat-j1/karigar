@@ -2,7 +2,7 @@
 
 ## Baseline audit summary
 
-- **Credentials & environment**: The baseline scan found no matching credential patterns in checked files or Git history. `.env.example` is a JSON template with placeholders for the Supabase URL and public client key. `.gitignore` excludes `.env*` (except `.env.example`), `android/key.properties`, `*.jks`, and `*.keystore`.
+- **Credentials & environment**: The baseline scan found no matching credential patterns in checked files or Git history. The setup guide includes a JSON example with placeholders for the Supabase URL and public client key. `.gitignore` excludes `.env*` (except `.env.example`), `android/key.properties`, `*.jks`, and `*.keystore`.
 - **Android permissions**: `AndroidManifest.xml` declares `RECORD_AUDIO` (for voice capture) and `INTERNET` (for future network/speech services), plus `<queries>` for `android.speech.RecognitionService`.
 - **Signing & app ID**: `com.boldukaan.bol_dukaan` is preserved in `android/app/build.gradle.kts` with debug signing config for local builds. Release builds must configure a non-debug keystore via gitignored `android/key.properties` before distribution.
 - **Demo data safety**: Demo orders, shopper profile, and seed listings are marked `isDemo: true`, and checkout dialogs clearly state no payment is collected. No real KYC documents or payment details are collected or stored.
