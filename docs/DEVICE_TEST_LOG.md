@@ -1,6 +1,6 @@
 # Device Test & Verification Log
 
-Honest record of verification executed to date and physical Android device runs still required before hackathon demo or store sign-off. **Do not mark physical-device tests as passed without running them on real Android hardware.**
+Honest record of verification executed to date and physical Android device runs still required before hackathon demo or store sign-off. Follow [ANDROID_DEVICE_TESTING.md](ANDROID_DEVICE_TESTING.md) for step-by-step phone instructions. **Do not mark physical-device tests as passed without running them on real Android hardware.**
 
 ## 1. Physical Android Phone Test Checklist (All Items Pending Hardware)
 
