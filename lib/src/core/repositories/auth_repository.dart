@@ -1,5 +1,9 @@
 import '../contracts/contracts.dart';
 
+abstract interface class AccountProfileReader {
+  Future<void> refreshAccountProfile();
+}
+
 /// Boundary for user authentication and profile preferences.
 ///
 /// Local demo implementations can be replaced by Supabase Auth without

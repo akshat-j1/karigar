@@ -140,6 +140,8 @@ Slice-level checklists live in each phase prompt and in `docs/ROADMAP.md`. Tick 
 
 - [x] Phase 3.2 Camera and gallery paths, isolate photo coaching, and a 512 KiB draft upload cap.
 
+- [x] Phase 3.3 Admin profile capability, separate queues, draft previews, and moderation audit events.
+
 ## Session log (append only, newest last)
 
 - 2026-11-28 — Repo audited, CLAUDE.md, SETUP.md, ROADMAP.md, HANDOFF.md, DECISIONS.md and `prompts/` added. No app code changed.

@@ -5,7 +5,7 @@
 enum Experience { buyer, seller }
 
 /// Role capabilities assigned to a marketplace account.
-enum UserRole { buyer, seller, moderator }
+enum UserRole { buyer, seller, moderator, admin }
 
 /// Authentication state for the current session.
 enum AuthStatus { unauthenticated, demo, authenticated }
@@ -37,7 +37,8 @@ class UserAccount {
   final DateTime? createdAt;
 
   bool get isSeller => roles.contains(UserRole.seller);
-  bool get isModerator => roles.contains(UserRole.moderator);
+  bool get isAdmin => roles.contains(UserRole.admin);
+  bool get isModerator => isAdmin || roles.contains(UserRole.moderator);
 
   UserAccount copyWith({
     String? id,

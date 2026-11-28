@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../core/contracts/contracts.dart';
+import '../../../core/contracts/seller_tools.dart';
 import '../../../core/repositories/repositories.dart';
 import 'seed_data.dart';
 
@@ -48,6 +49,21 @@ class LocalOrderRepository implements OrderRepository {
 
   @override
   List<Order> get cachedOrders => List.unmodifiable(_orders);
+
+  Future<void> transition(String id, OrderStatus status) async {
+    final index = _orders.indexWhere((order) => order.id == id);
+    if (index < 0 ||
+        !nextSellerOrderStatuses(_orders[index].status).contains(status)) {
+      throw StateError('Invalid order transition');
+    }
+    final updated = Order.fromJson({
+      ..._orders[index].toJson(),
+      'status': status.name,
+    });
+    final next = [..._orders]..[index] = updated;
+    await _persistOrders(next);
+    _orders[index] = updated;
+  }
 
   @override
   Future<List<Order>> listOrdersForShop(String shopId) async => _orders.reversed

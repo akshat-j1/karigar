@@ -12,14 +12,17 @@ import '../features/backend/local/local_product_photo_repository.dart';
 import '../features/backend/local/local_order_repository.dart';
 import '../features/backend/local/local_preferences_repository.dart';
 import '../features/backend/local/local_seller_repository.dart';
+import '../features/backend/local/local_seller_tools_repository.dart';
 import '../features/backend/voice/device_speech_service.dart';
 import '../features/backend/voice/local_voice_assistant.dart';
 import '../features/backend/voice/noop_tts_service.dart';
 import 'contracts/contracts.dart';
 import 'contracts/prepared_photo.dart';
+import 'contracts/seller_tools.dart';
 import 'localization/language_capabilities.dart';
 import 'repositories/repositories.dart';
 import 'repositories/product_photo_repository.dart';
+import 'repositories/seller_tools_repository.dart';
 
 /// Shared application state coordinator bridging UI screens and repositories.
 ///
@@ -34,6 +37,7 @@ class MarketStore extends ChangeNotifier {
     SellerRepository? sellerRepository,
     CatalogRepository? catalogRepository,
     ProductPhotoRepository? productPhotoRepository,
+    SellerToolsRepository? sellerToolsRepository,
     CartRepository? cartRepository,
     OrderRepository? orderRepository,
     VoiceAssistantService? voiceAssistant,
@@ -51,6 +55,9 @@ class MarketStore extends ChangeNotifier {
     _catalog =
         catalogRepository ?? LocalCatalogRepository(preferences: _preferences);
     _photos = productPhotoRepository ?? LocalProductPhotoRepository(_catalog);
+    _tools =
+        sellerToolsRepository ??
+        LocalSellerToolsRepository(_auth, _sellers, _catalog, _orders);
     hindi = _preferences.isHindi;
     experience = _preferences.selectedExperience;
     _cart = _cartRepository.cachedCart;
@@ -77,6 +84,7 @@ class MarketStore extends ChangeNotifier {
   final SellerRepository _sellers;
   late final CatalogRepository _catalog;
   late final ProductPhotoRepository _photos;
+  late final SellerToolsRepository _tools;
   final CartRepository _cartRepository;
   final OrderRepository _orders;
 
@@ -110,6 +118,7 @@ class MarketStore extends ChangeNotifier {
       LanguageCapabilities.optionFor(languageCode);
 
   UserAccount? get currentUser => _auth.currentUser;
+  bool get canReview => !isDemo && currentUser?.isAdmin == true;
   SellerShop? get activeShop => _activeShop;
   List<Product> get publicCatalog =>
       isDemo ? _catalog.currentPublicCatalog : _publicCatalog;
@@ -145,6 +154,11 @@ class MarketStore extends ChangeNotifier {
     _notify();
     if (userId == null) return;
     try {
+      final auth = _auth;
+      if (auth case final AccountProfileReader reader) {
+        await reader.refreshAccountProfile();
+      }
+      if (_refreshGeneration != generation || currentUser?.id != userId) return;
       final (shop, catalog, saved) = await (
         _sellers.getShopForOwner(userId),
         _catalog.listPublicCatalog(),
@@ -212,6 +226,83 @@ class MarketStore extends ChangeNotifier {
               SellerOrderLine(order.id, item, order.placedAt),
     ];
   }
+
+  List<Order> get sellerOrderRecords {
+    final shopId = activeShop?.id;
+    if (shopId == null) return const [];
+    return (isDemo ? _orders.cachedOrders : _sellerOrders).reversed
+        .where((order) => order.shopId == shopId)
+        .toList(growable: false);
+  }
+
+  Future<List<ReviewItem>> pendingReviews(ReviewTarget target) {
+    if (!canReview) throw StateError('Administrator required');
+    return _tools.listPendingReviews(target);
+  }
+
+  Future<void> review(
+    ReviewItem item, {
+    required bool approved,
+    String? reason,
+  }) async {
+    if (!canReview) throw StateError('Administrator required');
+    await _tools.review(item, approved: approved, reason: reason);
+    await refresh();
+  }
+
+  String _requireShopId() =>
+      activeShop?.id ?? (throw StateError('Shop required'));
+
+  Future<void> transitionSellerOrder(Order order, OrderStatus next) async {
+    if (order.shopId != _requireShopId()) {
+      throw StateError('Order belongs to another shop');
+    }
+    await _tools.transitionOrder(order, next);
+    await refresh();
+    if (isDemo) _notify();
+  }
+
+  Future<void> setSellerStock(Product product, int stock) async {
+    if (product.shopId != _requireShopId()) {
+      throw StateError('Product belongs to another shop');
+    }
+    await _tools.setStock(product, stock);
+    await refresh();
+    if (isDemo) _notify();
+  }
+
+  Future<SellerEarnings> loadEarnings() =>
+      _tools.earnings(_requireShopId(), DateTime.now());
+  int cachedEarningsToday(DateTime date) {
+    final cancelled = sellerOrderRecords
+        .where((order) => order.status == OrderStatus.cancelled)
+        .map((order) => order.id)
+        .toSet();
+    return ordersOn(date)
+        .where((line) => !cancelled.contains(line.orderId))
+        .fold(0, (total, line) => total + line.totalInr);
+  }
+
+  Future<int> voiceEarningsToday(DateTime date) async {
+    if (!isDemo && activeShop != null) {
+      try {
+        return (await loadEarnings()).today;
+      } catch (_) {
+        // Keep the latest available non-cancelled snapshot when offline.
+      }
+    }
+    return cachedEarningsToday(date);
+  }
+
+  Future<List<KhataEntry>> loadKhata() => _tools.listKhata(_requireShopId());
+  Future<void> addKhata(
+    String name,
+    int amount,
+    KhataDirection direction,
+    String? note,
+  ) => _tools.addKhata(_requireShopId(), name, amount, direction, note);
+  Future<void> markKhataPaid(KhataEntry entry) =>
+      _tools.markKhataPaid(_requireShopId(), entry.id);
 
   List<SellerOrderLine> ordersOn(DateTime date) => sellerOrders.where((order) {
     final day = order.placedAt.toLocal();

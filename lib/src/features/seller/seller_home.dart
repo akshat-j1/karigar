@@ -9,6 +9,7 @@ import '../../core/theme/design.dart';
 import '../../core/widgets/voice_sheet.dart';
 import 'seller_metric_card.dart';
 import 'seller_editor.dart';
+import 'seller_admin_page.dart';
 import 'seller_photo_dialog.dart';
 import 'seller_onboarding.dart';
 import 'seller_voice_confirmation.dart';
@@ -529,6 +530,13 @@ class _SellerHomeState extends State<SellerHome> {
     ),
     const SizedBox(height: 8),
     if (store.isDemo) Text(l10n.samplePotteryDescription),
+    if (store.canReview)
+      OutlinedButton(
+        onPressed: () => Navigator.of(context).push<void>(
+          MaterialPageRoute(builder: (_) => SellerAdminPage(store: store)),
+        ),
+        child: Text(l10n.adminReviews),
+      ),
     if (!store.isDemo &&
         (store.activeShop == null ||
             const {

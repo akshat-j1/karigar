@@ -4,11 +4,25 @@ import '../../../core/contracts/contracts.dart';
 import '../../../core/repositories/repositories.dart';
 import 'row_mappers.dart';
 
-class SupabaseAuthRepository implements AuthRepository {
+class SupabaseAuthRepository implements AuthRepository, AccountProfileReader {
   SupabaseAuthRepository(this._client);
 
   final sb.SupabaseClient _client;
   UserAccount? _profile;
+
+  @override
+  Future<void> refreshAccountProfile() async {
+    final user = currentUser;
+    if (user == null) return;
+    final row = await _client
+        .from('profiles')
+        .select()
+        .eq('id', user.id)
+        .single();
+    if (currentUser?.id == user.id) {
+      _profile = accountFromRow(user.id, email: user.email, profile: row);
+    }
+  }
 
   @override
   UserAccount? get currentUser {

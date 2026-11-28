@@ -9,7 +9,7 @@ UserAccount accountFromRow(
   displayName: profile?['display_name'] as String? ?? '',
   email: email,
   preferredLanguage: profile?['preferred_language'] as String? ?? 'en',
-  roles: {UserRole.buyer, if (profile?['is_admin'] == true) UserRole.moderator},
+  roles: {UserRole.buyer, if (profile?['is_admin'] == true) UserRole.admin},
   authStatus: AuthStatus.authenticated,
   isDemo: false,
 );
