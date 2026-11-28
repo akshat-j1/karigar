@@ -52,6 +52,8 @@ Slice-level checklists live in each phase prompt and in `docs/ROADMAP.md`. Tick 
 - [x] Phase 1.1 compile-time config classification and demo labels. Gate 2026-11-28 passed with 48 files formatted, zero analyzer issues, and 19 tests.
 - [x] Phase 1.2 schema and signup profile trigger. Migration applied in disposable embedded PostgreSQL with Auth fixtures. Hosted application is pending.
 
+- [x] Phase 1.3 separate public gates, owner policies, and guarded admin RPCs. Windows offline gate passed.
+
 ## Session log (append only, newest last)
 
 - 2026-11-28 — Repo audited, CLAUDE.md, SETUP.md, ROADMAP.md, HANDOFF.md, DECISIONS.md and `prompts/` added. No app code changed.

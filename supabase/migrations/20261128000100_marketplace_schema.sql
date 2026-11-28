@@ -108,6 +108,9 @@ create function public.create_signup_profile() returns trigger
 language plpgsql security definer set search_path = ''
 as $$
 begin
+  if auth.uid() is not null and auth.uid() <> new.id then
+    raise exception 'Signup identity mismatch' using errcode = '42501';
+  end if;
   insert into public.profiles (id, display_name)
   values (new.id, left(coalesce(new.raw_user_meta_data->>'display_name', ''), 120));
   return new;
