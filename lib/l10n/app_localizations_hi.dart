@@ -786,9 +786,6 @@ class AppLocalizationsHi extends AppLocalizations {
   String get signInRequiredError => 'आगे बढ़ने के लिए कृपया साइन इन करें।';
 
   @override
-  String get voiceMetricOrdersLabel => 'ऑर्डर';
-
-  @override
   String get voiceUnsupportedLanguageNotice =>
       'इस भाषा के लिए माइक्रोफ़ोन वॉइस इनपुट अभी उपलब्ध नहीं है। आप नीचे टाइप कर सकते हैं।';
 }

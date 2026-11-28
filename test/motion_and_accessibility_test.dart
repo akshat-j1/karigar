@@ -2,10 +2,18 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:karigar/l10n/app_localizations.dart';
 import 'package:karigar/main.dart';
 import 'package:karigar/src/core/theme/design.dart';
+import 'package:karigar/src/core/widgets/voice_sheet.dart';
+import 'package:karigar/src/features/auth/email_auth_page.dart';
+import 'package:karigar/src/features/backend/local/local_auth_repository.dart';
+import 'package:karigar/src/features/backend/local/local_seller_repository.dart';
+import 'package:karigar/src/features/backend/voice/device_speech_service.dart';
 import 'package:karigar/src/features/buyer/artisan_shop_page.dart';
 import 'package:karigar/src/features/buyer/cart_page.dart';
 import 'package:karigar/src/features/buyer/product_detail_page.dart';
 import 'package:karigar/src/features/buyer/product_tile.dart';
+import 'package:karigar/src/features/seller/seller_admin_page.dart';
+import 'package:karigar/src/features/seller/seller_business_page.dart';
+import 'package:karigar/src/features/seller/seller_onboarding.dart';
 import 'package:karigar/src/market.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -13,11 +21,12 @@ import 'package:shared_preferences/shared_preferences.dart';
 Widget _wrapWithMedia({
   required Widget child,
   String languageCode = 'en',
+  Size size = const Size(390, 844),
   double textScale = 1.0,
   bool disableAnimations = false,
 }) => MediaQuery(
   data: MediaQueryData(
-    size: const Size(390, 844),
+    size: size,
     textScaler: TextScaler.linear(textScale),
     disableAnimations: disableAnimations,
   ),
@@ -172,7 +181,7 @@ void main() {
       final langSize = tester.getSize(find.byType(LanguageMenu));
       expect(langSize.height, greaterThanOrEqualTo(kMinInteractiveDimension));
 
-      // ProductTile save button and artisan shop link expose semantic labels.
+      // ProductTile save button and artisan shop link meet 48dp target and expose labels.
       await tester.ensureVisible(find.byType(ProductTile).first);
       await tester.pumpAndSettle();
       final saveButtonContainer = find.descendant(
@@ -183,7 +192,14 @@ void main() {
       expect(saveSize.width, greaterThanOrEqualTo(kMinInteractiveDimension));
       expect(saveSize.height, greaterThanOrEqualTo(kMinInteractiveDimension));
 
-      expect(find.bySemanticsLabel(RegExp(r'Open artisan shop')), findsWidgets);
+      final shopLinkFinder = find.bySemanticsLabel(
+        RegExp(r'Open artisan shop'),
+      );
+      expect(shopLinkFinder, findsWidgets);
+      expect(
+        tester.getSize(shopLinkFinder.first).height,
+        greaterThanOrEqualTo(kMinInteractiveDimension),
+      );
 
       // Cart quantity/remove controls meet 48dp touch targets.
       await tester.tap(cartButtonFinder);
@@ -223,85 +239,229 @@ void main() {
   );
 
   testWidgets(
-    'Welcome, BuyerHome, ProductDetail, ArtisanShop, Cart, and SellerHome do not overflow at 2.0x text scale across EN/HI/MR',
+    'All main buyer, seller, auth, and dialog screens do not overflow at 1.3x and 2.0x text scales on 360x800 across EN/HI/MR',
     (tester) async {
-      await tester.binding.setSurfaceSize(const Size(390, 844));
+      const narrowSize = Size(360, 800);
+      await tester.binding.setSurfaceSize(narrowSize);
       addTearDown(() => tester.binding.setSurfaceSize(null));
 
-      for (final lang in ['en', 'hi', 'mr']) {
-        final store = await _createStore(languageCode: lang);
-        await store.addToCart(store.publicCatalog.first);
+      for (final scale in [1.3, 2.0]) {
+        for (final lang in ['en', 'hi', 'mr']) {
+          final store = await _createStore(languageCode: lang);
+          await store.addToCart(store.publicCatalog.first);
 
-        // Welcome screen
-        await tester.pumpWidget(
-          MediaQuery(
-            data: const MediaQueryData(
-              size: Size(390, 844),
-              textScaler: TextScaler.linear(2.0),
+          // Welcome
+          await tester.pumpWidget(
+            MediaQuery(
+              data: MediaQueryData(
+                size: narrowSize,
+                textScaler: TextScaler.linear(scale),
+              ),
+              child: KarigarApp(store: store),
             ),
-            child: KarigarApp(store: store),
-          ),
-        );
-        await tester.pumpAndSettle();
-        expect(tester.takeException(), isNull, reason: 'Welcome ($lang)');
+          );
+          await tester.pumpAndSettle();
+          expect(
+            tester.takeException(),
+            isNull,
+            reason: 'Welcome ($lang @ $scale)',
+          );
 
-        // BuyerHome (includes stories row + masonry grid + header)
-        store.switchTo(Experience.buyer);
-        await tester.pumpAndSettle();
-        expect(tester.takeException(), isNull, reason: 'BuyerHome ($lang)');
+          // BuyerHome
+          store.switchTo(Experience.buyer);
+          await tester.pumpAndSettle();
+          expect(
+            tester.takeException(),
+            isNull,
+            reason: 'BuyerHome ($lang @ $scale)',
+          );
 
-        // SellerHome
-        store.switchTo(Experience.seller);
-        await tester.pumpAndSettle();
-        expect(tester.takeException(), isNull, reason: 'SellerHome ($lang)');
+          // SellerHome
+          store.switchTo(Experience.seller);
+          await tester.pumpAndSettle();
+          expect(
+            tester.takeException(),
+            isNull,
+            reason: 'SellerHome ($lang @ $scale)',
+          );
 
-        // ProductDetailPage (stacks CTA buttons at 2.0x scale)
-        final item = store.publicCatalog.first;
-        await tester.pumpWidget(
-          _wrapWithMedia(
-            languageCode: lang,
-            textScale: 2.0,
-            child: ProductDetailPage(item: item, store: store),
-          ),
-        );
-        await tester.pumpAndSettle();
-        expect(
-          tester.takeException(),
-          isNull,
-          reason: 'ProductDetailPage ($lang)',
-        );
-
-        // ArtisanShopPage (including stories row + header + follow CTA)
-        await tester.pumpWidget(
-          _wrapWithMedia(
-            languageCode: lang,
-            textScale: 2.0,
-            child: ArtisanShopPage(
-              shopId: item.shopId,
-              store: store,
-              initialShopName: item.shop,
+          // EmailAuthPage
+          await tester.pumpWidget(
+            _wrapWithMedia(
+              size: narrowSize,
+              languageCode: lang,
+              textScale: scale,
+              child: EmailAuthPage(store: store),
             ),
-          ),
-        );
-        await tester.pumpAndSettle();
-        expect(
-          tester.takeException(),
-          isNull,
-          reason: 'ArtisanShopPage ($lang)',
-        );
+          );
+          await tester.pumpAndSettle();
+          expect(
+            tester.takeException(),
+            isNull,
+            reason: 'EmailAuthPage ($lang @ $scale)',
+          );
 
-        // CartPage
-        await tester.pumpWidget(
-          _wrapWithMedia(
-            languageCode: lang,
-            textScale: 2.0,
-            child: CartPage(store: store),
-          ),
-        );
-        await tester.pumpAndSettle();
-        expect(tester.takeException(), isNull, reason: 'CartPage ($lang)');
+          // ProductDetailPage
+          final item = store.publicCatalog.first;
+          await tester.pumpWidget(
+            _wrapWithMedia(
+              size: narrowSize,
+              languageCode: lang,
+              textScale: scale,
+              child: ProductDetailPage(item: item, store: store),
+            ),
+          );
+          await tester.pumpAndSettle();
+          expect(
+            tester.takeException(),
+            isNull,
+            reason: 'ProductDetailPage ($lang @ $scale)',
+          );
 
-        store.dispose();
+          // ArtisanShopPage
+          await tester.pumpWidget(
+            _wrapWithMedia(
+              size: narrowSize,
+              languageCode: lang,
+              textScale: scale,
+              child: ArtisanShopPage(
+                shopId: item.shopId,
+                store: store,
+                initialShopName: item.shop,
+              ),
+            ),
+          );
+          await tester.pumpAndSettle();
+          expect(
+            tester.takeException(),
+            isNull,
+            reason: 'ArtisanShopPage ($lang @ $scale)',
+          );
+
+          // CartPage
+          await tester.pumpWidget(
+            _wrapWithMedia(
+              size: narrowSize,
+              languageCode: lang,
+              textScale: scale,
+              child: CartPage(store: store),
+            ),
+          );
+          await tester.pumpAndSettle();
+          expect(
+            tester.takeException(),
+            isNull,
+            reason: 'CartPage ($lang @ $scale)',
+          );
+
+          // SellerAdminPage & SellerBusinessPage (with non-demo admin/shop store)
+          final sellerPrefs = await SharedPreferences.getInstance();
+          final adminStore = MarketStore(
+            sellerPrefs,
+            isDemo: false,
+            authRepository: LocalAuthRepository(
+              initialUser: const UserAccount(
+                id: 'seller',
+                displayName: 'Seller',
+                roles: {UserRole.seller, UserRole.admin},
+                isDemo: false,
+              ),
+            ),
+            sellerRepository: LocalSellerRepository(
+              initialShops: const [
+                SellerShop(
+                  id: 'shop',
+                  ownerUserId: 'seller',
+                  shopName: 'Clay Shop',
+                  artisanName: 'Ravi',
+                  approvalStatus: SellerApprovalStatus.approved,
+                  isDemo: false,
+                ),
+              ],
+            ),
+          );
+          await tester.pumpWidget(
+            _wrapWithMedia(
+              size: narrowSize,
+              languageCode: lang,
+              textScale: scale,
+              child: SellerAdminPage(store: adminStore),
+            ),
+          );
+          await tester.pumpAndSettle();
+          expect(
+            tester.takeException(),
+            isNull,
+            reason: 'SellerAdminPage ($lang @ $scale)',
+          );
+
+          await tester.pumpWidget(
+            _wrapWithMedia(
+              size: narrowSize,
+              languageCode: lang,
+              textScale: scale,
+              child: SellerBusinessPage(store: adminStore),
+            ),
+          );
+          await tester.pumpAndSettle();
+          expect(
+            tester.takeException(),
+            isNull,
+            reason: 'SellerBusinessPage ($lang @ $scale)',
+          );
+          adminStore.dispose();
+
+          // VoiceSheet & SellerOnboarding dialogs (tested for EN and MR to keep run brisk)
+          if (lang != 'hi') {
+            await tester.pumpWidget(
+              _wrapWithMedia(
+                size: narrowSize,
+                languageCode: lang,
+                textScale: scale,
+                child: Builder(
+                  builder: (context) => Scaffold(
+                    body: Column(
+                      children: [
+                        ElevatedButton(
+                          onPressed: () => openVoiceSheet(
+                            context,
+                            speechService: DeviceSpeechService(),
+                            languageCode: lang,
+                            hint: 'Type command',
+                          ),
+                          child: const Text('Voice'),
+                        ),
+                        ElevatedButton(
+                          onPressed: () => showSellerOnboarding(context, store),
+                          child: const Text('Onboard'),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            );
+            await tester.tap(find.text('Voice'));
+            await tester.pumpAndSettle();
+            expect(
+              tester.takeException(),
+              isNull,
+              reason: 'VoiceSheet ($lang @ $scale)',
+            );
+            Navigator.of(tester.element(find.byType(BottomSheet))).pop();
+            await tester.pumpAndSettle();
+
+            await tester.tap(find.text('Onboard'));
+            await tester.pumpAndSettle();
+            expect(
+              tester.takeException(),
+              isNull,
+              reason: 'SellerOnboarding ($lang @ $scale)',
+            );
+          }
+
+          store.dispose();
+        }
       }
     },
   );

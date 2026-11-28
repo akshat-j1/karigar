@@ -87,6 +87,7 @@ class _SellerHomeState extends State<SellerHome> {
         if (!mounted) return;
         final automatic =
             _handsFree &&
+            LanguageCapabilities.supportsVoiceCapture(store.languageCode) &&
             automaticTurns < limits.maxHandsFreeTurns &&
             failures < limits.maxFailuresBeforeManual &&
             idleTurns < limits.maxHandsFreeIdleTurns;
@@ -223,7 +224,10 @@ class _SellerHomeState extends State<SellerHome> {
   }
 
   Future<void> _speak(String message) async {
-    if (!_speakReplies) return;
+    if (!_speakReplies ||
+        !LanguageCapabilities.supportsTextToSpeech(store.languageCode)) {
+      return;
+    }
     final generation = ++_replyGeneration;
     try {
       await store.speechCapture.cancel();
@@ -601,8 +605,13 @@ class _SellerHomeState extends State<SellerHome> {
             (store.activeShop?.approvalStatus == SellerApprovalStatus.pending &&
                 store.activeShop?.verificationSubmittedAt == null)))
       OutlinedButton(
-        onPressed: () =>
-            showSellerOnboarding(context, store, speakPrompts: _speakReplies),
+        onPressed: () => showSellerOnboarding(
+          context,
+          store,
+          speakPrompts:
+              _speakReplies &&
+              LanguageCapabilities.supportsTextToSpeech(store.languageCode),
+        ),
         child: Text(l10n.sellerVerification),
       ),
     if (store.activeShop?.reviewOutcomeReason case final String reason)

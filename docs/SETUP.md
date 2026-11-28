@@ -106,7 +106,7 @@ psql postgresql://postgres:postgres@127.0.0.1:54322/postgres -v ON_ERROR_STOP=1 
 psql postgresql://postgres:postgres@127.0.0.1:54322/postgres -v ON_ERROR_STOP=1 -f supabase/tests/social_rls.sql
 ```
 
-If reusing a stack or verifying against hosted dev (`karigar-dev`), use `supabase migration list --local` (or `--remote`) to check it has all 19 migrations through `20261128001900_public_social_posts_view.sql`. Apply pending migrations with `supabase db push --local` (or `--remote`). [Supabase local development](https://supabase.com/docs/guides/local-development/cli-workflows)
+If reusing a stack or verifying against hosted dev (`karigar-dev`), use `supabase migration list --local` (or `--remote`) to check it has all 20 migrations through `20261128002000_profile_language_marathi.sql`. Apply pending migrations with `supabase db push --local` (or `--remote`). [Supabase local development](https://supabase.com/docs/guides/local-development/cli-workflows)
 
 For S1, use separate seller and buyer sessions. Submit seller verification in Seller Studio, then create a listing with quantity 1. As the admin account, approve the seller and listing separately through the admin queue. Confirm the buyer feed stays empty until both reviews pass. Refresh Buyer Mode, place a demo order, then refresh Seller Studio and open Orders. Check that the order remains visible after the listing sells out. See [HANDOFF](HANDOFF.md) for verification results.
 

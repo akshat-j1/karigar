@@ -307,7 +307,7 @@ class MarketBrandHeader extends StatelessWidget {
       builder: (context, constraints) {
         final compactHeader =
             constraints.maxWidth < 460 &&
-            MediaQuery.textScalerOf(context).scale(1) >= 1.4;
+            MediaQuery.textScalerOf(context).scale(1) >= 1.25;
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -363,7 +363,7 @@ class LanguageMenu extends StatelessWidget {
     final useCompact =
         compact ??
         (MediaQuery.sizeOf(context).width < 460 &&
-            MediaQuery.textScalerOf(context).scale(1) >= 1.4);
+            MediaQuery.textScalerOf(context).scale(1) >= 1.25);
     final label = useCompact
         ? currentOption.code.toUpperCase()
         : currentOption.nativeName;

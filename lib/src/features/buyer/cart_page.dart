@@ -2,6 +2,7 @@ import 'package:karigar/l10n/app_localizations.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/contracts/contracts.dart';
+import '../../core/localization/localized_labels.dart';
 import '../../core/market_store.dart';
 import '../../core/theme/design.dart';
 import 'order_receipt_dialog.dart';
@@ -71,10 +72,15 @@ class _CartPageState extends State<CartPage> {
           ..remove(item.product.shopId);
         setState(() => _failedByShopId = nextErrors);
       }
-    } on StateError {
+    } on StateError catch (error) {
       if (mounted) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text(l10n.cartStockLimitReached)));
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              localizedErrorMessage(l10n, error, isDemo: store.isDemo),
+            ),
+          ),
+        );
       }
     } catch (_) {
       if (mounted) {
@@ -160,7 +166,7 @@ class _CartPageState extends State<CartPage> {
       final hasRetry = _failedByShopId.isNotEmpty;
       final compactAppBar =
           MediaQuery.sizeOf(context).width < 460 &&
-          MediaQuery.textScalerOf(context).scale(1) >= 1.4;
+          MediaQuery.textScalerOf(context).scale(1) >= 1.25;
 
       return Scaffold(
         appBar: AppBar(

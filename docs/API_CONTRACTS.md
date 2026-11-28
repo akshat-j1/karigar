@@ -8,7 +8,7 @@
 - `OrderRepository`: `cachedOrders`, `listOrdersForShop()`, `listOrdersForBuyer()`, `placeSingleProductOrder()`, `placeCartOrder()`.
 - `CartRepository`: `cachedCart`, `loadCart()`, `saveCart()`, `clearCart()`.
 - `SocialRepository`: `currentStories`, `currentFollowedShopIds`, `currentFollowerCounts`, `listStories()`, `listFollowedShopIds()`, `toggleFollowShop()`, `getFollowerCounts()`.
-- `PreferencesRepository`: `isHindi`, `setHindi()`, `selectedExperience`, `setSelectedExperience()`, `savedProductIds`, `setSavedProductIds()`.
+- `PreferencesRepository`: `languageCode`, `setLanguageCode()`, `isHindi`, `setHindi()`, `selectedExperience`, `setSelectedExperience()`, `savedProductIds`, `setSavedProductIds()`.
 - `SpeechCaptureService`, `AudioTranscriptionService`, `VoiceAssistantService`, `TextToSpeechService`: interchangeable live/recorded STT, multi-turn intent resolution + confirmation, and optional TTS playback.
 
 ## Supabase API used by the app

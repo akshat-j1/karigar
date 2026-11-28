@@ -162,6 +162,7 @@ class _KarigarAppState extends State<KarigarApp> {
   }
 
   void _onStoreChanged() {
+    if (!mounted) return;
     final next = _readShell(widget.store);
     if (next == _shell) return;
     setState(() => _shell = next);

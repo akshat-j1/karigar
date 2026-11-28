@@ -89,14 +89,20 @@ class ProductTile extends StatelessWidget {
                       label: l10n.visitShopSemantics(item.shop),
                       child: InkWell(
                         onTap: onOpenShop,
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(vertical: 2),
-                          child: Text(
-                            item.shop,
-                            style: const TextStyle(
-                              color: muted,
-                              fontSize: 12,
-                              decoration: TextDecoration.underline,
+                        child: ConstrainedBox(
+                          constraints: const BoxConstraints(
+                            minHeight: kMinInteractiveDimension,
+                          ),
+                          child: Align(
+                            alignment: Alignment.centerLeft,
+                            widthFactor: 1,
+                            child: Text(
+                              item.shop,
+                              style: const TextStyle(
+                                color: muted,
+                                fontSize: 12,
+                                decoration: TextDecoration.underline,
+                              ),
                             ),
                           ),
                         ),

@@ -4,6 +4,7 @@ import 'package:karigar/l10n/app_localizations.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/contracts/contracts.dart';
+import '../../core/localization/language_capabilities.dart';
 import '../../core/market_store.dart';
 import '../../core/widgets/voice_sheet.dart';
 
@@ -165,11 +166,16 @@ class _SellerOnboardingState extends State<_SellerOnboarding> {
                 onChanged: (_) => setState(() {}),
                 decoration: InputDecoration(
                   labelText: labels[_step],
-                  suffixIcon: IconButton(
-                    icon: const Icon(Icons.mic_none),
-                    tooltip: l10n.useMicrophoneButton,
-                    onPressed: () => _speak(labels[_step]),
-                  ),
+                  suffixIcon:
+                      LanguageCapabilities.supportsVoiceCapture(
+                        widget.store.languageCode,
+                      )
+                      ? IconButton(
+                          icon: const Icon(Icons.mic_none),
+                          tooltip: l10n.useMicrophoneButton,
+                          onPressed: () => _speak(labels[_step]),
+                        )
+                      : null,
                 ),
               )
             else ...[
@@ -192,11 +198,14 @@ class _SellerOnboardingState extends State<_SellerOnboarding> {
                     ? null
                     : (value) => setState(() => _category = value!),
               ),
-              OutlinedButton.icon(
-                onPressed: _busy ? null : () => _speak(l10n.categoryField),
-                icon: const Icon(Icons.mic_none),
-                label: Text(l10n.useMicrophoneButton),
-              ),
+              if (LanguageCapabilities.supportsVoiceCapture(
+                widget.store.languageCode,
+              ))
+                OutlinedButton.icon(
+                  onPressed: _busy ? null : () => _speak(l10n.categoryField),
+                  icon: const Icon(Icons.mic_none),
+                  label: Text(l10n.useMicrophoneButton),
+                ),
               const SizedBox(height: 12),
               Text(l10n.sampleIdPlaceholder),
             ],

@@ -4,6 +4,7 @@ import 'package:karigar/main.dart';
 import 'package:karigar/src/core/widgets/voice_sheet.dart';
 import 'package:karigar/src/features/backend/local/local_preferences_repository.dart';
 import 'package:karigar/src/features/backend/voice/device_speech_service.dart';
+import 'package:karigar/src/features/seller/seller_onboarding.dart';
 import 'package:karigar/src/market.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -142,6 +143,41 @@ void main() {
       await tester.tap(find.text('Continue'));
       await tester.pumpAndSettle();
       expect(find.text('Use microphone'), findsNothing);
+    },
+  );
+
+  testWidgets(
+    'SellerOnboarding hides microphone buttons in Marathi while keeping typed verification active',
+    (tester) async {
+      SharedPreferences.setMockInitialValues({'language_code': 'mr'});
+      final prefs = await SharedPreferences.getInstance();
+      final store = MarketStore(prefs);
+      addTearDown(store.dispose);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          locale: const Locale('mr'),
+          localizationsDelegates: [
+            AppLocalizations.delegate,
+            ...GlobalMaterialLocalizations.delegates,
+          ],
+          supportedLocales: LanguageCapabilities.supportedUiLocales,
+          home: Builder(
+            builder: (context) => Scaffold(
+              body: ElevatedButton(
+                onPressed: () => showSellerOnboarding(context, store),
+                child: const Text('Start'),
+              ),
+            ),
+          ),
+        ),
+      );
+
+      await tester.tap(find.text('Start'));
+      await tester.pumpAndSettle();
+
+      expect(find.byIcon(Icons.mic_none), findsNothing);
+      expect(find.byType(TextField), findsOneWidget);
     },
   );
 }

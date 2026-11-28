@@ -639,7 +639,7 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                           ],
                         ),
                       ),
-                      if (MediaQuery.textScalerOf(context).scale(1) < 1.4) ...[
+                      if (MediaQuery.textScalerOf(context).scale(1) < 1.25) ...[
                         const SizedBox(width: AppSpacing.xs),
                         TextButton(
                           onPressed: () => _openShop(live),
@@ -648,7 +648,7 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                       ],
                     ],
                   ),
-                  if (MediaQuery.textScalerOf(context).scale(1) >= 1.4) ...[
+                  if (MediaQuery.textScalerOf(context).scale(1) >= 1.25) ...[
                     const SizedBox(height: AppSpacing.xs),
                     Align(
                       alignment: Alignment.centerRight,

@@ -230,6 +230,5 @@
   "visitShopSemantics": "{shop} की दुकान खोलें",
   "itemUnavailableError": "यह शिल्प अभी उपलब्ध नहीं है या स्टॉक समाप्त हो गया है।",
   "signInRequiredError": "आगे बढ़ने के लिए कृपया साइन इन करें।",
-  "voiceMetricOrdersLabel": "ऑर्डर",
   "voiceUnsupportedLanguageNotice": "इस भाषा के लिए माइक्रोफ़ोन वॉइस इनपुट अभी उपलब्ध नहीं है। आप नीचे टाइप कर सकते हैं।"
 }

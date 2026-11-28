@@ -1480,12 +1480,6 @@ abstract class AppLocalizations {
   /// **'Please sign in to continue.'**
   String get signInRequiredError;
 
-  /// No description provided for @voiceMetricOrdersLabel.
-  ///
-  /// In en, this message translates to:
-  /// **'Orders'**
-  String get voiceMetricOrdersLabel;
-
   /// No description provided for @voiceUnsupportedLanguageNotice.
   ///
   /// In en, this message translates to:
