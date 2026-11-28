@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/contracts/contracts.dart';
 import '../../core/localization/language_capabilities.dart';
+import '../../core/localization/localized_labels.dart';
 import '../../core/market_store.dart';
 import '../../core/theme/design.dart';
 import '../../core/widgets/voice_sheet.dart';
@@ -216,8 +217,17 @@ class _SellerHomeState extends State<SellerHome> {
             hint = l10n.sellerVoicePromptHint;
         }
       }
-    } catch (_) {
-      if (mounted) await _reply(l10n.voiceTryTyped);
+    } catch (error) {
+      if (mounted) {
+        await _reply(
+          localizedErrorMessage(
+            l10n,
+            error,
+            isDemo: store.isDemo,
+            fallback: l10n.voiceTryTyped,
+          ),
+        );
+      }
     } finally {
       if (mounted) setState(() => _voiceBusy = false);
     }

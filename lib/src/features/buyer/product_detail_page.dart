@@ -170,17 +170,24 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
       if (!mounted) return;
       ScaffoldMessenger.of(context)
           .showSnackBar(SnackBar(content: Text(l10n.demoOrderPlaced)));
-    } catch (_) {
+    } catch (error) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            widget.store.isDemo
-                ? l10n.orderSaveError
-                : l10n.sharedCheckoutError,
+      ScaffoldMessenger.of(context)
+        ..clearSnackBars()
+        ..showSnackBar(
+          SnackBar(
+            content: Text(
+              localizedErrorMessage(
+                l10n,
+                error,
+                isDemo: widget.store.isDemo,
+                fallback: widget.store.isDemo
+                    ? l10n.orderSaveError
+                    : l10n.sharedCheckoutError,
+              ),
+            ),
           ),
-        ),
-      );
+        );
     } finally {
       if (mounted) setState(() => busy = false);
     }

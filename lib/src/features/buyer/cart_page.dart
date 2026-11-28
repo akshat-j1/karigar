@@ -363,12 +363,25 @@ class _CartPageState extends State<CartPage> {
                   color: sand,
                   borderRadius: BorderRadius.circular(AppRadii.card),
                 ),
-                child: Text(
-                  l10n.checkoutShopFailed(first.shop),
-                  style: const TextStyle(
-                    color: rust,
-                    fontWeight: FontWeight.w600,
-                  ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      l10n.checkoutShopFailed(first.shop),
+                      style: const TextStyle(
+                        color: rust,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    if (_specificShopFailureDetail(l10n, shopError)
+                        case final detail?) ...[
+                      const SizedBox(height: 4),
+                      Text(
+                        detail,
+                        style: const TextStyle(color: rust, fontSize: 12),
+                      ),
+                    ],
+                  ],
                 ),
               ),
             ],
@@ -538,4 +551,14 @@ class _CartPageState extends State<CartPage> {
       ),
     ),
   );
+
+  String? _specificShopFailureDetail(AppLocalizations l10n, Object error) {
+    final mapped = localizedErrorMessage(
+      l10n,
+      error,
+      isDemo: store.isDemo,
+      fallback: '',
+    );
+    return mapped.isEmpty ? null : mapped;
+  }
 }

@@ -29,19 +29,28 @@ String localizedErrorMessage(
   AppLocalizations l10n,
   Object error, {
   bool isDemo = true,
+  String? fallback,
 }) {
   final raw = error.toString().toLowerCase();
   if (raw.contains('insufficient stock')) return l10n.cartStockLimitReached;
   if (raw.contains('product unavailable') ||
       raw.contains('shop unavailable') ||
-      raw.contains('not available')) {
+      raw.contains('not available') ||
+      raw.contains('out of stock')) {
     return l10n.itemUnavailableError;
   }
-  if (raw.contains('sign in')) return l10n.signInRequiredError;
+  if (raw.contains('sign in') ||
+      raw.contains('signed-in user') ||
+      raw.contains('jwt') ||
+      raw.contains('expired') ||
+      raw.contains('unauthorized') ||
+      raw.contains('401')) {
+    return l10n.signInRequiredError;
+  }
   if (raw.contains('upload budget') ||
       raw.contains('unsupported photo') ||
       raw.contains('jpeg, png or webp')) {
     return l10n.photoUnavailable;
   }
-  return isDemo ? l10n.orderSaveError : l10n.toolsError;
+  return fallback ?? (isDemo ? l10n.orderSaveError : l10n.toolsError);
 }
