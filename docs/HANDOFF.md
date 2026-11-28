@@ -144,6 +144,8 @@ Slice-level checklists live in each phase prompt and in `docs/ROADMAP.md`. Tick 
 
 - [x] Phase 3.4 Seller order detail, pull refresh, fulfillment transitions, and one-time cancellation restock.
 
+- [x] Phase 3.5 Typed stock edits and public sold-out filtering. Stock voice execution is covered with the shared business actions in slice 7.
+
 ## Session log (append only, newest last)
 
 - 2026-11-28 — Repo audited, CLAUDE.md, SETUP.md, ROADMAP.md, HANDOFF.md, DECISIONS.md and `prompts/` added. No app code changed.

@@ -9,10 +9,11 @@ import '../../core/theme/design.dart';
 import '../../core/widgets/voice_sheet.dart';
 import 'seller_metric_card.dart';
 import 'seller_editor.dart';
-import 'seller_order_dialog.dart';
 import 'seller_admin_page.dart';
-import 'seller_photo_dialog.dart';
+import 'seller_business_page.dart';
+import 'seller_order_dialog.dart';
 import 'seller_onboarding.dart';
+import 'seller_photo_dialog.dart';
 import 'seller_voice_confirmation.dart';
 
 class SellerHome extends StatefulWidget {
@@ -116,7 +117,12 @@ class _SellerHomeState extends State<SellerHome> {
             confirmed: decision == true,
           );
           if (mounted && decision == true) {
-            await _reply(l10n.voiceSavedForReview);
+            await _reply(
+              response.sellerIntent == SellerIntent.createShop ||
+                      response.sellerIntent == SellerIntent.createProduct
+                  ? l10n.voiceSavedForReview
+                  : l10n.voiceBusinessSaved,
+            );
           }
           return;
         }
@@ -150,17 +156,17 @@ class _SellerHomeState extends State<SellerHome> {
               if (!mounted) return;
             }
             final now = DateTime.now();
-            final orders = store.ordersOn(now);
+            final sales = response.intentName == 'todayEarnings'
+                ? await store.voiceEarningsToday(now)
+                : 0;
+            if (!mounted) return;
             final message = switch (response.intentName) {
               'todayOrders' => l10n.sellerTodayOrdersReply(
                 store.orderCountOn(now),
               ),
-              'todayEarnings' => l10n.voiceEarnings(
-                store.formatPrice(
-                  orders.fold(0, (total, order) => total + order.totalInr),
-                ),
-              ),
+              'todayEarnings' => l10n.voiceEarnings(store.formatPrice(sales)),
               'createShopFirst' => l10n.voiceCreateShopFirst,
+              'businessTargetMissing' => l10n.voiceToolNotFound,
               _ when response.requiresConfirmation => l10n.voiceTryTyped,
               _ => l10n.sellerUnknownIntentReply,
             };
@@ -318,7 +324,7 @@ class _SellerHomeState extends State<SellerHome> {
 
   List<Widget> _dashboard(BuildContext context, AppLocalizations l10n) {
     final today = store.ordersOn(DateTime.now());
-    final sales = today.fold(0, (total, order) => total + order.totalInr);
+    final sales = store.cachedEarningsToday(DateTime.now());
     return [
       ClipRRect(
         borderRadius: BorderRadius.circular(26),
@@ -562,6 +568,13 @@ class _SellerHomeState extends State<SellerHome> {
           MaterialPageRoute(builder: (_) => SellerAdminPage(store: store)),
         ),
         child: Text(l10n.adminReviews),
+      ),
+    if (!store.isDemo && store.activeShop != null)
+      OutlinedButton(
+        onPressed: () => Navigator.of(context).push<void>(
+          MaterialPageRoute(builder: (_) => SellerBusinessPage(store: store)),
+        ),
+        child: Text(l10n.openSellerTools),
       ),
     if (!store.isDemo &&
         (store.activeShop == null ||
