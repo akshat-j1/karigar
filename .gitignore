@@ -11,3 +11,7 @@ android/local.properties
 android/key.properties
 *.jks
 *.keystore
+
+# Local Supabase function env
+supabase/.env.local
+supabase/.temp/

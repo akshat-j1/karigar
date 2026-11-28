@@ -29,6 +29,10 @@ Output: `build/app/outputs/flutter-apk/app-debug.apk`.
 
 The Android application ID and namespace remain `com.boldukaan.bol_dukaan` with the existing debug signing configuration so existing prototype installs keep their local data. Do not alter the application ID without a planned data migration.
 
+## Developer onboarding
+
+Start with [CLAUDE.md](CLAUDE.md), [docs/SETUP.md](docs/SETUP.md), [docs/ROADMAP.md](docs/ROADMAP.md) and [docs/HANDOFF.md](docs/HANDOFF.md) (current status and next step). Phase launch prompts are in `prompts/`.
+
 ## Demo & documentation
 
 - [Product overview](docs/PRODUCT_OVERVIEW.md) · [Starter scope](docs/PRODUCT_SPEC.md) · [Demo guide](docs/DEMO_GUIDE.md)
