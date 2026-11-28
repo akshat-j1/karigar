@@ -1345,6 +1345,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Loading storefront...'**
   String get loadingShopLabel;
+
+  /// No description provided for @shopProductsHeading.
+  ///
+  /// In en, this message translates to:
+  /// **'Available crafts'**
+  String get shopProductsHeading;
+
+  /// No description provided for @shopProductsEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No approved crafts in stock from this studio right now.'**
+  String get shopProductsEmpty;
+
+  /// No description provided for @artisanStudiosHeading.
+  ///
+  /// In en, this message translates to:
+  /// **'Artisan studios'**
+  String get artisanStudiosHeading;
+
+  /// No description provided for @clearFiltersButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear filters'**
+  String get clearFiltersButton;
+
+  /// No description provided for @retryButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Retry'**
+  String get retryButton;
 }
 
 class _AppLocalizationsDelegate

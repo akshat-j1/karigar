@@ -689,4 +689,20 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get loadingShopLabel => 'दुकान लोड हो रही है...';
+
+  @override
+  String get shopProductsHeading => 'उपलब्ध शिल्प';
+
+  @override
+  String get shopProductsEmpty =>
+      'इस स्टूडियो में अभी स्टॉक में कोई स्वीकृत उत्पाद नहीं है।';
+
+  @override
+  String get artisanStudiosHeading => 'कारीगर स्टूडियो';
+
+  @override
+  String get clearFiltersButton => 'फ़िल्टर हटाएँ';
+
+  @override
+  String get retryButton => 'पुनः प्रयास करें';
 }

@@ -275,5 +275,10 @@
   },
   "visitShopButton": "Visit shop",
   "shopNotAvailable": "This shop storefront is not publicly available.",
-  "loadingShopLabel": "Loading storefront..."
+  "loadingShopLabel": "Loading storefront...",
+  "shopProductsHeading": "Available crafts",
+  "shopProductsEmpty": "No approved crafts in stock from this studio right now.",
+  "artisanStudiosHeading": "Artisan studios",
+  "clearFiltersButton": "Clear filters",
+  "retryButton": "Retry"
 }

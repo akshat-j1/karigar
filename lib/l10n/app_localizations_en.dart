@@ -693,4 +693,20 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get loadingShopLabel => 'Loading storefront...';
+
+  @override
+  String get shopProductsHeading => 'Available crafts';
+
+  @override
+  String get shopProductsEmpty =>
+      'No approved crafts in stock from this studio right now.';
+
+  @override
+  String get artisanStudiosHeading => 'Artisan studios';
+
+  @override
+  String get clearFiltersButton => 'Clear filters';
+
+  @override
+  String get retryButton => 'Retry';
 }

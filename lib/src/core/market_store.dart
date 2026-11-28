@@ -172,12 +172,38 @@ class MarketStore extends ChangeNotifier {
       if (cached != null) return cached;
     }
     final shop = await _sellers.getShopById(shopId);
-    if (shop != null && !isDemo && shop.isApproved) {
-      _shopsById[shopId] = shop;
-    } else if (shop != null && isDemo) {
+    if (shop != null && (isDemo || shop.isApproved)) {
       _shopsById[shopId] = shop;
     }
     return shop;
+  }
+
+  /// Approved, in-stock listings belonging to [shop] from public catalog reads.
+  Future<List<Product>> loadPublicShopProducts(
+    SellerShop shop, {
+    bool forceRefresh = false,
+  }) async {
+    if (!shop.isApproved) return const [];
+    final items = forceRefresh || isDemo
+        ? await _catalog.listPublicCatalog()
+        : (publicCatalog.isNotEmpty
+              ? publicCatalog
+              : await _catalog.listPublicCatalog());
+    return List.unmodifiable(
+      items.where((product) => product.isOfferedForSale(shop)),
+    );
+  }
+
+  List<({String id, String name})> get featuredStudios {
+    final seen = <String, String>{};
+    for (final item in publicCatalog) {
+      if (item.shopId.isNotEmpty) {
+        seen.putIfAbsent(item.shopId, () => item.shop);
+      }
+    }
+    return [
+      for (final entry in seen.entries) (id: entry.key, name: entry.value),
+    ];
   }
 
   Future<void> refresh() async {

@@ -207,5 +207,10 @@
   "artisanByLabel": "कारीगर: {name}",
   "visitShopButton": "दुकान देखें",
   "shopNotAvailable": "यह दुकान अभी सार्वजनिक रूप से उपलब्ध नहीं है।",
-  "loadingShopLabel": "दुकान लोड हो रही है..."
+  "loadingShopLabel": "दुकान लोड हो रही है...",
+  "shopProductsHeading": "उपलब्ध शिल्प",
+  "shopProductsEmpty": "इस स्टूडियो में अभी स्टॉक में कोई स्वीकृत उत्पाद नहीं है।",
+  "artisanStudiosHeading": "कारीगर स्टूडियो",
+  "clearFiltersButton": "फ़िल्टर हटाएँ",
+  "retryButton": "पुनः प्रयास करें"
 }
