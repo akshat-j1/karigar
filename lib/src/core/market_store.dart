@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 import 'dart:ui';
 
 import 'package:flutter/foundation.dart' show ChangeNotifier;
@@ -47,13 +48,14 @@ class MarketStore extends ChangeNotifier {
            preferencesRepository ?? LocalPreferencesRepository(prefs),
        _auth = authRepository ?? LocalAuthRepository(),
        _sellers = sellerRepository ?? LocalSellerRepository(),
-       _cartRepository = cartRepository ?? LocalCartRepository(),
        _orders = orderRepository ?? LocalOrderRepository(prefs),
        voiceAssistant = voiceAssistant ?? const LocalVoiceAssistant(),
        speechCapture = speechCapture ?? DeviceSpeechService(),
        ttsService = ttsService ?? const NoopTextToSpeechService() {
     _catalog =
         catalogRepository ?? LocalCatalogRepository(preferences: _preferences);
+    _cartRepository =
+        cartRepository ?? LocalCartRepository(prefs: prefs, catalog: _catalog);
     _photos = productPhotoRepository ?? LocalProductPhotoRepository(_catalog);
     _tools =
         sellerToolsRepository ??
@@ -90,7 +92,7 @@ class MarketStore extends ChangeNotifier {
   late final CatalogRepository _catalog;
   late final ProductPhotoRepository _photos;
   late final SellerToolsRepository _tools;
-  final CartRepository _cartRepository;
+  late final CartRepository _cartRepository;
   final OrderRepository _orders;
 
   final VoiceAssistantService voiceAssistant;
@@ -476,19 +478,115 @@ class MarketStore extends ChangeNotifier {
     _notify();
   }
 
+  Product _liveProduct(Product item) {
+    final live = publicCatalog
+        .where((entry) => entry.id == item.id)
+        .firstOrNull;
+    if (live == null) return item;
+    final availableStock = math.min(item.stockCount, live.stockCount);
+    final approved =
+        item.moderationStatus.isPubliclyVisible &&
+        live.moderationStatus.isPubliclyVisible;
+    return live.copyWith(
+      stockCount: availableStock,
+      moderationStatus: approved
+          ? ProductModerationStatus.approved
+          : item.moderationStatus,
+    );
+  }
+
   Future<void> addToCart(Product item, {int quantity = 1}) async {
+    if (quantity <= 0 || quantity > Cart.maxLineQuantity) {
+      throw ArgumentError.value(quantity, 'quantity', 'Invalid cart quantity');
+    }
     final userId = _requireUser().id;
-    final cart = await _cartRepository.saveCart(
+    final live = _liveProduct(item);
+    if (!live.moderationStatus.isPubliclyVisible || live.stockCount <= 0) {
+      throw StateError('Product unavailable');
+    }
+    final currentQty =
+        _cart.items
+            .where((entry) => entry.product.id == live.id)
+            .firstOrNull
+            ?.quantity ??
+        0;
+    final nextQty = currentQty + quantity;
+    if (nextQty > live.stockCount || nextQty > Cart.maxLineQuantity) {
+      throw StateError('Insufficient stock');
+    }
+    final nextCart = _cart.addItem(live, quantity: quantity);
+    if (nextCart.items.length > Cart.maxLines) {
+      throw StateError('Cart supports at most ${Cart.maxLines} lines');
+    }
+    final saved = await _cartRepository.saveCart(userId, nextCart);
+    if (currentUser?.id != userId) return;
+    _cart = saved;
+    _notify();
+  }
+
+  Future<void> updateCartQuantity(String productId, int quantity) async {
+    if (quantity <= 0) {
+      await removeFromCart(productId);
+      return;
+    }
+    if (quantity > Cart.maxLineQuantity) {
+      throw ArgumentError.value(quantity, 'quantity', 'Invalid cart quantity');
+    }
+    final userId = _requireUser().id;
+    final existing = _cart.items
+        .where((entry) => entry.product.id == productId)
+        .firstOrNull;
+    if (existing == null) {
+      throw StateError('Item not in cart');
+    }
+    final live = _liveProduct(existing.product);
+    if (!live.moderationStatus.isPubliclyVisible || live.stockCount <= 0) {
+      throw StateError('Product unavailable');
+    }
+    if (quantity > live.stockCount) {
+      throw StateError('Insufficient stock');
+    }
+    final next = Cart(
+      items: List.unmodifiable([
+        for (final entry in _cart.items)
+          entry.product.id == productId
+              ? CartItem(product: live, quantity: quantity)
+              : entry,
+      ]),
+      isDemo: _cart.isDemo,
+    );
+    final saved = await _cartRepository.saveCart(userId, next);
+    if (currentUser?.id != userId) return;
+    _cart = saved;
+    _notify();
+  }
+
+  Future<void> removeFromCart(String productId) async {
+    final userId = _requireUser().id;
+    if (_cart.items.every((entry) => entry.product.id != productId)) return;
+    final saved = await _cartRepository.saveCart(
       userId,
-      _cart.addItem(item, quantity: quantity),
+      _cart.removeItem(productId),
     );
     if (currentUser?.id != userId) return;
-    _cart = cart;
+    _cart = saved;
+    _notify();
+  }
+
+  Future<void> clearCart() async {
+    final userId = _requireUser().id;
+    await _cartRepository.clearCart(userId);
+    if (currentUser?.id != userId) return;
+    _cart = _cart.clear();
     _notify();
   }
 
   Future<void> checkout(Product item, {DateTime? now}) async {
     if (isSavingOrder) throw StateError('Checkout already in progress');
+    final live = _liveProduct(item);
+    if (!live.moderationStatus.isPubliclyVisible || live.stockCount <= 0) {
+      throw StateError('Product unavailable');
+    }
     isSavingOrder = true;
     lastError = null;
     _notify();
@@ -496,13 +594,94 @@ class MarketStore extends ChangeNotifier {
       final userId = _requireUser().id;
       await _orders.placeSingleProductOrder(
         buyerUserId: userId,
-        product: item,
+        product: live,
         now: now,
       );
       if (!isDemo && currentUser?.id == userId) await refresh();
     } catch (error) {
       lastError = error.toString();
       rethrow;
+    } finally {
+      isSavingOrder = false;
+      _notify();
+    }
+  }
+
+  /// Checks out the current [cart] grouped by seller shop so each shop yields
+  /// its own order. Already-purchased shop items are removed immediately after
+  /// each successful order so retrying after a partial failure never
+  /// double-purchases completed shops while retaining failed items for retry.
+  Future<CartCheckoutResult> checkoutCart({DateTime? now}) async {
+    if (isSavingOrder) throw StateError('Checkout already in progress');
+    final userId = _requireUser().id;
+    if (_cart.isEmpty) throw StateError('Cart is empty');
+    isSavingOrder = true;
+    lastError = null;
+    _notify();
+
+    final placedOrders = <Order>[];
+    final failedItems = <CartItem>[];
+    final errorsByShopId = <String, Object>{};
+    var remaining = _cart;
+    var cartSaveFailed = false;
+
+    try {
+      for (final shopCart in _cart.splitByShop()) {
+        final shopId = shopCart.items.first.product.shopId;
+        try {
+          for (final line in shopCart.items) {
+            if (line.quantity <= 0 || line.quantity > Cart.maxLineQuantity) {
+              throw ArgumentError.value(
+                line.quantity,
+                'quantity',
+                'Invalid cart quantity',
+              );
+            }
+            final catalogEntry = publicCatalog
+                .where((item) => item.id == line.product.id)
+                .firstOrNull;
+            final available = catalogEntry ?? line.product;
+            if (!available.moderationStatus.isPubliclyVisible ||
+                available.stockCount < line.quantity) {
+              throw StateError('Product unavailable');
+            }
+          }
+          final order = await _orders.placeCartOrder(
+            buyerUserId: userId,
+            cart: shopCart,
+            now: now,
+          );
+          placedOrders.add(order);
+          for (final line in shopCart.items) {
+            remaining = remaining.removeItem(line.product.id);
+          }
+          if (currentUser?.id == userId) _cart = remaining;
+          try {
+            await _cartRepository.saveCart(userId, remaining);
+          } catch (_) {
+            cartSaveFailed = true;
+          }
+          _notify();
+        } catch (error) {
+          failedItems.addAll(shopCart.items);
+          errorsByShopId[shopId] = error;
+        }
+      }
+
+      if (errorsByShopId.isNotEmpty) {
+        lastError = errorsByShopId.values.first.toString();
+      }
+      if (!isDemo && placedOrders.isNotEmpty && currentUser?.id == userId) {
+        await refresh();
+        if (cartSaveFailed && currentUser?.id == userId) {
+          _cart = remaining;
+        }
+      }
+      return CartCheckoutResult(
+        orders: List.unmodifiable(placedOrders),
+        failedItems: List.unmodifiable(failedItems),
+        errorsByShopId: Map.unmodifiable(errorsByShopId),
+      );
     } finally {
       isSavingOrder = false;
       _notify();

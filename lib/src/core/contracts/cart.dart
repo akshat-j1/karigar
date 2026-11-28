@@ -1,3 +1,4 @@
+import 'order.dart';
 import 'product.dart';
 
 /// Typed line item inside a buyer shopping [Cart].
@@ -18,6 +19,10 @@ class CartItem {
 /// Typed buyer cart state.
 class Cart {
   const Cart({this.items = const [], this.isDemo = true});
+
+  /// Matches `replace_cart` and `place_order` SQL constraints.
+  static const int maxLineQuantity = 10000;
+  static const int maxLines = 100;
 
   final List<CartItem> items;
   final bool isDemo;
@@ -61,5 +66,34 @@ class Cart {
     return Cart(items: List.unmodifiable(next), isDemo: isDemo);
   }
 
+  /// Groups cart lines into single-shop [Cart] slices in first-seen shop order.
+  List<Cart> splitByShop() {
+    final grouped = <String, List<CartItem>>{};
+    for (final item in items) {
+      (grouped[item.product.shopId] ??= []).add(item);
+    }
+    return [
+      for (final lines in grouped.values)
+        Cart(items: List.unmodifiable(lines), isDemo: isDemo),
+    ];
+  }
+
   Cart clear() => Cart(items: const [], isDemo: isDemo);
+}
+
+/// Outcome of checking out a multi-shop [Cart] via single-shop order calls.
+class CartCheckoutResult {
+  const CartCheckoutResult({
+    required this.orders,
+    required this.failedItems,
+    this.errorsByShopId = const {},
+  });
+
+  final List<Order> orders;
+  final List<CartItem> failedItems;
+  final Map<String, Object> errorsByShopId;
+
+  bool get isComplete => failedItems.isEmpty;
+  bool get isPartial => orders.isNotEmpty && failedItems.isNotEmpty;
+  bool get hasFailures => failedItems.isNotEmpty;
 }
