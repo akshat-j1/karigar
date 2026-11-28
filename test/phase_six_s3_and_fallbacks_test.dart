@@ -10,6 +10,7 @@ import 'package:karigar/src/features/backend/local/local_cart_repository.dart';
 import 'package:karigar/src/features/backend/local/local_catalog_repository.dart';
 import 'package:karigar/src/features/backend/local/local_order_repository.dart';
 import 'package:karigar/src/features/backend/local/local_seller_repository.dart';
+import 'package:karigar/src/features/backend/voice/sarvam_text_to_speech.dart';
 import 'package:karigar/src/features/backend/voice/supabase_voice_assistant.dart';
 import 'package:karigar/src/features/backend/voice/supabase_voice_transport.dart';
 import 'package:karigar/src/features/buyer/product_detail_page.dart';
@@ -847,5 +848,96 @@ void main() {
         );
       },
     );
+
+    test('checkoutCart preserves committed order receipts when trailing catalog refresh fails', () async {
+      SharedPreferences.setMockInitialValues({'language_code': 'en'});
+      final prefs = await SharedPreferences.getInstance();
+      final auth = _SharedAuth();
+      await auth.signIn('buyer@karigar.test', 'pw');
+      final sellers = _SharedSellers();
+      final approvedShop = await sellers.upsertShopProfile(
+        const SellerShop(
+          id: 'shop_1',
+          ownerUserId: 'seller_1',
+          shopName: 'Clay Craft',
+          artisanName: 'Asha',
+          approvalStatus: SellerApprovalStatus.approved,
+          isDemo: false,
+        ),
+      );
+      final catalog = _SharedCatalog(sellers);
+      final item = await catalog.saveSellerProduct(
+        Product(
+          'prod_refresh_drop',
+          'Hand Glazed Cup',
+          'मिट्टी का कप',
+          300,
+          Category.pottery,
+          'diyas',
+          1.0,
+          shop: approvedShop.shopName,
+          shopId: approvedShop.id,
+          sellerUserId: approvedShop.ownerUserId,
+          stockCount: 3,
+          moderationStatus: ProductModerationStatus.approved,
+          isDemo: false,
+        ),
+      );
+      final orders = _SharedOrders(prefs, catalog);
+      final store = _TrailingRefreshFailStore(
+        prefs,
+        authRepository: auth,
+        sellerRepository: sellers,
+        catalogRepository: catalog,
+        orderRepository: orders,
+      );
+      await store.refresh();
+      addTearDown(store.dispose);
+
+      await store.addToCart(item);
+      store.failNextRefresh = true;
+      final result = await store.checkoutCart();
+      expect(result.isComplete, isTrue);
+      expect(result.orders, hasLength(1));
+      expect(store.cart.isEmpty, isTrue);
+    });
+
+    test('SarvamTextToSpeech safely no-ops for non-TTS locales (mr)', () async {
+      final prefs = await SharedPreferences.getInstance();
+      final sellers = _SharedSellers();
+      final catalog = _SharedCatalog(sellers);
+      final orders = _SharedOrders(prefs, catalog);
+      final transport = _S3VoiceTransport(
+        sellers: sellers,
+        catalog: catalog,
+        orders: orders,
+        currentUserId: () => 'seller_1',
+      );
+      final tts = SarvamTextToSpeech(transport);
+      await tts.speak('नमस्कार', languageCode: 'mr');
+      expect(tts.isAvailable, isFalse);
+      expect(transport.invoked, isEmpty);
+    });
   });
+}
+
+class _TrailingRefreshFailStore extends MarketStore {
+  _TrailingRefreshFailStore(
+    super.prefs, {
+    required super.authRepository,
+    required super.sellerRepository,
+    required super.catalogRepository,
+    required super.orderRepository,
+  }) : super(isDemo: false, cartRepository: LocalCartRepository());
+
+  bool failNextRefresh = false;
+
+  @override
+  Future<void> refresh() async {
+    if (failNextRefresh) {
+      failNextRefresh = false;
+      throw StateError('Network timeout during post-checkout refresh');
+    }
+    return super.refresh();
+  }
 }

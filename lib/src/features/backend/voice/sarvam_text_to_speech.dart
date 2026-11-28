@@ -20,6 +20,7 @@ class SarvamTextToSpeech implements TextToSpeechService {
 
   @override
   Future<void> speak(String text, {required String languageCode}) async {
+    if (languageCode != 'en' && languageCode != 'hi') return;
     final generation = ++_generation;
     _available = await _transport.supports('spokenReplies');
     if (!_available || generation != _generation) return;

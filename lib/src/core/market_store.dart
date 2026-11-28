@@ -911,7 +911,11 @@ class MarketStore extends ChangeNotifier {
         lastError = errorsByShopId.values.first.toString();
       }
       if (!isDemo && placedOrders.isNotEmpty && currentUser?.id == userId) {
-        await refresh();
+        try {
+          await refresh();
+        } catch (_) {
+          // Preserve committed order receipts if trailing catalog refresh drops.
+        }
         if (cartSaveFailed && currentUser?.id == userId) {
           _cart = remaining;
         }
