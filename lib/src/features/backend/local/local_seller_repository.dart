@@ -10,6 +10,7 @@ class LocalSellerRepository implements SellerRepository {
       };
 
   final Map<String, SellerShop> _shops;
+  Iterable<SellerShop> get shops => _shops.values;
 
   SellerShop? get demoShop => _shops[demoSellerShopId];
 
@@ -23,6 +24,9 @@ class LocalSellerRepository implements SellerRepository {
 
   @override
   Future<SellerShop> upsertShopProfile(SellerShop shop) async {
+    if (shop.id.isEmpty) {
+      shop = shop.copyWith(id: 'shop_${shop.ownerUserId}');
+    }
     _shops[shop.id] = shop;
     return shop;
   }
@@ -30,11 +34,17 @@ class LocalSellerRepository implements SellerRepository {
   @override
   Future<SellerShop> submitForVerification(String shopId) async {
     final existing = _shops[shopId];
-    if (existing == null) {
+    if (existing == null ||
+        existing.city?.trim().isNotEmpty != true ||
+        existing.categories.isEmpty ||
+        (existing.approvalStatus != SellerApprovalStatus.pending &&
+            existing.approvalStatus != SellerApprovalStatus.rejected)) {
       throw StateError('Unknown shop: $shopId');
     }
     final updated = existing.copyWith(
       approvalStatus: SellerApprovalStatus.pending,
+      clearReviewOutcomeReason: true,
+      verificationSubmittedAt: DateTime.now().toUtc(),
     );
     _shops[shopId] = updated;
     return updated;

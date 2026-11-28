@@ -29,6 +29,7 @@ class SellerShop {
     this.imageAssets = const [],
     this.approvalStatus = SellerApprovalStatus.pending,
     this.reviewOutcomeReason,
+    this.verificationSubmittedAt,
     this.isDemo = true,
     this.createdAt,
   });
@@ -45,6 +46,7 @@ class SellerShop {
   final List<String> imageAssets;
   final SellerApprovalStatus approvalStatus;
   final String? reviewOutcomeReason;
+  final DateTime? verificationSubmittedAt;
   final bool isDemo;
   final DateTime? createdAt;
 
@@ -63,6 +65,8 @@ class SellerShop {
     List<String>? imageAssets,
     SellerApprovalStatus? approvalStatus,
     String? reviewOutcomeReason,
+    bool clearReviewOutcomeReason = false,
+    DateTime? verificationSubmittedAt,
     bool? isDemo,
     DateTime? createdAt,
   }) => SellerShop(
@@ -77,7 +81,11 @@ class SellerShop {
     state: state ?? this.state,
     imageAssets: imageAssets ?? this.imageAssets,
     approvalStatus: approvalStatus ?? this.approvalStatus,
-    reviewOutcomeReason: reviewOutcomeReason ?? this.reviewOutcomeReason,
+    reviewOutcomeReason: clearReviewOutcomeReason
+        ? null
+        : reviewOutcomeReason ?? this.reviewOutcomeReason,
+    verificationSubmittedAt:
+        verificationSubmittedAt ?? this.verificationSubmittedAt,
     isDemo: isDemo ?? this.isDemo,
     createdAt: createdAt ?? this.createdAt,
   );

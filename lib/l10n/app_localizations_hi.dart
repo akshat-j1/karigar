@@ -10,6 +10,171 @@ class AppLocalizationsHi extends AppLocalizations {
   AppLocalizationsHi([String locale = 'hi']) : super(locale);
 
   @override
+  String get sellerVerification => 'विक्रेता सत्यापन';
+
+  @override
+  String get sellerCity => 'शहर';
+
+  @override
+  String get simulatedVerification =>
+      'डेमो सत्यापन। केवल दुकान की जानकारी भरें।';
+
+  @override
+  String get sampleIdPlaceholder =>
+      'नमूना पहचान फ़ोटो का वैकल्पिक स्थान। इस फ़ॉर्म में पहचान पत्र न दें।';
+
+  @override
+  String get submitVerification => 'समीक्षा के लिए भेजें';
+
+  @override
+  String get productPhoto => 'उत्पाद की फ़ोटो';
+
+  @override
+  String get takePhoto => 'फ़ोटो लें';
+
+  @override
+  String get choosePhoto => 'गैलरी से चुनें';
+
+  @override
+  String get uploadPhoto => 'उत्पाद की फ़ोटो अपलोड करें';
+
+  @override
+  String get photoUnavailable =>
+      'फ़ोटो तैयार नहीं हो सकी। गैलरी से दूसरी फ़ोटो चुनें।';
+
+  @override
+  String get photoTooDark => 'थोड़ी और रोशनी चाहिए।';
+
+  @override
+  String get photoTooBright => 'सीधी रोशनी से थोड़ा हटें।';
+
+  @override
+  String get photoBlurry => 'फ़ोन स्थिर रखें और उत्पाद पर फ़ोकस करें।';
+
+  @override
+  String get photoTooSmall => 'बड़ी फ़ोटो चुनें।';
+
+  @override
+  String get photoFlat => 'ज़्यादा कंट्रास्ट वाली पृष्ठभूमि चुनें।';
+
+  @override
+  String get photoReady => 'फ़ोटो अपलोड के लिए तैयार है।';
+
+  @override
+  String get adminReviews => 'एडमिन समीक्षा';
+
+  @override
+  String get reviewSellers => 'विक्रेता सूची';
+
+  @override
+  String get reviewProducts => 'उत्पाद सूची';
+
+  @override
+  String get reviewApprove => 'स्वीकृत करें';
+
+  @override
+  String get reviewReject => 'अस्वीकार करें';
+
+  @override
+  String get reviewReason => 'समीक्षा का कारण';
+
+  @override
+  String get reviewEmpty => 'कोई समीक्षा बाकी नहीं है।';
+
+  @override
+  String get reviewError =>
+      'समीक्षा लोड या सहेजी नहीं जा सकी। रीफ़्रेश करके फिर कोशिश करें।';
+
+  @override
+  String get sellerOrderDetails => 'ऑर्डर का विवरण';
+
+  @override
+  String get orderConfirmed => 'पुष्टि हुई';
+
+  @override
+  String get orderPacked => 'पैक हुआ';
+
+  @override
+  String get orderShipped => 'भेजा गया';
+
+  @override
+  String get orderDelivered => 'पहुंचाया गया';
+
+  @override
+  String get orderCancelled => 'रद्द';
+
+  @override
+  String get inventoryTitle => 'स्टॉक';
+
+  @override
+  String get editStock => 'स्टॉक बदलें';
+
+  @override
+  String get earningsTitle => 'डेमो कमाई';
+
+  @override
+  String get todayLabel => 'आज';
+
+  @override
+  String get sevenDaysLabel => 'पिछले 7 दिन';
+
+  @override
+  String get thirtyDaysLabel => 'पिछले 30 दिन';
+
+  @override
+  String get khataTitle => 'डेमो खाता';
+
+  @override
+  String get khataCustomer => 'ग्राहक का नाम';
+
+  @override
+  String get khataAmount => 'राशि (₹)';
+
+  @override
+  String get khataNote => 'नोट';
+
+  @override
+  String get khataOwed => 'बकाया';
+
+  @override
+  String get khataPaid => 'भुगतान दर्ज';
+
+  @override
+  String get khataAdd => 'एंट्री जोड़ें';
+
+  @override
+  String get khataMarkPaid => 'भुगतान दर्ज करें';
+
+  @override
+  String get khataEmpty => 'अभी तक खाते में कोई एंट्री नहीं है।';
+
+  @override
+  String get khataDisclaimer =>
+      'नमूना नाम इस्तेमाल करें। पैसे का लेन-देन नहीं होगा।';
+
+  @override
+  String get toolsError => 'अनुरोध पूरा नहीं हुआ। फिर कोशिश करें।';
+
+  @override
+  String get openSellerTools => 'विक्रेता टूल';
+
+  @override
+  String get voiceCustomer => 'ग्राहक का नाम';
+
+  @override
+  String get voiceProduct => 'उत्पाद का नाम';
+
+  @override
+  String get voiceAmount => 'राशि';
+
+  @override
+  String get voiceBusinessSaved => 'सहेजा गया।';
+
+  @override
+  String get voiceToolNotFound =>
+      'उत्पाद या खाते की एंट्री देखने के लिए विक्रेता टूल खोलें।';
+
+  @override
   String get voiceProviderNotice =>
       'उपलब्ध होने पर बोली को लिखने वाली सेवा का उपयोग होगा। आप हमेशा लिख सकते हैं।';
 

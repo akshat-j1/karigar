@@ -9,6 +9,7 @@ import '../../core/theme/design.dart';
 import '../../core/widgets/voice_sheet.dart';
 import 'seller_metric_card.dart';
 import 'seller_editor.dart';
+import 'seller_onboarding.dart';
 import 'seller_voice_confirmation.dart';
 
 class SellerHome extends StatefulWidget {
@@ -503,6 +504,18 @@ class _SellerHomeState extends State<SellerHome> {
     ),
     const SizedBox(height: 8),
     if (store.isDemo) Text(l10n.samplePotteryDescription),
+    if (!store.isDemo &&
+        (store.activeShop == null ||
+            const {
+              SellerApprovalStatus.pending,
+              SellerApprovalStatus.rejected,
+            }.contains(store.activeShop?.approvalStatus)))
+      OutlinedButton(
+        onPressed: () => showSellerOnboarding(context, store),
+        child: Text(l10n.sellerVerification),
+      ),
+    if (store.activeShop?.reviewOutcomeReason case final String reason)
+      Text(reason),
     if (!store.isDemo)
       if (store.activeShop case final shop?)
         Text(switch (shop.approvalStatus) {

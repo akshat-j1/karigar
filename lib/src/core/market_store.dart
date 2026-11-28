@@ -281,6 +281,39 @@ class MarketStore extends ChangeNotifier {
     await refresh();
   }
 
+  Future<void> submitVerification({
+    required String shopName,
+    required String artisanName,
+    required String city,
+    required Category craft,
+  }) async {
+    final user = _requireUser();
+    final current =
+        activeShop ??
+        SellerShop(
+          id: '',
+          ownerUserId: user.id,
+          shopName: shopName,
+          artisanName: artisanName,
+          isDemo: isDemo,
+        );
+    final saved = await _sellers.upsertShopProfile(
+      current.copyWith(
+        shopName: shopName,
+        artisanName: artisanName,
+        city: city,
+        categories: [craft],
+      ),
+    );
+    final pending = await _sellers.submitForVerification(saved.id);
+    if (currentUser?.id != user.id) return;
+    _activeShop = pending;
+    final catalog = _catalog;
+    if (catalog is LocalCatalogRepository) catalog.updateShop(pending);
+    _notify();
+    await refresh();
+  }
+
   Future<void> createProduct({
     required String titleEn,
     required String titleHi,

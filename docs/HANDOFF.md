@@ -5,8 +5,8 @@ Single source of truth for "where are we". Read first, update last. Keep it shor
 ## Snapshot
 
 - **Date:** 2026-11-28
-- **Current phase:** Phase 2 on `phase-2-voice-seller-studio`
-- **Current slice:** Phase 2 offline slices complete. Live S1 and S2 are pending.
+- **Current phase:** Phase 3 on `phase-3-seller-tools`
+- **Current slice:** Seller onboarding. Phase 1–2 offline checks passed. Hosted S1 and device S2 are pending.
 - **Baseline commit:** `20c9f90` verified in Git history. Onboarding kit committed as `973e63c`.
 - **Gate (format + analyze + test):** Passed 2026-11-28 on Windows with 67 formatted files, zero changes, zero analyzer issues, and 30 tests. Seven offline Deno tests and three local PostgreSQL assertion scripts passed.
 - **Android:** Baseline debug APK was verified in Phase 1. ADB reported no connected device in Phase 2. Live capture, playback, and the Hindi S2 journey are pending.
@@ -14,6 +14,12 @@ Single source of truth for "where are we". Read first, update last. Keep it shor
 - **Supabase project linked:** no · **Migrations and functions deployed:** no · **Project secrets:** pending · **`.env.dev.json`:** ignored placeholders.
 
 ## What works now
+
+## In progress
+
+1. Verification is simulated. A guided form collects name, craft, and city, with an optional sample ID-photo placeholder. No Aadhaar, PAN, or real identity images are collected.
+2. Sellers submit for pending review. An in-app admin with `profiles.is_admin` can approve or reject sellers and products independently. Admin is a capability within the existing modes.
+3. Build and verify the onboarding, media, moderation, and seller business tools against local fixtures while hosted and device access are pending.
 
 The offline suite covers email auth with fakes, the typed S1 journey, the demo checkout and voice fallback, and language/mode persistence. Seller Studio reads order item snapshots even after products sell out. Native PostgreSQL passed the marketplace and media SQL assertions with minimal Auth and Storage schema fixtures. Two simultaneous database connections verified the last-unit stock lock and idempotent retries.
 
@@ -127,6 +133,10 @@ Slice-level checklists live in each phase prompt and in `docs/ROADMAP.md`. Tick 
 - [x] Typed input and forms remain available when speech or network is unavailable.
 - [x] S2 passed offline. The physical-device run is explicitly pending keys and device.
 - [x] Independent phase review findings were fixed and recorded.
+
+## Phase 3 slices
+
+- [x] Phase 3.1 Guided simulated onboarding, pending submission, and seller review status.
 
 ## Session log (append only, newest last)
 

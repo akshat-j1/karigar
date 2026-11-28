@@ -31,6 +31,9 @@ SellerShop shopFromRow(Map<String, dynamic> row) => SellerShop(
     row['approval_status'] as String,
   ),
   reviewOutcomeReason: row['review_outcome_reason'] as String?,
+  verificationSubmittedAt: DateTime.tryParse(
+    row['verification_submitted_at'] as String? ?? '',
+  ),
   createdAt: DateTime.parse(row['created_at'] as String),
   isDemo: false,
 );
@@ -120,7 +123,9 @@ Order orderFromRow(Map<String, dynamic> row) => Order(
         quantity: item['quantity'] as int,
       ),
   ]),
-  status: OrderStatus.demoPlaced,
+  status: row['status'] == 'demo_placed'
+      ? OrderStatus.demoPlaced
+      : OrderStatus.values.asNameMap()[row['status']] ?? OrderStatus.demoPlaced,
   paymentStatus: PaymentStatus.simulated,
   isDemo: false,
 );

@@ -98,6 +98,324 @@ abstract class AppLocalizations {
     Locale('hi'),
   ];
 
+  /// No description provided for @sellerVerification.
+  ///
+  /// In en, this message translates to:
+  /// **'Seller verification'**
+  String get sellerVerification;
+
+  /// No description provided for @sellerCity.
+  ///
+  /// In en, this message translates to:
+  /// **'City'**
+  String get sellerCity;
+
+  /// No description provided for @simulatedVerification.
+  ///
+  /// In en, this message translates to:
+  /// **'Simulated verification. Enter shop details only.'**
+  String get simulatedVerification;
+
+  /// No description provided for @sampleIdPlaceholder.
+  ///
+  /// In en, this message translates to:
+  /// **'Optional sample ID photo placeholder. Leave identity documents out of this form.'**
+  String get sampleIdPlaceholder;
+
+  /// No description provided for @submitVerification.
+  ///
+  /// In en, this message translates to:
+  /// **'Submit for review'**
+  String get submitVerification;
+
+  /// No description provided for @productPhoto.
+  ///
+  /// In en, this message translates to:
+  /// **'Product photo'**
+  String get productPhoto;
+
+  /// No description provided for @takePhoto.
+  ///
+  /// In en, this message translates to:
+  /// **'Take photo'**
+  String get takePhoto;
+
+  /// No description provided for @choosePhoto.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose from gallery'**
+  String get choosePhoto;
+
+  /// No description provided for @uploadPhoto.
+  ///
+  /// In en, this message translates to:
+  /// **'Upload product photo'**
+  String get uploadPhoto;
+
+  /// No description provided for @photoUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not prepare the photo. Try another image from the gallery.'**
+  String get photoUnavailable;
+
+  /// No description provided for @photoTooDark.
+  ///
+  /// In en, this message translates to:
+  /// **'Try a little more light.'**
+  String get photoTooDark;
+
+  /// No description provided for @photoTooBright.
+  ///
+  /// In en, this message translates to:
+  /// **'Move away from direct light.'**
+  String get photoTooBright;
+
+  /// No description provided for @photoBlurry.
+  ///
+  /// In en, this message translates to:
+  /// **'Hold the phone steady and focus on the product.'**
+  String get photoBlurry;
+
+  /// No description provided for @photoTooSmall.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a larger photo.'**
+  String get photoTooSmall;
+
+  /// No description provided for @photoFlat.
+  ///
+  /// In en, this message translates to:
+  /// **'Try a background with more contrast.'**
+  String get photoFlat;
+
+  /// No description provided for @photoReady.
+  ///
+  /// In en, this message translates to:
+  /// **'Photo is ready to upload.'**
+  String get photoReady;
+
+  /// No description provided for @adminReviews.
+  ///
+  /// In en, this message translates to:
+  /// **'Admin review'**
+  String get adminReviews;
+
+  /// No description provided for @reviewSellers.
+  ///
+  /// In en, this message translates to:
+  /// **'Seller queue'**
+  String get reviewSellers;
+
+  /// No description provided for @reviewProducts.
+  ///
+  /// In en, this message translates to:
+  /// **'Product queue'**
+  String get reviewProducts;
+
+  /// No description provided for @reviewApprove.
+  ///
+  /// In en, this message translates to:
+  /// **'Approve'**
+  String get reviewApprove;
+
+  /// No description provided for @reviewReject.
+  ///
+  /// In en, this message translates to:
+  /// **'Reject'**
+  String get reviewReject;
+
+  /// No description provided for @reviewReason.
+  ///
+  /// In en, this message translates to:
+  /// **'Review reason'**
+  String get reviewReason;
+
+  /// No description provided for @reviewEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No pending reviews.'**
+  String get reviewEmpty;
+
+  /// No description provided for @reviewError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load or save reviews. Refresh and try again.'**
+  String get reviewError;
+
+  /// No description provided for @sellerOrderDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'Order details'**
+  String get sellerOrderDetails;
+
+  /// No description provided for @orderConfirmed.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirmed'**
+  String get orderConfirmed;
+
+  /// No description provided for @orderPacked.
+  ///
+  /// In en, this message translates to:
+  /// **'Packed'**
+  String get orderPacked;
+
+  /// No description provided for @orderShipped.
+  ///
+  /// In en, this message translates to:
+  /// **'Shipped'**
+  String get orderShipped;
+
+  /// No description provided for @orderDelivered.
+  ///
+  /// In en, this message translates to:
+  /// **'Delivered'**
+  String get orderDelivered;
+
+  /// No description provided for @orderCancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancelled'**
+  String get orderCancelled;
+
+  /// No description provided for @inventoryTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Inventory'**
+  String get inventoryTitle;
+
+  /// No description provided for @editStock.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit stock'**
+  String get editStock;
+
+  /// No description provided for @earningsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Simulated earnings'**
+  String get earningsTitle;
+
+  /// No description provided for @todayLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Today'**
+  String get todayLabel;
+
+  /// No description provided for @sevenDaysLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Last 7 days'**
+  String get sevenDaysLabel;
+
+  /// No description provided for @thirtyDaysLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Last 30 days'**
+  String get thirtyDaysLabel;
+
+  /// No description provided for @khataTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Demo khata'**
+  String get khataTitle;
+
+  /// No description provided for @khataCustomer.
+  ///
+  /// In en, this message translates to:
+  /// **'Customer name'**
+  String get khataCustomer;
+
+  /// No description provided for @khataAmount.
+  ///
+  /// In en, this message translates to:
+  /// **'Amount (₹)'**
+  String get khataAmount;
+
+  /// No description provided for @khataNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Note'**
+  String get khataNote;
+
+  /// No description provided for @khataOwed.
+  ///
+  /// In en, this message translates to:
+  /// **'They owe'**
+  String get khataOwed;
+
+  /// No description provided for @khataPaid.
+  ///
+  /// In en, this message translates to:
+  /// **'Paid'**
+  String get khataPaid;
+
+  /// No description provided for @khataAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add entry'**
+  String get khataAdd;
+
+  /// No description provided for @khataMarkPaid.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark paid'**
+  String get khataMarkPaid;
+
+  /// No description provided for @khataEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No khata entries yet.'**
+  String get khataEmpty;
+
+  /// No description provided for @khataDisclaimer.
+  ///
+  /// In en, this message translates to:
+  /// **'Use sample names. No money moves.'**
+  String get khataDisclaimer;
+
+  /// No description provided for @toolsError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not complete the request. Try again.'**
+  String get toolsError;
+
+  /// No description provided for @openSellerTools.
+  ///
+  /// In en, this message translates to:
+  /// **'Seller tools'**
+  String get openSellerTools;
+
+  /// No description provided for @voiceCustomer.
+  ///
+  /// In en, this message translates to:
+  /// **'Customer name'**
+  String get voiceCustomer;
+
+  /// No description provided for @voiceProduct.
+  ///
+  /// In en, this message translates to:
+  /// **'Product name'**
+  String get voiceProduct;
+
+  /// No description provided for @voiceAmount.
+  ///
+  /// In en, this message translates to:
+  /// **'Amount'**
+  String get voiceAmount;
+
+  /// No description provided for @voiceBusinessSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved.'**
+  String get voiceBusinessSaved;
+
+  /// No description provided for @voiceToolNotFound.
+  ///
+  /// In en, this message translates to:
+  /// **'Use the seller tools to check the product or ledger entry.'**
+  String get voiceToolNotFound;
+
   /// No description provided for @voiceProviderNotice.
   ///
   /// In en, this message translates to:

@@ -36,10 +36,10 @@ class SupabaseSellerRepository implements SellerRepository {
 
   @override
   Future<SellerShop> submitForVerification(String shopId) async {
-    final shop = await getShopById(shopId);
-    if (shop == null || shop.approvalStatus != SellerApprovalStatus.pending) {
-      throw StateError('New shops enter the review queue on creation');
-    }
-    return shop;
+    final row = await _client
+        .rpc('submit_seller_verification', params: {'p_shop_id': shopId})
+        .select()
+        .single();
+    return shopFromRow(row);
   }
 }

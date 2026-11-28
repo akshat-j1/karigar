@@ -10,6 +10,170 @@ class AppLocalizationsEn extends AppLocalizations {
   AppLocalizationsEn([String locale = 'en']) : super(locale);
 
   @override
+  String get sellerVerification => 'Seller verification';
+
+  @override
+  String get sellerCity => 'City';
+
+  @override
+  String get simulatedVerification =>
+      'Simulated verification. Enter shop details only.';
+
+  @override
+  String get sampleIdPlaceholder =>
+      'Optional sample ID photo placeholder. Leave identity documents out of this form.';
+
+  @override
+  String get submitVerification => 'Submit for review';
+
+  @override
+  String get productPhoto => 'Product photo';
+
+  @override
+  String get takePhoto => 'Take photo';
+
+  @override
+  String get choosePhoto => 'Choose from gallery';
+
+  @override
+  String get uploadPhoto => 'Upload product photo';
+
+  @override
+  String get photoUnavailable =>
+      'Could not prepare the photo. Try another image from the gallery.';
+
+  @override
+  String get photoTooDark => 'Try a little more light.';
+
+  @override
+  String get photoTooBright => 'Move away from direct light.';
+
+  @override
+  String get photoBlurry => 'Hold the phone steady and focus on the product.';
+
+  @override
+  String get photoTooSmall => 'Choose a larger photo.';
+
+  @override
+  String get photoFlat => 'Try a background with more contrast.';
+
+  @override
+  String get photoReady => 'Photo is ready to upload.';
+
+  @override
+  String get adminReviews => 'Admin review';
+
+  @override
+  String get reviewSellers => 'Seller queue';
+
+  @override
+  String get reviewProducts => 'Product queue';
+
+  @override
+  String get reviewApprove => 'Approve';
+
+  @override
+  String get reviewReject => 'Reject';
+
+  @override
+  String get reviewReason => 'Review reason';
+
+  @override
+  String get reviewEmpty => 'No pending reviews.';
+
+  @override
+  String get reviewError =>
+      'Could not load or save reviews. Refresh and try again.';
+
+  @override
+  String get sellerOrderDetails => 'Order details';
+
+  @override
+  String get orderConfirmed => 'Confirmed';
+
+  @override
+  String get orderPacked => 'Packed';
+
+  @override
+  String get orderShipped => 'Shipped';
+
+  @override
+  String get orderDelivered => 'Delivered';
+
+  @override
+  String get orderCancelled => 'Cancelled';
+
+  @override
+  String get inventoryTitle => 'Inventory';
+
+  @override
+  String get editStock => 'Edit stock';
+
+  @override
+  String get earningsTitle => 'Simulated earnings';
+
+  @override
+  String get todayLabel => 'Today';
+
+  @override
+  String get sevenDaysLabel => 'Last 7 days';
+
+  @override
+  String get thirtyDaysLabel => 'Last 30 days';
+
+  @override
+  String get khataTitle => 'Demo khata';
+
+  @override
+  String get khataCustomer => 'Customer name';
+
+  @override
+  String get khataAmount => 'Amount (₹)';
+
+  @override
+  String get khataNote => 'Note';
+
+  @override
+  String get khataOwed => 'They owe';
+
+  @override
+  String get khataPaid => 'Paid';
+
+  @override
+  String get khataAdd => 'Add entry';
+
+  @override
+  String get khataMarkPaid => 'Mark paid';
+
+  @override
+  String get khataEmpty => 'No khata entries yet.';
+
+  @override
+  String get khataDisclaimer => 'Use sample names. No money moves.';
+
+  @override
+  String get toolsError => 'Could not complete the request. Try again.';
+
+  @override
+  String get openSellerTools => 'Seller tools';
+
+  @override
+  String get voiceCustomer => 'Customer name';
+
+  @override
+  String get voiceProduct => 'Product name';
+
+  @override
+  String get voiceAmount => 'Amount';
+
+  @override
+  String get voiceBusinessSaved => 'Saved.';
+
+  @override
+  String get voiceToolNotFound =>
+      'Use the seller tools to check the product or ledger entry.';
+
+  @override
   String get voiceProviderNotice =>
       'Speech uses the configured transcription service when available. You can always type.';
 

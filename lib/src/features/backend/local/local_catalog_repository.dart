@@ -20,6 +20,9 @@ class LocalCatalogRepository implements CatalogRepository {
   final List<Product> _products;
   final Map<String, SellerShop> _shops;
   final Set<String> _inMemorySaved = {};
+  int _nextProduct = 0;
+
+  void updateShop(SellerShop shop) => _shops[shop.id] = shop;
 
   @override
   List<Product> get currentPublicCatalog => _products
@@ -63,6 +66,9 @@ class LocalCatalogRepository implements CatalogRepository {
 
   @override
   Future<Product> saveSellerProduct(Product product) async {
+    if (product.id.isEmpty) {
+      product = product.copyWith(id: 'local_product_${++_nextProduct}');
+    }
     final index = _products.indexWhere((existing) => existing.id == product.id);
     if (index >= 0) {
       _products[index] = product;
