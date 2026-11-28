@@ -1,6 +1,6 @@
 # Karigar · कारीगर
 
-Karigar is a voice-first social commerce Android application for Indian artisans, creators, and small businesses. It pairs a Pinterest-inspired **Buyer Mode** discovery feed with a voice-first **Seller Studio**, backed by a shared local data boundary ready for future Supabase and AI service integration.
+Karigar is a voice-first social commerce Android application for Indian artisans, creators, and small businesses. It pairs a Pinterest-inspired **Buyer Mode** discovery feed with a voice-first **Seller Studio**. Both modes share data through Supabase when configured and through local repositories in demo mode.
 
 ## Toolchain & local setup
 
@@ -41,7 +41,7 @@ Start with [CLAUDE.md](CLAUDE.md), [docs/SETUP.md](docs/SETUP.md), [docs/ROADMAP
 - [Security](docs/SECURITY.md) · [Implementation plan](docs/IMPLEMENTATION_PLAN.md) · [Baseline validation](docs/BASELINE_VALIDATION.md)
 - [Image credits](docs/IMAGE_CREDITS.md)
 
-The checkout, user/shop records, and intent responses are currently local and simulated (`isDemo = true`). Speech capture uses Android's device speech recognition when available, with a typed command fallback.
+See [Supabase setup](docs/SETUP.md#4-supabase-phase-1) for email sign-in, shared shops, listings and orders. Checkout simulates payment in both modes. Voice intent responses use the local assistant, and speech capture uses Android's device recognition when available, with a typed command fallback.
 
 ## Verification
 

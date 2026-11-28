@@ -34,7 +34,7 @@ git clone <repo-url> karigar && cd karigar
 flutter pub get          # also generates l10n (flutter.generate: true)
 dart format --output=none --set-exit-if-changed lib test
 flutter analyze
-flutter test             # expect 17 tests passing at baseline
+flutter test
 ```
 
 `android/local.properties` is machine-specific and gitignored; Flutter writes it. If Gradle cannot find the SDK, set `sdk.dir` there or export `ANDROID_HOME`.
@@ -58,33 +58,68 @@ Wireless debugging works too (`adb pair`, `adb connect`) if you have no cable.
 One person creates the project; everyone else gets the URL and anon key from them (never the service-role key).
 
 1. https://supabase.com → New project (region near India, e.g. Mumbai if offered). Save the database password in your password manager.
-2. Copy **Project URL** from the project's Connect dialog and the **legacy anon public key** from Settings → API Keys. The Phase 1 config uses `SUPABASE_ANON_KEY`. Supabase recommends publishable keys for new integrations, and Phase 1 should verify support before moving to that key type. See [Supabase API keys](https://supabase.com/docs/guides/getting-started/api-keys).
+2. Copy the **Project URL** and the **publishable key** or **legacy anon public key**. Enter the public key under `SUPABASE_ANON_KEY` in the app's build configuration. [Supabase API keys](https://supabase.com/docs/guides/getting-started/api-keys)
 3. Enable Email under Authentication → Sign In / Providers. Turn **Confirm email** off for the dev project so sign-up works instantly. See [Supabase hosted Auth testing](https://supabase.com/docs/guides/auth/testing-auth-flows).
-4. Link the repo (once the Phase 1 prompt has created `supabase/`):
+4. For your designated dev project, sign in, link and apply the migrations:
 
 ```sh
 npx supabase login
 npx supabase link --project-ref <ref>      # ref = the subdomain in the project URL
-npx supabase db push                        # applies supabase/migrations/*
+npx supabase db push --remote               # applies supabase/migrations/*
 ```
 
-5. Create the local client config (gitignored by `.env*`):
+5. Save the client configuration as the ignored file `.env.dev.json`, then replace both placeholders:
+
+```json
+{
+  "SUPABASE_URL": "https://YOUR-PROJECT-REF.supabase.co",
+  "SUPABASE_ANON_KEY": "YOUR-ANON-PUBLIC-KEY"
+}
+```
 
 ```sh
-cp .env.example .env.dev.json
-# edit: SUPABASE_URL and SUPABASE_ANON_KEY
 flutter run --dart-define-from-file=.env.dev.json
 ```
 
-In PowerShell, use `Copy-Item .env.example .env.dev.json` the first time and `npx.cmd supabase ...` if execution policy blocks `npx.ps1`. Confirm the local file is ignored with `git check-ignore .env.dev.json`.
+In PowerShell, use `npx.cmd supabase ...` if execution policy blocks `npx.ps1`. Confirm the local file is ignored with `git check-ignore .env.dev.json`.
 
-6. Make yourself admin (Phase 3 uses it), in the SQL editor after signing up once in the app:
+6. Bootstrap a separate admin account in the SQL editor after signing it up. Use the restricted `review_shop` and `review_product` RPCs with this account for S1 approvals:
 
 ```sql
 update public.profiles set is_admin = true where id = (select id from auth.users where email = 'you@example.com');
 ```
 
-Without the two values the app runs in demo mode with local data and a visible demo label.
+Without the two configured values, or with the placeholders above, the app opens local demo mode with a “Demo data” label. In a configured build, “Continue in demo mode” opens a separate local store. Use “Use a Karigar account” on Welcome or in the demo profile/shop to return to the configured backend.
+
+### Verify the database locally
+
+Use Docker and the Supabase CLI to start a new local stack. The scripts roll their fixtures back. Run them against a disposable database with `psql` available:
+
+```sh
+npx supabase start
+psql postgresql://postgres:postgres@127.0.0.1:54322/postgres -v ON_ERROR_STOP=1 -f supabase/tests/rls.sql
+psql postgresql://postgres:postgres@127.0.0.1:54322/postgres -v ON_ERROR_STOP=1 -f supabase/tests/storage_rls.sql
+```
+
+If reusing a stack, use `supabase migration list --local` to check it has the migrations. Apply pending migrations with `supabase db push --local`. [Supabase local development](https://supabase.com/docs/guides/local-development/cli-workflows)
+
+For S1, use separate seller and buyer sessions. Create a shop and listing with quantity 1. Confirm the buyer cannot see the listing before both approvals. As the admin account, call `review_shop` and `review_product` with status `approved` and the respective IDs. Refresh Buyer Mode, place a demo order, then refresh Seller Studio and open Orders. Check that the order remains visible after the listing sells out. See [HANDOFF](HANDOFF.md) for verification results.
+
+To run the approval RPCs from the dev SQL Editor, substitute the three UUIDs. Approve the shop first and refresh the buyer feed before running the product approval to check the gates separately.
+
+```sql
+begin;
+set local role authenticated;
+select set_config('request.jwt.claim.sub', '<admin-user-uuid>', true);
+select public.review_shop('<shop-uuid>', 'approved');
+commit;
+
+begin;
+set local role authenticated;
+select set_config('request.jwt.claim.sub', '<admin-user-uuid>', true);
+select public.review_product('<product-uuid>', 'approved');
+commit;
+```
 
 ## 5. AI and voice keys (Phase 2+), server-side only
 
