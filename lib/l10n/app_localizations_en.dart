@@ -10,6 +10,104 @@ class AppLocalizationsEn extends AppLocalizations {
   AppLocalizationsEn([String locale = 'en']) : super(locale);
 
   @override
+  String get refreshButton => 'Refresh';
+
+  @override
+  String get refreshError => 'Could not refresh shared data. Try again.';
+
+  @override
+  String get savedUpdateError => 'Could not update saved items. Try again.';
+
+  @override
+  String get createShop => 'Create shop';
+
+  @override
+  String get createProduct => 'Create product';
+
+  @override
+  String get shopNameField => 'Shop name';
+
+  @override
+  String get artisanNameField => 'Artisan name';
+
+  @override
+  String get productTitleEnField => 'Product name in English';
+
+  @override
+  String get productTitleHiField => 'Product name in Hindi';
+
+  @override
+  String get categoryField => 'Category';
+
+  @override
+  String get priceField => 'Price (₹)';
+
+  @override
+  String get stockField => 'Stock quantity';
+
+  @override
+  String get saveButton => 'Save';
+
+  @override
+  String get fieldRequired => 'Enter a value';
+
+  @override
+  String get invalidNumber => 'Enter a valid whole number';
+
+  @override
+  String get sellerSaveError => 'Could not save. Try again.';
+
+  @override
+  String get statusDraft => 'Draft';
+
+  @override
+  String get statusPending => 'Pending review';
+
+  @override
+  String get statusApproved => 'Approved';
+
+  @override
+  String get statusRejected => 'Rejected';
+
+  @override
+  String get statusRemoved => 'Removed';
+
+  @override
+  String get statusSuspended => 'Suspended';
+
+  @override
+  String get emailField => 'Email';
+
+  @override
+  String get passwordField => 'Password';
+
+  @override
+  String get invalidEmail => 'Enter a valid email address';
+
+  @override
+  String get authError =>
+      'Could not complete this request. Check your details and try again.';
+
+  @override
+  String get confirmEmail =>
+      'Check your email to confirm your account, then sign in.';
+
+  @override
+  String get signIn => 'Sign in';
+
+  @override
+  String get signUp => 'Sign up';
+
+  @override
+  String get signOut => 'Sign out';
+
+  @override
+  String get continueInDemo => 'Continue in demo mode';
+
+  @override
+  String get useAccount => 'Use a Karigar account';
+
+  @override
   String get appTitle => 'Karigar';
 
   @override

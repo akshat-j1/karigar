@@ -10,6 +10,105 @@ class AppLocalizationsHi extends AppLocalizations {
   AppLocalizationsHi([String locale = 'hi']) : super(locale);
 
   @override
+  String get refreshButton => 'रीफ़्रेश करें';
+
+  @override
+  String get refreshError => 'साझा डेटा रीफ़्रेश नहीं हो सका। फिर कोशिश करें।';
+
+  @override
+  String get savedUpdateError =>
+      'पसंदीदा सूची अपडेट नहीं हो सकी। फिर कोशिश करें।';
+
+  @override
+  String get createShop => 'दुकान बनाएँ';
+
+  @override
+  String get createProduct => 'उत्पाद जोड़ें';
+
+  @override
+  String get shopNameField => 'दुकान का नाम';
+
+  @override
+  String get artisanNameField => 'कारीगर का नाम';
+
+  @override
+  String get productTitleEnField => 'उत्पाद का अंग्रेज़ी नाम';
+
+  @override
+  String get productTitleHiField => 'उत्पाद का हिंदी नाम';
+
+  @override
+  String get categoryField => 'श्रेणी';
+
+  @override
+  String get priceField => 'कीमत (₹)';
+
+  @override
+  String get stockField => 'स्टॉक की संख्या';
+
+  @override
+  String get saveButton => 'सहेजें';
+
+  @override
+  String get fieldRequired => 'जानकारी भरें';
+
+  @override
+  String get invalidNumber => 'मान्य पूर्ण संख्या भरें';
+
+  @override
+  String get sellerSaveError => 'सहेजा नहीं जा सका। फिर कोशिश करें।';
+
+  @override
+  String get statusDraft => 'मसौदा';
+
+  @override
+  String get statusPending => 'समीक्षा बाकी';
+
+  @override
+  String get statusApproved => 'स्वीकृत';
+
+  @override
+  String get statusRejected => 'अस्वीकृत';
+
+  @override
+  String get statusRemoved => 'हटाया गया';
+
+  @override
+  String get statusSuspended => 'निलंबित';
+
+  @override
+  String get emailField => 'ईमेल';
+
+  @override
+  String get passwordField => 'पासवर्ड';
+
+  @override
+  String get invalidEmail => 'मान्य ईमेल पता भरें';
+
+  @override
+  String get authError =>
+      'अनुरोध पूरा नहीं हुआ। जानकारी जाँचकर फिर कोशिश करें।';
+
+  @override
+  String get confirmEmail =>
+      'ईमेल में अपना खाता सत्यापित करें, फिर साइन इन करें।';
+
+  @override
+  String get signIn => 'साइन इन करें';
+
+  @override
+  String get signUp => 'खाता बनाएँ';
+
+  @override
+  String get signOut => 'साइन आउट करें';
+
+  @override
+  String get continueInDemo => 'डेमो मोड में जारी रखें';
+
+  @override
+  String get useAccount => 'कारीगर खाते का उपयोग करें';
+
+  @override
   String get appTitle => 'कारीगर';
 
   @override

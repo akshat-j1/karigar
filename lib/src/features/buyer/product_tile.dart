@@ -34,7 +34,7 @@ class ProductTile extends StatelessWidget {
               aspectRatio: item.ratio,
               child: Stack(
                 children: [
-                  Positioned.fill(child: CraftPhoto(item.photo)),
+                  Positioned.fill(child: ListingPhoto(item)),
                   Positioned(
                     top: 6,
                     right: 6,
@@ -43,7 +43,7 @@ class ProductTile extends StatelessWidget {
                         backgroundColor: paper,
                         foregroundColor: rust,
                       ),
-                      onPressed: () => store.toggleSaved(item),
+                      onPressed: () => _toggleSaved(context, l10n),
                       tooltip: saved
                           ? l10n.removeFromSavedTooltip
                           : l10n.saveTooltip,
@@ -84,5 +84,16 @@ class ProductTile extends StatelessWidget {
         ),
       ),
     );
+  }
+
+  Future<void> _toggleSaved(BuildContext context, AppLocalizations l10n) async {
+    try {
+      await store.toggleSaved(item);
+    } catch (_) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(l10n.savedUpdateError)));
+      }
+    }
   }
 }

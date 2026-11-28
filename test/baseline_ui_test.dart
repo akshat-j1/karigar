@@ -123,7 +123,7 @@ void main() {
     expect(find.text('Clay diya set'), findsOneWidget);
 
     final restored = MarketStore(prefs);
-    expect(restored.isSaved(catalog.first), isTrue);
+    expect(restored.isSaved(restored.publicCatalog.first), isTrue);
   });
 
   testWidgets('checkout failure shows localized error message', (tester) async {

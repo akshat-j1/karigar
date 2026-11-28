@@ -118,6 +118,7 @@ void main() {
     test(
       'computes cart totals and serializes multi-item and legacy orders',
       () async {
+        final catalog = LocalCatalogRepository().currentPublicCatalog;
         final diya = catalog.first;
         final vase = catalog[2];
         final cart = const Cart()

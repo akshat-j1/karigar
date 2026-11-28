@@ -48,7 +48,7 @@ void main() {
     final restored = MarketStore(preferences);
     expect(restored.experience, Experience.seller);
     expect(restored.hindi, isTrue);
-    expect(restored.sellerOrders.single.product.id, 'diyas');
+    expect(restored.sellerOrders.single.item.productId, 'diyas');
   });
 }
 

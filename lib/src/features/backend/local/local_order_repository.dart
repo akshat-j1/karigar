@@ -99,6 +99,7 @@ class LocalOrderRepository implements OrderRepository {
           productTitleHi: cart.items[i].product.hi,
           shopId: cart.items[i].product.shopId,
           shopName: cart.items[i].product.shop,
+          sellerUserId: cart.items[i].product.sellerUserId,
           unitPriceInr: cart.items[i].product.price,
           quantity: cart.items[i].quantity,
           photo: cart.items[i].product.photo,
@@ -109,6 +110,7 @@ class LocalOrderRepository implements OrderRepository {
       buyerUserId: buyerUserId,
       shopId: first.shopId,
       shopName: first.shop,
+      sellerUserId: first.sellerUserId,
       items: items,
       placedAt: placedAt,
       status: OrderStatus.demoPlaced,
@@ -139,6 +141,7 @@ class LocalOrderRepository implements OrderRepository {
     buyerUserId: buyerUserId,
     shopId: product.shopId,
     shopName: product.shop,
+    sellerUserId: product.sellerUserId,
     items: [
       OrderItem(
         id: 'item_${placedAt.microsecondsSinceEpoch}_${product.id}',
@@ -147,6 +150,7 @@ class LocalOrderRepository implements OrderRepository {
         productTitleHi: product.hi,
         shopId: product.shopId,
         shopName: product.shop,
+        sellerUserId: product.sellerUserId,
         unitPriceInr: product.price,
         quantity: quantity,
         photo: product.photo,

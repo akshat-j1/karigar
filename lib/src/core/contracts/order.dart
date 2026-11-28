@@ -1,5 +1,3 @@
-import 'product.dart';
-
 /// Lifecycle status for a demo or persisted marketplace order.
 enum OrderStatus {
   demoPlaced,
@@ -131,21 +129,12 @@ class Order {
   );
 }
 
-/// Backward-compatible single-product demo order view used by the starter UI.
-class DemoOrder {
-  const DemoOrder(
-    this.product,
-    this.placedAt, {
-    this.quantity = 1,
-    this.status = OrderStatus.demoPlaced,
-    this.paymentStatus = PaymentStatus.simulated,
-  });
+/// A seller-visible order line rendered from the checkout snapshot.
+class SellerOrderLine {
+  const SellerOrderLine(this.item, this.placedAt);
 
-  final Product product;
+  final OrderItem item;
   final DateTime placedAt;
-  final int quantity;
-  final OrderStatus status;
-  final PaymentStatus paymentStatus;
 
-  int get totalInr => product.price * quantity;
+  int get totalInr => item.lineTotalInr;
 }

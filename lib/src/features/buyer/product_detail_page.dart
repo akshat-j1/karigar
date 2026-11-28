@@ -71,7 +71,7 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
             borderRadius: BorderRadius.circular(AppRadii.feature),
             child: AspectRatio(
               aspectRatio: 1.08,
-              child: CraftPhoto(widget.item.photo),
+              child: ListingPhoto(widget.item),
             ),
           ),
           const SizedBox(height: 18),
@@ -87,7 +87,14 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                 ?.copyWith(color: rust),
           ),
           const SizedBox(height: 14),
-          Text(l10n.sampleListingNote),
+          if (widget.item.isDemo)
+            Text(l10n.sampleListingNote)
+          else if (widget.store.t(
+                widget.item.descriptionEn ?? '',
+                widget.item.descriptionHi ?? '',
+              )
+              case final description when description.isNotEmpty)
+            Text(description),
         ],
       ),
       bottomNavigationBar: SafeArea(

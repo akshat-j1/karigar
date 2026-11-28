@@ -98,11 +98,21 @@ class _SellerHomeState extends State<SellerHome> {
                     ],
                   ),
                 ),
-                if (store.isDemo) Text(l10n.localDemoLabel),
+                if (store.isDemo)
+                  Text(l10n.localDemoLabel)
+                else
+                  IconButton(
+                    onPressed: store.isRefreshing ? null : store.refresh,
+                    tooltip: l10n.refreshButton,
+                    icon: const Icon(Icons.refresh),
+                  ),
                 LanguageMenu(hindi: store.hindi, onSelected: store.setLanguage),
               ],
             ),
             const SizedBox(height: 18),
+            if (!store.isDemo && store.isRefreshing)
+              const LinearProgressIndicator(),
+            if (!store.isDemo && store.loadFailed) Text(l10n.refreshError),
             ...switch (tab) {
               0 => _dashboard(context, l10n),
               1 => _orders(context, l10n),
@@ -155,21 +165,25 @@ class _SellerHomeState extends State<SellerHome> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    l10n.sellerGreeting,
+                    store.isDemo
+                        ? l10n.sellerGreeting
+                        : store.activeShop?.artisanName ??
+                              l10n.sellerStudioSubtitle,
                     style: Theme.of(context).textTheme.headlineMedium
                         ?.copyWith(color: Colors.white, fontFamily: 'serif'),
                   ),
                   const SizedBox(height: 6),
                   Text(
-                    MarketStore.sellerName,
+                    store.activeShop?.shopName ?? l10n.navShop,
                     style: Theme.of(context).textTheme.titleMedium
                         ?.copyWith(color: Colors.white),
                   ),
                   const SizedBox(height: 8),
-                  Text(
-                    l10n.sampleShopLabel,
-                    style: const TextStyle(color: Color(0xffffdfc4)),
-                  ),
+                  if (store.isDemo)
+                    Text(
+                      l10n.sampleShopLabel,
+                      style: const TextStyle(color: Color(0xffffdfc4)),
+                    ),
                 ],
               ),
             ),
@@ -236,13 +250,11 @@ class _SellerHomeState extends State<SellerHome> {
       ),
       const SizedBox(height: 8),
       SizedBox(
-        height: 160,
+        height: store.isDemo ? 160 : 204,
         child: ListView(
           scrollDirection: Axis.horizontal,
           children: [
-            for (final item in store.publicCatalog.where(
-              (item) => item.shop == MarketStore.sellerName,
-            ))
+            for (final item in store.sellerProducts)
               Padding(
                 padding: const EdgeInsets.only(right: 10),
                 child: SizedBox(
@@ -254,7 +266,7 @@ class _SellerHomeState extends State<SellerHome> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          Expanded(child: CraftPhoto(item.photo)),
+                          Expanded(child: ListingPhoto(item)),
                           Padding(
                             padding: const EdgeInsets.all(8),
                             child: Text(
@@ -263,6 +275,22 @@ class _SellerHomeState extends State<SellerHome> {
                               overflow: TextOverflow.ellipsis,
                             ),
                           ),
+                          if (!store.isDemo)
+                            Padding(
+                              padding: const EdgeInsets.fromLTRB(8, 0, 8, 8),
+                              child: Text(switch (item.moderationStatus) {
+                                ProductModerationStatus.draft =>
+                                  l10n.statusDraft,
+                                ProductModerationStatus.pendingReview =>
+                                  l10n.statusPending,
+                                ProductModerationStatus.approved =>
+                                  l10n.statusApproved,
+                                ProductModerationStatus.rejected =>
+                                  l10n.statusRejected,
+                                ProductModerationStatus.removed =>
+                                  l10n.statusRemoved,
+                              }),
+                            ),
                         ],
                       ),
                     ),
@@ -286,7 +314,9 @@ class _SellerHomeState extends State<SellerHome> {
       Card(
         child: ListTile(
           leading: const Icon(Icons.shopping_bag_outlined),
-          title: Text(store.title(order.product)),
+          title: Text(
+            store.t(order.item.productTitleEn, order.item.productTitleHi),
+          ),
           subtitle: Text(
             MaterialLocalizations.of(context)
                 .formatShortDate(order.placedAt.toLocal()),
@@ -298,11 +328,19 @@ class _SellerHomeState extends State<SellerHome> {
 
   List<Widget> _shop(BuildContext context, AppLocalizations l10n) => [
     Text(
-      MarketStore.sellerName,
+      store.activeShop?.shopName ?? l10n.navShop,
       style: Theme.of(context).textTheme.headlineMedium,
     ),
     const SizedBox(height: 8),
-    Text(l10n.samplePotteryDescription),
+    if (store.isDemo) Text(l10n.samplePotteryDescription),
+    if (!store.isDemo)
+      if (store.activeShop case final shop?)
+        Text(switch (shop.approvalStatus) {
+          SellerApprovalStatus.pending => l10n.statusPending,
+          SellerApprovalStatus.approved => l10n.statusApproved,
+          SellerApprovalStatus.rejected => l10n.statusRejected,
+          SellerApprovalStatus.suspended => l10n.statusSuspended,
+        }),
     const SizedBox(height: 18),
     FilledButton.icon(
       onPressed: () => store.switchTo(Experience.buyer),

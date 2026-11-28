@@ -1,6 +1,7 @@
+import 'dart:async';
 import 'dart:ui';
 
-import 'package:flutter/foundation.dart';
+import 'package:flutter/foundation.dart' show ChangeNotifier;
 import 'package:intl/intl.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -10,7 +11,6 @@ import '../features/backend/local/local_catalog_repository.dart';
 import '../features/backend/local/local_order_repository.dart';
 import '../features/backend/local/local_preferences_repository.dart';
 import '../features/backend/local/local_seller_repository.dart';
-import '../features/backend/local/seed_data.dart';
 import '../features/backend/voice/device_speech_service.dart';
 import '../features/backend/voice/local_voice_assistant.dart';
 import '../features/backend/voice/noop_tts_service.dart';
@@ -48,11 +48,23 @@ class MarketStore extends ChangeNotifier {
         catalogRepository ?? LocalCatalogRepository(preferences: _preferences);
     hindi = _preferences.isHindi;
     experience = _preferences.selectedExperience;
-    _saved.addAll(_preferences.savedProductIds);
     _cart = _cartRepository.cachedCart;
+    if (isDemo) {
+      _saved.addAll(_preferences.savedProductIds);
+      final sellers = _sellers;
+      if (sellers is LocalSellerRepository) _activeShop = sellers.demoShop;
+    } else {
+      _authSubscription = _auth.watchAuthState().listen(
+        (_) => unawaited(refresh()),
+        onError: (Object error) {
+          loadFailed = true;
+          _notify();
+        },
+      );
+      unawaited(refresh());
+    }
   }
 
-  static const sellerName = demoSellerShopName;
   final bool isDemo;
 
   final PreferencesRepository _preferences;
@@ -67,6 +79,16 @@ class MarketStore extends ChangeNotifier {
   final TextToSpeechService ttsService;
 
   final Set<String> _saved = {};
+  StreamSubscription<UserAccount?>? _authSubscription;
+  bool _disposed = false;
+  int _refreshGeneration = 0;
+  String? _snapshotUserId;
+  SellerShop? _activeShop;
+  List<Product> _publicCatalog = const [];
+  List<Product> _sellerProducts = const [];
+  List<Order> _sellerOrders = const [];
+  bool isRefreshing = false;
+  bool loadFailed = false;
   late Cart _cart;
   late bool hindi;
   Experience? experience;
@@ -80,8 +102,71 @@ class MarketStore extends ChangeNotifier {
       LanguageCapabilities.optionFor(languageCode);
 
   UserAccount? get currentUser => _auth.currentUser;
-  List<Product> get publicCatalog => _catalog.currentPublicCatalog;
-  Cart get cart => _cart;
+  SellerShop? get activeShop => _activeShop;
+  List<Product> get publicCatalog =>
+      isDemo ? _catalog.currentPublicCatalog : _publicCatalog;
+  Cart get cart => isDemo || _snapshotUserId == currentUser?.id
+      ? _cart
+      : const Cart(isDemo: false);
+  Experience? get homeExperience =>
+      experience ??
+      (isDemo
+          ? null
+          : (activeShop == null ? Experience.buyer : Experience.seller));
+  List<Product> get sellerProducts => isDemo
+      ? publicCatalog.where((item) => item.shopId == activeShop?.id).toList()
+      : _sellerProducts;
+
+  Future<void> refresh() async {
+    if (isDemo || _disposed) return;
+    final userId = currentUser?.id;
+    final generation = ++_refreshGeneration;
+    if (_snapshotUserId != userId) {
+      _snapshotUserId = userId;
+      _activeShop = null;
+      _saved.clear();
+      _sellerProducts = const [];
+      _sellerOrders = const [];
+      _cart = const Cart(isDemo: false);
+    }
+    loadFailed = false;
+    isRefreshing = userId != null;
+    _notify();
+    if (userId == null) return;
+    try {
+      final (shop, catalog, saved) = await (
+        _sellers.getShopForOwner(userId),
+        _catalog.listPublicCatalog(),
+        _catalog.listSavedProductIds(userId),
+      ).wait;
+      if (_refreshGeneration != generation || currentUser?.id != userId) return;
+      _publicCatalog = List.unmodifiable(catalog);
+      final (products, orders, cart) = await (
+        shop == null
+            ? Future.value(const <Product>[])
+            : _catalog.listSellerProducts(shop.id),
+        shop == null
+            ? Future.value(const <Order>[])
+            : _orders.listOrdersForShop(shop.id),
+        _cartRepository.loadCart(userId),
+      ).wait;
+      if (_refreshGeneration != generation || currentUser?.id != userId) return;
+      _activeShop = shop;
+      _sellerProducts = List.unmodifiable(products);
+      _sellerOrders = List.unmodifiable(orders);
+      _saved
+        ..clear()
+        ..addAll(saved);
+      _cart = cart;
+    } catch (_) {
+      if (_refreshGeneration == generation) loadFailed = true;
+    } finally {
+      if (_refreshGeneration == generation) {
+        isRefreshing = false;
+        _notify();
+      }
+    }
+  }
 
   String t(String en, String hi) => localize(hindi, en, hi);
   String title(Product item) => t(item.en, item.hi);
@@ -99,88 +184,86 @@ class MarketStore extends ChangeNotifier {
 
   bool isSaved(Product item) => _saved.contains(item.id);
 
-  /// Seller orders formatted for the Seller Studio demo view.
-  List<DemoOrder> get sellerOrders {
-    final list = <DemoOrder>[];
-    for (final order in _orders.cachedOrders.reversed) {
-      if (order.shopName != sellerName) continue;
-      for (final item in order.items) {
-        final product = _catalog.currentPublicCatalog
-            .where((entry) => entry.id == item.productId)
-            .firstOrNull;
-        if (product != null) {
-          list.add(
-            DemoOrder(
-              product,
-              order.placedAt,
-              quantity: item.quantity,
-              status: order.status,
-              paymentStatus: order.paymentStatus,
-            ),
-          );
-        }
-      }
-    }
-    return list;
+  List<SellerOrderLine> get sellerOrders {
+    final shop = activeShop;
+    if (shop == null) return const [];
+    final orders = isDemo ? _orders.cachedOrders : _sellerOrders;
+    return [
+      for (final order in orders.reversed)
+        if (isDemo || order.shopId == shop.id)
+          for (final item in order.items)
+            if (item.shopId == shop.id) SellerOrderLine(item, order.placedAt),
+    ];
   }
 
-  List<DemoOrder> ordersOn(DateTime date) => sellerOrders.where((order) {
+  List<SellerOrderLine> ordersOn(DateTime date) => sellerOrders.where((order) {
     final day = order.placedAt.toLocal();
     return day.year == date.year &&
         day.month == date.month &&
         day.day == date.day;
   }).toList();
 
-  Future<SellerShop?> loadDemoSellerShop() =>
-      _sellers.getShopById(demoSellerShopId);
-
   Future<void> setLanguage(bool value) async {
     hindi = value;
     await _preferences.setHindi(value);
-    await _auth.updateLanguagePreference(languageCode);
-    notifyListeners();
+    _notify();
+    if (currentUser == null) return;
+    try {
+      await _auth.updateLanguagePreference(languageCode);
+    } catch (_) {
+      // Device language can still be changed while offline.
+    }
   }
 
   Future<void> switchTo(Experience value) async {
     experience = value;
     await _preferences.setSelectedExperience(value);
-    notifyListeners();
+    _notify();
+    if (!isDemo) await refresh();
   }
 
   Future<void> toggleSaved(Product item) async {
-    if (!_saved.remove(item.id)) {
+    final userId = _requireUser().id;
+    final saved = await _catalog.toggleSavedProduct(userId, item.id);
+    if (currentUser?.id != userId) return;
+    if (saved) {
       _saved.add(item.id);
+    } else {
+      _saved.remove(item.id);
     }
-    await _preferences.setSavedProductIds(_saved.toList());
-    notifyListeners();
+    _notify();
   }
 
   Future<void> addToCart(Product item, {int quantity = 1}) async {
-    final userId = currentUser?.id ?? demoBuyerUserId;
-    _cart = await _cartRepository.saveCart(
+    final userId = _requireUser().id;
+    final cart = await _cartRepository.saveCart(
       userId,
       _cart.addItem(item, quantity: quantity),
     );
-    notifyListeners();
+    if (currentUser?.id != userId) return;
+    _cart = cart;
+    _notify();
   }
 
   Future<void> checkout(Product item, {DateTime? now}) async {
+    if (isSavingOrder) return;
     isSavingOrder = true;
     lastError = null;
-    notifyListeners();
+    _notify();
     try {
-      final userId = currentUser?.id ?? demoBuyerUserId;
+      final userId = _requireUser().id;
       await _orders.placeSingleProductOrder(
         buyerUserId: userId,
         product: item,
         now: now,
       );
+      if (!isDemo && currentUser?.id == userId) await refresh();
     } catch (error) {
       lastError = error.toString();
       rethrow;
     } finally {
       isSavingOrder = false;
-      notifyListeners();
+      _notify();
     }
   }
 
@@ -203,4 +286,19 @@ class MarketStore extends ChangeNotifier {
 
   String interpretBuyerQuery(String input) =>
       voiceAssistant.normalizeBuyerQuery(input);
+
+  UserAccount _requireUser() =>
+      currentUser ?? (throw StateError('Sign in to continue'));
+
+  void _notify() {
+    if (!_disposed) notifyListeners();
+  }
+
+  @override
+  void dispose() {
+    _disposed = true;
+    ++_refreshGeneration;
+    unawaited(_authSubscription?.cancel());
+    super.dispose();
+  }
 }

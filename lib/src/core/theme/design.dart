@@ -1,6 +1,7 @@
 import 'package:karigar/l10n/app_localizations.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../contracts/product.dart';
 import '../localization/language_capabilities.dart';
 
 const cream = Color(0xfffaf3e9);
@@ -78,6 +79,34 @@ class CraftPhoto extends StatelessWidget {
       child: Center(child: Icon(Icons.image_outlined, color: muted, size: 32)),
     ),
   );
+}
+
+class ListingPhoto extends StatelessWidget {
+  const ListingPhoto(this.product, {super.key});
+
+  final Product product;
+
+  @override
+  Widget build(BuildContext context) {
+    final media = product.media.firstOrNull;
+    if (media == null && product.photo.isEmpty) {
+      return const ColoredBox(
+        color: sand,
+        child: Center(child: Icon(Icons.image_outlined, color: muted)),
+      );
+    }
+    if (media == null || media.isLocalAsset) {
+      return CraftPhoto(media?.urlOrAsset ?? product.photo);
+    }
+    return Image.network(
+      media.urlOrAsset,
+      fit: BoxFit.cover,
+      errorBuilder: (context, error, stackTrace) => const ColoredBox(
+        color: sand,
+        child: Center(child: Icon(Icons.image_outlined, color: muted)),
+      ),
+    );
+  }
 }
 
 class BrandMark extends StatelessWidget {

@@ -98,6 +98,198 @@ abstract class AppLocalizations {
     Locale('hi'),
   ];
 
+  /// No description provided for @refreshButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Refresh'**
+  String get refreshButton;
+
+  /// No description provided for @refreshError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not refresh shared data. Try again.'**
+  String get refreshError;
+
+  /// No description provided for @savedUpdateError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not update saved items. Try again.'**
+  String get savedUpdateError;
+
+  /// No description provided for @createShop.
+  ///
+  /// In en, this message translates to:
+  /// **'Create shop'**
+  String get createShop;
+
+  /// No description provided for @createProduct.
+  ///
+  /// In en, this message translates to:
+  /// **'Create product'**
+  String get createProduct;
+
+  /// No description provided for @shopNameField.
+  ///
+  /// In en, this message translates to:
+  /// **'Shop name'**
+  String get shopNameField;
+
+  /// No description provided for @artisanNameField.
+  ///
+  /// In en, this message translates to:
+  /// **'Artisan name'**
+  String get artisanNameField;
+
+  /// No description provided for @productTitleEnField.
+  ///
+  /// In en, this message translates to:
+  /// **'Product name in English'**
+  String get productTitleEnField;
+
+  /// No description provided for @productTitleHiField.
+  ///
+  /// In en, this message translates to:
+  /// **'Product name in Hindi'**
+  String get productTitleHiField;
+
+  /// No description provided for @categoryField.
+  ///
+  /// In en, this message translates to:
+  /// **'Category'**
+  String get categoryField;
+
+  /// No description provided for @priceField.
+  ///
+  /// In en, this message translates to:
+  /// **'Price (₹)'**
+  String get priceField;
+
+  /// No description provided for @stockField.
+  ///
+  /// In en, this message translates to:
+  /// **'Stock quantity'**
+  String get stockField;
+
+  /// No description provided for @saveButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get saveButton;
+
+  /// No description provided for @fieldRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a value'**
+  String get fieldRequired;
+
+  /// No description provided for @invalidNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a valid whole number'**
+  String get invalidNumber;
+
+  /// No description provided for @sellerSaveError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save. Try again.'**
+  String get sellerSaveError;
+
+  /// No description provided for @statusDraft.
+  ///
+  /// In en, this message translates to:
+  /// **'Draft'**
+  String get statusDraft;
+
+  /// No description provided for @statusPending.
+  ///
+  /// In en, this message translates to:
+  /// **'Pending review'**
+  String get statusPending;
+
+  /// No description provided for @statusApproved.
+  ///
+  /// In en, this message translates to:
+  /// **'Approved'**
+  String get statusApproved;
+
+  /// No description provided for @statusRejected.
+  ///
+  /// In en, this message translates to:
+  /// **'Rejected'**
+  String get statusRejected;
+
+  /// No description provided for @statusRemoved.
+  ///
+  /// In en, this message translates to:
+  /// **'Removed'**
+  String get statusRemoved;
+
+  /// No description provided for @statusSuspended.
+  ///
+  /// In en, this message translates to:
+  /// **'Suspended'**
+  String get statusSuspended;
+
+  /// No description provided for @emailField.
+  ///
+  /// In en, this message translates to:
+  /// **'Email'**
+  String get emailField;
+
+  /// No description provided for @passwordField.
+  ///
+  /// In en, this message translates to:
+  /// **'Password'**
+  String get passwordField;
+
+  /// No description provided for @invalidEmail.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a valid email address'**
+  String get invalidEmail;
+
+  /// No description provided for @authError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not complete this request. Check your details and try again.'**
+  String get authError;
+
+  /// No description provided for @confirmEmail.
+  ///
+  /// In en, this message translates to:
+  /// **'Check your email to confirm your account, then sign in.'**
+  String get confirmEmail;
+
+  /// No description provided for @signIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in'**
+  String get signIn;
+
+  /// No description provided for @signUp.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign up'**
+  String get signUp;
+
+  /// No description provided for @signOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign out'**
+  String get signOut;
+
+  /// No description provided for @continueInDemo.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue in demo mode'**
+  String get continueInDemo;
+
+  /// No description provided for @useAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'Use a Karigar account'**
+  String get useAccount;
+
   /// No description provided for @appTitle.
   ///
   /// In en, this message translates to:

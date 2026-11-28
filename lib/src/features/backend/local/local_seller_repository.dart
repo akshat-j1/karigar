@@ -11,6 +11,8 @@ class LocalSellerRepository implements SellerRepository {
 
   final Map<String, SellerShop> _shops;
 
+  SellerShop? get demoShop => _shops[demoSellerShopId];
+
   @override
   Future<SellerShop?> getShopById(String shopId) async => _shops[shopId];
 

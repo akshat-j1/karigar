@@ -89,6 +89,12 @@ class _BuyerHomeState extends State<BuyerHome> {
               padding: const EdgeInsets.fromLTRB(20, 14, 20, 16),
               sliver: SliverToBoxAdapter(child: _header(context, l10n)),
             ),
+            if (!store.isDemo && store.isRefreshing)
+              const SliverToBoxAdapter(child: LinearProgressIndicator()),
+            if (!store.isDemo && store.loadFailed)
+              SliverToBoxAdapter(
+                child: AppEmptyState(message: l10n.refreshError),
+              ),
             if (tab == 0)
               SliverPadding(
                 padding: const EdgeInsets.fromLTRB(20, 0, 20, 18),
@@ -105,11 +111,13 @@ class _BuyerHomeState extends State<BuyerHome> {
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
                           Text(
-                            l10n.demoShopperTitle,
+                            store.isDemo
+                                ? l10n.demoShopperTitle
+                                : store.currentUser?.email ?? l10n.navProfile,
                             style: Theme.of(context).textTheme.titleLarge,
                           ),
                           const SizedBox(height: 8),
-                          Text(l10n.demoShopperSubtitle),
+                          if (store.isDemo) Text(l10n.demoShopperSubtitle),
                           const SizedBox(height: 18),
                           FilledButton.icon(
                             onPressed: () => store.switchTo(Experience.seller),
@@ -197,6 +205,12 @@ class _BuyerHomeState extends State<BuyerHome> {
           ],
         ),
       ),
+      if (!store.isDemo)
+        IconButton(
+          onPressed: store.isRefreshing ? null : store.refresh,
+          tooltip: l10n.refreshButton,
+          icon: const Icon(Icons.refresh),
+        ),
       LanguageMenu(hindi: store.hindi, onSelected: store.setLanguage),
     ],
   );
