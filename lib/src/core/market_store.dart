@@ -114,6 +114,7 @@ class MarketStore extends ChangeNotifier {
   final Map<String, int> _followerCounts = {};
   StreamSubscription<UserAccount?>? _authSubscription;
   bool _disposed = false;
+  int _marketVersion = 0;
   int _refreshGeneration = 0;
   String? _snapshotUserId;
   SellerShop? _activeShop;
@@ -135,6 +136,7 @@ class MarketStore extends ChangeNotifier {
   String? lastError;
 
   String get languageCode => _languageCode;
+  int get marketVersion => _marketVersion;
   bool get hindi => _languageCode == 'hi';
   Locale get locale =>
       LanguageCapabilities.resolveSupportedLocale(_languageCode);
@@ -294,8 +296,7 @@ class MarketStore extends ChangeNotifier {
   String title(Product item) => t(item.en, item.hi);
   String storyCaption(SocialPost post) => t(post.captionEn, post.captionHi);
 
-  List<SocialPost> get socialStories =>
-      List<SocialPost>.unmodifiable(_socialStories);
+  List<SocialPost> get socialStories => _socialStories;
 
   List<SocialPost> storiesForShop(String shopId) =>
       List<SocialPost>.unmodifiable(
@@ -332,11 +333,12 @@ class MarketStore extends ChangeNotifier {
   }) async {
     try {
       socialLoadFailed = false;
-      final stories = await _social.listStories();
-      if (_refreshGeneration != generation || _disposed) return;
-      final followed = userId == null
-          ? const <String>[]
-          : await _social.listFollowedShopIds(userId);
+      final (stories, followed) = await (
+        _social.listStories(),
+        userId == null
+            ? Future.value(const <String>[])
+            : _social.listFollowedShopIds(userId),
+      ).wait;
       if (_refreshGeneration != generation || _disposed) return;
       final shopIds = {
         ...followed,
@@ -755,7 +757,7 @@ class MarketStore extends ChangeNotifier {
     final saved = await _cartRepository.saveCart(userId, nextCart);
     if (currentUser?.id != userId) return;
     _cart = saved;
-    _notify();
+    _notifyCart();
   }
 
   Future<void> updateCartQuantity(String productId, int quantity) async {
@@ -792,7 +794,7 @@ class MarketStore extends ChangeNotifier {
     final saved = await _cartRepository.saveCart(userId, next);
     if (currentUser?.id != userId) return;
     _cart = saved;
-    _notify();
+    _notifyCart();
   }
 
   Future<void> removeFromCart(String productId) async {
@@ -804,7 +806,7 @@ class MarketStore extends ChangeNotifier {
     );
     if (currentUser?.id != userId) return;
     _cart = saved;
-    _notify();
+    _notifyCart();
   }
 
   Future<void> clearCart() async {
@@ -812,7 +814,7 @@ class MarketStore extends ChangeNotifier {
     await _cartRepository.clearCart(userId);
     if (currentUser?.id != userId) return;
     _cart = _cart.clear();
-    _notify();
+    _notifyCart();
   }
 
   Future<void> checkout(Product item, {DateTime? now}) async {
@@ -971,6 +973,11 @@ class MarketStore extends ChangeNotifier {
       currentUser ?? (throw StateError('Sign in to continue'));
 
   void _notify() {
+    ++_marketVersion;
+    if (!_disposed) notifyListeners();
+  }
+
+  void _notifyCart() {
     if (!_disposed) notifyListeners();
   }
 

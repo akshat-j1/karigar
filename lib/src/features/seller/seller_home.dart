@@ -37,9 +37,33 @@ class _SellerHomeState extends State<SellerHome> {
   bool _handsFree = false;
   int _replyGeneration = 0;
   final _scroll = ScrollController();
+  late int _lastMarketVersion;
+
+  @override
+  void initState() {
+    super.initState();
+    _lastMarketVersion = widget.store.marketVersion;
+    widget.store.addListener(_onStoreChanged);
+  }
+
+  @override
+  void didUpdateWidget(covariant SellerHome oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.store != widget.store) {
+      oldWidget.store.removeListener(_onStoreChanged);
+      _lastMarketVersion = widget.store.marketVersion;
+      widget.store.addListener(_onStoreChanged);
+    }
+  }
+
+  void _onStoreChanged() {
+    if (store.marketVersion == _lastMarketVersion) return;
+    setState(() => _lastMarketVersion = store.marketVersion);
+  }
 
   @override
   void dispose() {
+    widget.store.removeListener(_onStoreChanged);
     ++_replyGeneration;
     _scroll.dispose();
     unawaited(store.ttsService.stop().catchError((Object _) {}));
@@ -449,7 +473,7 @@ class _SellerHomeState extends State<SellerHome> {
                               child: Stack(
                                 fit: StackFit.expand,
                                 children: [
-                                  ListingPhoto(item),
+                                  ListingPhoto(item, maxLogicalWidth: 140),
                                   if (!store.isDemo &&
                                       (item.moderationStatus ==
                                               ProductModerationStatus

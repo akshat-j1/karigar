@@ -105,37 +105,66 @@ ThemeData marketTheme() {
   );
 }
 
+int? _boundedCacheWidth(BuildContext context, double logicalWidth) {
+  if (!logicalWidth.isFinite || logicalWidth <= 0) return null;
+  final dpr = MediaQuery.devicePixelRatioOf(context).clamp(1.0, 2.0);
+  return (logicalWidth * dpr).round().clamp(64, 1280);
+}
+
+int _defaultCacheWidth(BuildContext context, double? maxLogicalWidth) =>
+    _boundedCacheWidth(
+      context,
+      maxLogicalWidth ?? MediaQuery.sizeOf(context).width.clamp(160.0, 980.0),
+    )!;
+
 class CraftPhoto extends StatelessWidget {
   const CraftPhoto(
     this.name, {
     super.key,
     this.alignment = Alignment.center,
     this.semanticLabel,
+    this.cacheWidth,
+    this.maxLogicalWidth,
   });
 
   final String name;
   final Alignment alignment;
   final String? semanticLabel;
+  final int? cacheWidth;
+  final double? maxLogicalWidth;
 
   @override
-  Widget build(BuildContext context) => Image.asset(
-    'assets/images/$name.jpg',
-    fit: BoxFit.cover,
-    alignment: alignment,
-    semanticLabel: semanticLabel,
-    excludeFromSemantics: semanticLabel == null,
-    errorBuilder: (context, error, stackTrace) => const ColoredBox(
-      color: sand,
-      child: Center(child: Icon(Icons.image_outlined, color: muted, size: 32)),
-    ),
-  );
+  Widget build(BuildContext context) {
+    final decodedWidth =
+        cacheWidth ?? _defaultCacheWidth(context, maxLogicalWidth);
+    return Image.asset(
+      'assets/images/$name.jpg',
+      fit: BoxFit.cover,
+      alignment: alignment,
+      cacheWidth: decodedWidth,
+      semanticLabel: semanticLabel,
+      excludeFromSemantics: semanticLabel == null,
+      errorBuilder: (context, error, stackTrace) => const ColoredBox(
+        color: sand,
+        child: Center(
+          child: Icon(Icons.image_outlined, color: muted, size: 32),
+        ),
+      ),
+    );
+  }
 }
 
 class ListingPhoto extends StatelessWidget {
-  const ListingPhoto(this.product, {super.key, this.semanticLabel});
+  const ListingPhoto(
+    this.product, {
+    super.key,
+    this.semanticLabel,
+    this.maxLogicalWidth,
+  });
 
   final Product product;
   final String? semanticLabel;
+  final double? maxLogicalWidth;
 
   @override
   Widget build(BuildContext context) {
@@ -156,6 +185,7 @@ class ListingPhoto extends StatelessWidget {
             aspectRatio: product.ratio,
           ),
       fallbackAltText: semanticLabel,
+      maxLogicalWidth: maxLogicalWidth,
     );
   }
 }
@@ -167,11 +197,13 @@ class MediaAttachmentView extends StatelessWidget {
     super.key,
     this.alignment,
     this.fallbackAltText,
+    this.maxLogicalWidth,
   });
 
   final ProductMedia media;
   final Alignment? alignment;
   final String? fallbackAltText;
+  final double? maxLogicalWidth;
 
   @override
   Widget build(BuildContext context) {
@@ -191,12 +223,15 @@ class MediaAttachmentView extends StatelessWidget {
         media.urlOrAsset,
         alignment: alignment ?? Alignment.center,
         semanticLabel: altText,
+        maxLogicalWidth: maxLogicalWidth,
       );
     }
+    final decodedWidth = _defaultCacheWidth(context, maxLogicalWidth);
     if (media.urlOrAsset.startsWith('data:image/jpeg;base64,')) {
       return Image.memory(
         base64Decode(media.urlOrAsset.split(',').last),
         fit: BoxFit.cover,
+        cacheWidth: decodedWidth,
         semanticLabel: altText,
         excludeFromSemantics: altText == null,
       );
@@ -204,6 +239,7 @@ class MediaAttachmentView extends StatelessWidget {
     return Image.network(
       media.urlOrAsset,
       fit: BoxFit.cover,
+      cacheWidth: decodedWidth,
       semanticLabel: altText,
       excludeFromSemantics: altText == null,
       loadingBuilder: (context, child, progress) => progress == null
@@ -224,12 +260,17 @@ class BrandMark extends StatelessWidget {
   const BrandMark({super.key});
 
   @override
-  Widget build(BuildContext context) => Image.asset(
-    'assets/brand/karigar_mark.png',
-    width: 42,
-    height: 42,
-    excludeFromSemantics: true,
-  );
+  Widget build(BuildContext context) {
+    final decodedWidth = _boundedCacheWidth(context, 42);
+    return Image.asset(
+      'assets/brand/karigar_mark.png',
+      width: 42,
+      height: 42,
+      cacheWidth: decodedWidth,
+      cacheHeight: decodedWidth,
+      excludeFromSemantics: true,
+    );
+  }
 }
 
 /// Responsive header shared by buyer and seller home screens so actions wrap

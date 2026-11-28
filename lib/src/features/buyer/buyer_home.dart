@@ -28,16 +28,35 @@ class _BuyerHomeState extends State<BuyerHome> {
   int tab = 0;
   Category? category;
   bool followingOnly = false;
+  late int _lastMarketVersion;
 
   MarketStore get store => widget.store;
   @override
   void initState() {
     super.initState();
+    _lastMarketVersion = widget.store.marketVersion;
+    widget.store.addListener(_onStoreChanged);
     if (store.takeSavedNavigation()) tab = 1;
   }
 
   @override
+  void didUpdateWidget(covariant BuyerHome oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.store != widget.store) {
+      oldWidget.store.removeListener(_onStoreChanged);
+      _lastMarketVersion = widget.store.marketVersion;
+      widget.store.addListener(_onStoreChanged);
+    }
+  }
+
+  void _onStoreChanged() {
+    if (store.marketVersion == _lastMarketVersion) return;
+    setState(() => _lastMarketVersion = store.marketVersion);
+  }
+
+  @override
   void dispose() {
+    widget.store.removeListener(_onStoreChanged);
     search.dispose();
     super.dispose();
   }
@@ -120,19 +139,20 @@ class _BuyerHomeState extends State<BuyerHome> {
     final items = store.publicCatalog.where((item) {
       if (tab == 1) return store.isSaved(item);
       if (followingOnly && !store.isFollowingShop(item.shopId)) return false;
-      return (category == null || category == item.category) &&
-          [
-            item.id,
-            item.en,
-            item.hi,
-            item.shop,
-            item.category.en,
-            item.category.hi,
-            item.descriptionEn ?? '',
-            item.descriptionHi ?? '',
-            item.storyEn ?? '',
-            item.storyHi ?? '',
-          ].any((value) => value.toLowerCase().contains(query));
+      if (category != null && category != item.category) return false;
+      if (query.isEmpty) return true;
+      return [
+        item.id,
+        item.en,
+        item.hi,
+        item.shop,
+        item.category.en,
+        item.category.hi,
+        item.descriptionEn ?? '',
+        item.descriptionHi ?? '',
+        item.storyEn ?? '',
+        item.storyHi ?? '',
+      ].any((value) => value.toLowerCase().contains(query));
     }).toList();
     final stories = store.socialStories.where((post) {
       if (followingOnly && !store.isFollowingShop(post.sellerShopId)) {
@@ -316,13 +336,15 @@ class _BuyerHomeState extends State<BuyerHome> {
                           itemBuilder: (context, index) {
                             final item = items[index];
                             final tag = 'discover-${item.id}';
-                            return ProductTile(
-                              item: item,
-                              store: store,
-                              heroTag: tag,
-                              onTap: () => openProduct(item, heroTag: tag),
-                              onOpenShop: () =>
-                                  openShop(item.shopId, item.shop),
+                            return RepaintBoundary(
+                              child: ProductTile(
+                                item: item,
+                                store: store,
+                                heroTag: tag,
+                                onTap: () => openProduct(item, heroTag: tag),
+                                onOpenShop: () =>
+                                    openShop(item.shopId, item.shop),
+                              ),
                             );
                           },
                         ),
@@ -382,18 +404,21 @@ class _BuyerHomeState extends State<BuyerHome> {
                                               final product = _storyProduct(
                                                 post,
                                               );
-                                              return StoryCard(
-                                                post: post,
-                                                store: store,
-                                                shopName: shopName,
-                                                onOpenShop: () => openShop(
-                                                  post.sellerShopId,
-                                                  shopName,
+                                              return RepaintBoundary(
+                                                child: StoryCard(
+                                                  post: post,
+                                                  store: store,
+                                                  shopName: shopName,
+                                                  onOpenShop: () => openShop(
+                                                    post.sellerShopId,
+                                                    shopName,
+                                                  ),
+                                                  onOpenProduct: product == null
+                                                      ? null
+                                                      : () => openProduct(
+                                                          product,
+                                                        ),
                                                 ),
-                                                onOpenProduct: product == null
-                                                    ? null
-                                                    : () =>
-                                                          openProduct(product),
                                               );
                                             },
                                           ),

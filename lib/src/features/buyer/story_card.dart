@@ -54,6 +54,7 @@ class StoryCard extends StatelessWidget {
                           isLocalAsset: post.isLocalAsset,
                           aspectRatio: 1.4,
                         ),
+                        maxLogicalWidth: width,
                       )
                     : const ColoredBox(
                         color: sand,

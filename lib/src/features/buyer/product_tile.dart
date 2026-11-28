@@ -26,7 +26,14 @@ class ProductTile extends StatelessWidget {
     final l10n = AppLocalizations.of(context)!;
     final saved = store.isSaved(item);
     final reduceMotion = MediaQuery.disableAnimationsOf(context);
-    final photo = ListingPhoto(item, semanticLabel: store.title(item));
+    final tileLogicalWidth = MediaQuery.sizeOf(context).width >= 720
+        ? 300.0
+        : (MediaQuery.sizeOf(context).width / 2).clamp(150.0, 320.0);
+    final photo = ListingPhoto(
+      item,
+      semanticLabel: store.title(item),
+      maxLogicalWidth: tileLogicalWidth,
+    );
     return Material(
       color: paper,
       borderRadius: BorderRadius.circular(AppRadii.card),

@@ -374,7 +374,10 @@ class _ArtisanShopPageState extends State<ArtisanShopPage> {
                     child: SizedBox(
                       width: 210,
                       height: 150,
-                      child: MediaAttachmentView(galleryMedia[index]),
+                      child: MediaAttachmentView(
+                        galleryMedia[index],
+                        maxLogicalWidth: 210,
+                      ),
                     ),
                   ),
                 ),

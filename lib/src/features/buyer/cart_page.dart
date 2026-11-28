@@ -13,25 +13,28 @@ class CartIconButton extends StatelessWidget {
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
-    final count = store.cart.totalItems;
-    return Semantics(
-      label: l10n.cartButtonSemantics(count),
-      button: true,
-      child: IconButton(
-        onPressed: onTap,
-        tooltip: l10n.cartTooltip,
-        icon: Badge.count(
-          count: count,
-          isLabelVisible: count > 0,
-          backgroundColor: rust,
-          textColor: Colors.white,
-          child: const Icon(Icons.shopping_cart_outlined),
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: store,
+    builder: (context, _) {
+      final l10n = AppLocalizations.of(context)!;
+      final count = store.cart.totalItems;
+      return Semantics(
+        label: l10n.cartButtonSemantics(count),
+        button: true,
+        child: IconButton(
+          onPressed: onTap,
+          tooltip: l10n.cartTooltip,
+          icon: Badge.count(
+            count: count,
+            isLabelVisible: count > 0,
+            backgroundColor: rust,
+            textColor: Colors.white,
+            child: const Icon(Icons.shopping_cart_outlined),
+          ),
         ),
-      ),
-    );
-  }
+      );
+    },
+  );
 }
 
 class CartPage extends StatefulWidget {
@@ -390,7 +393,7 @@ class _CartPageState extends State<CartPage> {
             child: SizedBox(
               width: 64,
               height: 64,
-              child: ListingPhoto(item.product),
+              child: ListingPhoto(item.product, maxLogicalWidth: 64),
             ),
           ),
           const SizedBox(width: AppSpacing.sm),
