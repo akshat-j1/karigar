@@ -240,6 +240,53 @@ class MarketStore extends ChangeNotifier {
     await refresh();
   }
 
+  Future<void> createShop(String name, String artisan) async {
+    final userId = _requireUser().id;
+    final shop = await _sellers.upsertShopProfile(
+      SellerShop(
+        id: '',
+        ownerUserId: userId,
+        shopName: name,
+        artisanName: artisan,
+        isDemo: isDemo,
+      ),
+    );
+    if (currentUser?.id != userId) return;
+    _activeShop = shop;
+    await refresh();
+  }
+
+  Future<void> createProduct({
+    required String titleEn,
+    required String titleHi,
+    required Category category,
+    required int price,
+    required int stock,
+  }) async {
+    final userId = _requireUser().id;
+    final shop = activeShop ?? (throw StateError('Create a shop first'));
+    final product = await _catalog.saveSellerProduct(
+      Product(
+        '',
+        titleEn,
+        titleHi,
+        price,
+        category,
+        '',
+        1,
+        shop: shop.shopName,
+        shopId: shop.id,
+        sellerUserId: shop.ownerUserId,
+        stockCount: stock,
+        moderationStatus: ProductModerationStatus.pendingReview,
+        isDemo: isDemo,
+      ),
+    );
+    if (currentUser?.id != userId) return;
+    _sellerProducts = [..._sellerProducts, product];
+    await refresh();
+  }
+
   Future<void> toggleSaved(Product item) async {
     final userId = _requireUser().id;
     final saved = await _catalog.toggleSavedProduct(userId, item.id);

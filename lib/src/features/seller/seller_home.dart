@@ -6,6 +6,7 @@ import '../../core/market_store.dart';
 import '../../core/theme/design.dart';
 import '../../core/widgets/voice_sheet.dart';
 import 'seller_metric_card.dart';
+import 'seller_editor.dart';
 
 class SellerHome extends StatefulWidget {
   const SellerHome({super.key, required this.store, this.onUseAccount});
@@ -250,6 +251,21 @@ class _SellerHomeState extends State<SellerHome> {
             ?.copyWith(fontWeight: FontWeight.bold),
       ),
       const SizedBox(height: 8),
+      if (!store.isDemo)
+        FilledButton.icon(
+          onPressed:
+              store.isRefreshing || store.loadFailed && store.activeShop == null
+              ? null
+              : () => showSellerEditor(
+                  context,
+                  store,
+                  shop: store.activeShop == null,
+                ),
+          icon: const Icon(Icons.add),
+          label: Text(
+            store.activeShop == null ? l10n.createShop : l10n.createProduct,
+          ),
+        ),
       SizedBox(
         height: store.isDemo ? 160 : 204,
         child: ListView(

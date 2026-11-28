@@ -60,6 +60,66 @@ class _FakeSellers extends LocalSellerRepository {
       );
 }
 
+class _FakeCatalog extends LocalCatalogRepository {
+  _FakeCatalog(this.sellers) : super(initialProducts: [], initialShops: []);
+
+  final SellerRepository sellers;
+  final _products = <String, Product>{};
+
+  @override
+  Future<List<Product>> listPublicCatalog({
+    Category? category,
+    String? query,
+  }) async {
+    final listings = <Product>[];
+    for (final product in _products.values) {
+      final shop = await sellers.getShopById(product.shopId);
+      if (shop != null && product.isOfferedForSale(shop)) listings.add(product);
+    }
+    return listings;
+  }
+
+  @override
+  Future<List<Product>> listSellerProducts(String shopId) async =>
+      _products.values.where((product) => product.shopId == shopId).toList();
+
+  @override
+  Future<Product> saveSellerProduct(Product product) async {
+    final id = product.id.isEmpty
+        ? 'listing-${_products.length + 1}'
+        : product.id;
+    return _products[id] = product.copyWith(id: id);
+  }
+}
+
+class _FakeOrders extends LocalOrderRepository {
+  _FakeOrders(super.prefs, this.catalog) : super(knownProducts: []);
+
+  final _FakeCatalog catalog;
+
+  @override
+  Future<Order> placeSingleProductOrder({
+    required String buyerUserId,
+    required Product product,
+    int quantity = 1,
+    DateTime? now,
+  }) async {
+    final available = (await catalog.listPublicCatalog()).singleWhere(
+      (item) => item.id == product.id,
+    );
+    if (available.stockCount < quantity) throw StateError('Unavailable');
+    await catalog.saveSellerProduct(
+      available.copyWith(stockCount: available.stockCount - quantity),
+    );
+    return super.placeSingleProductOrder(
+      buyerUserId: buyerUserId,
+      product: available,
+      quantity: quantity,
+      now: now,
+    );
+  }
+}
+
 Future<void> _tap(WidgetTester tester, String text) async {
   final finder = find.text(text).hitTestable();
   if (finder.evaluate().isEmpty) {
@@ -75,6 +135,91 @@ Future<void> _emailAndPassword(WidgetTester tester, String email) async {
 }
 
 void main() {
+  testWidgets('typed S1 with two fake sessions and independent approvals', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    final preferences = await SharedPreferences.getInstance();
+    await tester.binding.setSurfaceSize(const Size(430, 960));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final sellers = _FakeSellers();
+    final catalog = _FakeCatalog(sellers);
+    final orders = _FakeOrders(preferences, catalog);
+    MarketStore makeStore(_FakeAuth auth) {
+      final store = MarketStore(
+        preferences,
+        isDemo: false,
+        authRepository: auth,
+        sellerRepository: sellers,
+        catalogRepository: catalog,
+        orderRepository: orders,
+        cartRepository: LocalCartRepository(),
+      );
+      addTearDown(store.dispose);
+      return store;
+    }
+
+    final seller = makeStore(_FakeAuth());
+    await tester.pumpWidget(
+      KarigarApp(key: const ValueKey('seller'), store: seller),
+    );
+    await _emailAndPassword(tester, 'seller@example.test');
+    await _tap(tester, 'Sign up');
+    await _tap(tester, 'Profile');
+    await _tap(tester, 'Open Seller Studio');
+    await _tap(tester, 'Create shop');
+    await tester.enterText(find.byType(TextFormField).at(0), 'River Studio');
+    await tester.enterText(find.byType(TextFormField).at(1), 'Ravi');
+    await _tap(tester, 'Save');
+    final shop = seller.activeShop!;
+    expect(shop.approvalStatus, SellerApprovalStatus.pending);
+    await _tap(tester, 'Create product');
+    await tester.enterText(find.byType(TextFormField).at(0), 'River bowl');
+    await tester.enterText(find.byType(TextFormField).at(1), 'नदी का कटोरा');
+    await tester.enterText(find.byType(TextFormField).at(2), '250');
+    await tester.enterText(find.byType(TextFormField).at(3), '1');
+    await _tap(tester, 'Save');
+    final product = seller.sellerProducts.single;
+    expect(find.text('Pending review'), findsOneWidget);
+    expect(find.text('Hello, Lakshmi.'), findsNothing);
+    expect(seller.publicCatalog, isEmpty);
+
+    final buyer = makeStore(_FakeAuth());
+    await buyer.switchTo(Experience.buyer);
+    await tester.pumpWidget(
+      KarigarApp(key: const ValueKey('buyer'), store: buyer),
+    );
+    await _emailAndPassword(tester, 'buyer@example.test');
+    await _tap(tester, 'Sign in');
+    expect(buyer.publicCatalog, isEmpty);
+    await sellers.upsertShopProfile(
+      shop.copyWith(approvalStatus: SellerApprovalStatus.approved),
+    );
+    await buyer.refresh();
+    expect(buyer.publicCatalog, isEmpty);
+    await catalog.saveSellerProduct(
+      product.copyWith(moderationStatus: ProductModerationStatus.approved),
+    );
+    await tester.tap(find.byTooltip('Refresh'));
+    await tester.pumpAndSettle();
+    await _tap(tester, 'River bowl');
+    await _tap(tester, 'Demo checkout');
+    await _tap(tester, 'Place order');
+    expect(find.text('Demo order placed'), findsOneWidget);
+    expect(buyer.publicCatalog, isEmpty);
+
+    await tester.pumpWidget(
+      KarigarApp(key: const ValueKey('seller'), store: seller),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Refresh'));
+    await tester.pumpAndSettle();
+    await _tap(tester, 'Orders');
+    expect(find.text('River bowl'), findsOneWidget);
+    expect(seller.sellerOrders.single.item.unitPriceInr, 250);
+    expect(seller.publicCatalog, isEmpty);
+  });
+
   testWidgets('email confirmation, demo entry, session restore and sign out', (
     tester,
   ) async {
