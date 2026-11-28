@@ -79,6 +79,8 @@ npx supabase db push --remote               # applies supabase/migrations/*
 
 ```sh
 flutter run --dart-define-from-file=.env.dev.json
+# Or run Chrome web preview connected to the dev backend:
+flutter run -d chrome --dart-define-from-file=.env.dev.json
 ```
 
 In PowerShell, use `npx.cmd supabase ...` if execution policy blocks `npx.ps1`. Confirm the local file is ignored with `git check-ignore .env.dev.json`.
@@ -111,11 +113,10 @@ For S1, use separate seller and buyer sessions. Submit seller verification in Se
 These go into Supabase secrets. They never go into Flutter code, `.env.dev.json`, or Git.
 
 ```sh
-npx supabase secrets set SARVAM_API_KEY=...        # speech-to-text (and TTS if used)
-npx supabase secrets set GROQ_API_KEY=...          # intent extraction
 npx supabase secrets set ACTION_HMAC_SECRET=$(openssl rand -hex 32)   # signs confirmation tokens
-npx supabase functions deploy voice-capabilities voice-transcribe voice-interpret actions-execute voice-speak
-npx supabase secrets list                           # names only; confirm they exist
+# Add SARVAM_API_KEY and GROQ_API_KEY in the Supabase Dashboard Edge Function Secrets UI (or via env-file, never shell history)
+npx supabase functions deploy voice-capabilities voice-transcribe voice-interpret actions-execute voice-speak --use-api
+npx supabase secrets list                           # names/digests only; confirm they exist
 ```
 
 - Sarvam: create an account at https://www.sarvam.ai and generate an API key in the dashboard.
