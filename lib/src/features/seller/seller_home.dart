@@ -98,6 +98,7 @@ class _SellerHomeState extends State<SellerHome> {
                     ],
                   ),
                 ),
+                if (store.isDemo) Text(l10n.localDemoLabel),
                 LanguageMenu(hindi: store.hindi, onSelected: store.setLanguage),
               ],
             ),

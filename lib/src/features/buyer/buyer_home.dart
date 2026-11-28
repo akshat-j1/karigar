@@ -179,10 +179,19 @@ class _BuyerHomeState extends State<BuyerHome> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              l10n.appTitle,
-              style: Theme.of(context).textTheme.titleLarge
-                  ?.copyWith(fontFamily: 'serif', fontWeight: FontWeight.bold),
+            Wrap(
+              spacing: 8,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                Text(
+                  l10n.appTitle,
+                  style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                    fontFamily: 'serif',
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+                if (store.isDemo) Text(l10n.localDemoLabel),
+              ],
             ),
             Text(l10n.buyerTagline, style: const TextStyle(color: muted)),
           ],

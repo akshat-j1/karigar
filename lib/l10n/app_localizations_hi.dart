@@ -26,7 +26,7 @@ class AppLocalizationsHi extends AppLocalizations {
   String get sellButton => 'मैं बेचना चाहता हूँ';
 
   @override
-  String get localDemoLabel => 'स्थानीय डेमो';
+  String get localDemoLabel => 'डेमो डेटा';
 
   @override
   String get languageLabel => 'भाषा';

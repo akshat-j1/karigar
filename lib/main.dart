@@ -101,12 +101,13 @@ class Welcome extends StatelessWidget {
               label: Text(l10n.sellButton),
             ),
             const SizedBox(height: 10),
-            Center(
-              child: Text(
-                l10n.localDemoLabel,
-                style: const TextStyle(color: muted),
+            if (store.isDemo)
+              Center(
+                child: Text(
+                  l10n.localDemoLabel,
+                  style: const TextStyle(color: muted),
+                ),
               ),
-            ),
           ],
         ),
       ),

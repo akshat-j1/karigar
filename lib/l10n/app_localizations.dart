@@ -131,7 +131,7 @@ abstract class AppLocalizations {
   /// No description provided for @localDemoLabel.
   ///
   /// In en, this message translates to:
-  /// **'Local demo'**
+  /// **'Demo data'**
   String get localDemoLabel;
 
   /// No description provided for @languageLabel.

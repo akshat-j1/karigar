@@ -25,6 +25,7 @@ import 'repositories/repositories.dart';
 class MarketStore extends ChangeNotifier {
   MarketStore(
     SharedPreferences prefs, {
+    this.isDemo = true,
     PreferencesRepository? preferencesRepository,
     AuthRepository? authRepository,
     SellerRepository? sellerRepository,
@@ -52,6 +53,7 @@ class MarketStore extends ChangeNotifier {
   }
 
   static const sellerName = demoSellerShopName;
+  final bool isDemo;
 
   final PreferencesRepository _preferences;
   final AuthRepository _auth;

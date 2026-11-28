@@ -5,8 +5,8 @@ Single source of truth for "where are we". Read first, update last. Keep it shor
 ## Snapshot
 
 - **Date:** 2026-11-28
-- **Current phase:** Pre-Phase 1 (baseline verified)
-- **Current slice:** Phase 1 slice 1 is next on `phase-1-backend-auth`.
+- **Current phase:** Phase 1 on `phase-1-backend-auth`
+- **Current slice:** Marketplace schema and independent access checks.
 - **Baseline commit:** `20c9f90` verified in Git history. Onboarding kit committed as `973e63c`.
 - **Gate (format + analyze + test):** Passed 2026-11-28 on Windows. Pub get succeeded, formatting checked 46 files with zero changes, analyzer found zero issues, and all 17 tests passed.
 - **Android:** Doctor passes, all licenses are accepted, and the debug APK built. ADB listed no physical device. The demo walkthrough and speech packs still need verification on a phone.
@@ -19,7 +19,9 @@ The automated suite covers the Buyer Mode → demo checkout → Seller Studio fl
 
 ## In progress
 
-Phase 1 implementation is ready for a fresh session once Claude Code can connect.
+1. Define the shared schema and enable row-level security as each table is created.
+2. Keep seller approval, listing moderation, and stock checks independent.
+3. Verify the database migrations on a disposable database when available.
 
 ## Blocked / Needs human
 
@@ -33,7 +35,7 @@ Phase 1 implementation is ready for a fresh session once Claude Code can connect
 
 ## Next step
 
-Restore Claude Code connectivity, then open a fresh session on `phase-1-backend-auth` and run `prompts/01-phase1-backend-auth.md`. The first three slices are app config and demo mode, schema migrations, then independent seller and product approval policies. Phase 1 can start with fakes while hosted credentials and phone checks are pending.
+Continue with the schema, RLS policies, and order RPC migrations. The app still uses its local repositories until the Supabase repository bootstrap is wired.
 
 ## Phase checklist
 
@@ -46,6 +48,8 @@ Restore Claude Code connectivity, then open a fresh session on `phase-1-backend-
 - [ ] 6 Integration, testing, hackathon demo · spine S3
 
 Slice-level checklists live in each phase prompt and in `docs/ROADMAP.md`. Tick them here as they complete.
+
+- [x] Phase 1.1 compile-time config classification and demo labels. Gate 2026-11-28 passed with 48 files formatted, zero analyzer issues, and 19 tests.
 
 ## Session log (append only, newest last)
 
