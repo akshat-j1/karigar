@@ -108,6 +108,8 @@ Slice-level checklists live in each phase prompt and in `docs/ROADMAP.md`. Tick 
 
 - [x] Phase 2.9 Provider-checked Sarvam playback and opt-in hands-free controls. Live audio verification pending.
 
+- [x] Phase 2.10 S2 passed with fake voice turns and local SQL. Physical-device S2 is pending keys and a connected phone.
+
 ## Session log (append only, newest last)
 
 - 2026-11-28 — Repo audited, CLAUDE.md, SETUP.md, ROADMAP.md, HANDOFF.md, DECISIONS.md and `prompts/` added. No app code changed.
