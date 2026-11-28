@@ -14,6 +14,7 @@ import '../features/backend/local/local_order_repository.dart';
 import '../features/backend/local/local_preferences_repository.dart';
 import '../features/backend/local/local_seller_repository.dart';
 import '../features/backend/local/local_seller_tools_repository.dart';
+import '../features/backend/local/local_social_repository.dart';
 import '../features/backend/voice/device_speech_service.dart';
 import '../features/backend/voice/local_voice_assistant.dart';
 import '../features/backend/voice/noop_tts_service.dart';
@@ -41,6 +42,7 @@ class MarketStore extends ChangeNotifier {
     SellerToolsRepository? sellerToolsRepository,
     CartRepository? cartRepository,
     OrderRepository? orderRepository,
+    SocialRepository? socialRepository,
     VoiceAssistantService? voiceAssistant,
     SpeechCaptureService? speechCapture,
     TextToSpeechService? ttsService,
@@ -60,6 +62,9 @@ class MarketStore extends ChangeNotifier {
     _tools =
         sellerToolsRepository ??
         LocalSellerToolsRepository(_auth, _sellers, _catalog, _orders);
+    _social =
+        socialRepository ??
+        LocalSocialRepository(preferences: prefs, sellers: _sellers);
     hindi = _preferences.isHindi;
     experience = _preferences.selectedExperience;
     _cart = _cartRepository.cachedCart;
@@ -70,8 +75,12 @@ class MarketStore extends ChangeNotifier {
         orders.bindDemoInventory(catalog);
       }
       _saved.addAll(_preferences.savedProductIds);
+      _followedShopIds.addAll(_social.currentFollowedShopIds);
+      _followerCounts.addAll(_social.currentFollowerCounts);
+      _socialStories = List.unmodifiable(_social.currentStories);
       final sellers = _sellers;
       if (sellers is LocalSellerRepository) _activeShop = sellers.demoShop;
+      if (socialRepository != null) unawaited(refreshSocial());
     } else {
       _authSubscription = _auth.watchAuthState().listen(
         (_) => unawaited(refresh()),
@@ -94,12 +103,15 @@ class MarketStore extends ChangeNotifier {
   late final SellerToolsRepository _tools;
   late final CartRepository _cartRepository;
   final OrderRepository _orders;
+  late final SocialRepository _social;
 
   final VoiceAssistantService voiceAssistant;
   final SpeechCaptureService speechCapture;
   final TextToSpeechService ttsService;
 
   final Set<String> _saved = {};
+  final Set<String> _followedShopIds = {};
+  final Map<String, int> _followerCounts = {};
   StreamSubscription<UserAccount?>? _authSubscription;
   bool _disposed = false;
   int _refreshGeneration = 0;
@@ -109,9 +121,12 @@ class MarketStore extends ChangeNotifier {
   List<Product> _sellerProducts = const [];
   List<Order> _buyerOrders = const [];
   List<Order> _sellerOrders = const [];
+  List<SocialPost> _socialStories = const [];
   final Map<String, SellerShop> _shopsById = {};
   bool isRefreshing = false;
   bool loadFailed = false;
+  bool socialLoadFailed = false;
+  bool isLoadingSocial = false;
   late Cart _cart;
   late bool hindi;
   Experience? experience;
@@ -214,9 +229,12 @@ class MarketStore extends ChangeNotifier {
       _snapshotUserId = userId;
       _activeShop = null;
       _saved.clear();
+      _followedShopIds.clear();
+      _followerCounts.clear();
       _sellerProducts = const [];
       _buyerOrders = const [];
       _sellerOrders = const [];
+      _socialStories = const [];
       _cart = const Cart(isDemo: false);
     }
     loadFailed = false;
@@ -258,6 +276,7 @@ class MarketStore extends ChangeNotifier {
         ..clear()
         ..addAll(saved);
       _cart = cart;
+      await _loadSocialSnapshot(userId: userId, generation: generation);
     } catch (_) {
       if (_refreshGeneration == generation) loadFailed = true;
     } finally {
@@ -270,6 +289,138 @@ class MarketStore extends ChangeNotifier {
 
   String t(String en, String hi) => localize(hindi, en, hi);
   String title(Product item) => t(item.en, item.hi);
+  String storyCaption(SocialPost post) => t(post.captionEn, post.captionHi);
+
+  List<SocialPost> get socialStories =>
+      List<SocialPost>.unmodifiable(_socialStories);
+
+  List<SocialPost> storiesForShop(String shopId) =>
+      List<SocialPost>.unmodifiable(
+        _socialStories.where((post) => post.sellerShopId == shopId),
+      );
+
+  Set<String> get followedShopIds => Set<String>.unmodifiable(_followedShopIds);
+
+  bool isFollowingShop(String shopId) => _followedShopIds.contains(shopId);
+
+  int followerCountForShop(String shopId) => _followerCounts[shopId] ?? 0;
+
+  Future<void> refreshSocial() async {
+    if (_disposed) return;
+    final generation = _refreshGeneration;
+    final userId = currentUser?.id;
+    if (!isDemo && userId == null) return;
+    isLoadingSocial = true;
+    socialLoadFailed = false;
+    _notify();
+    await _loadSocialSnapshot(
+      userId: userId ?? _auth.currentUser?.id,
+      generation: generation,
+    );
+    if (_refreshGeneration == generation && !_disposed) {
+      isLoadingSocial = false;
+      _notify();
+    }
+  }
+
+  Future<void> _loadSocialSnapshot({
+    required String? userId,
+    required int generation,
+  }) async {
+    try {
+      socialLoadFailed = false;
+      final stories = await _social.listStories();
+      if (_refreshGeneration != generation || _disposed) return;
+      final followed = userId == null
+          ? const <String>[]
+          : await _social.listFollowedShopIds(userId);
+      if (_refreshGeneration != generation || _disposed) return;
+      final shopIds = {
+        ...followed,
+        for (final item in publicCatalog)
+          if (item.shopId.isNotEmpty) item.shopId,
+        for (final story in stories) story.sellerShopId,
+        ..._shopsById.keys,
+      }.toList(growable: false);
+      final counts = shopIds.isEmpty
+          ? const <String, int>{}
+          : await _social.getFollowerCounts(shopIds);
+      if (_refreshGeneration != generation || _disposed) return;
+      _socialStories = List<SocialPost>.unmodifiable(stories);
+      _followedShopIds
+        ..clear()
+        ..addAll(followed);
+      _followerCounts.addAll(counts);
+    } catch (_) {
+      if (_refreshGeneration == generation) socialLoadFailed = true;
+    }
+  }
+
+  Future<void> refreshShopSocial(String shopId) async {
+    if (_disposed) return;
+    try {
+      final results = await Future.wait([
+        _social.listStories(shopId: shopId),
+        _social.getFollowerCounts([shopId]),
+      ]);
+      if (_disposed) return;
+      final shopStories = results[0] as List<SocialPost>;
+      final counts = results[1] as Map<String, int>;
+      final merged =
+          [
+            for (final post in _socialStories)
+              if (post.sellerShopId != shopId) post,
+            ...shopStories,
+          ]..sort(
+            (a, b) => (b.createdAt ?? DateTime(0)).compareTo(
+              a.createdAt ?? DateTime(0),
+            ),
+          );
+      _socialStories = List<SocialPost>.unmodifiable(merged);
+      _followerCounts.addAll(counts);
+      _notify();
+    } catch (_) {
+      socialLoadFailed = true;
+      _notify();
+    }
+  }
+
+  Future<bool> toggleFollowShop(String shopId) async {
+    final user = _requireUser();
+    final previousFollowed = Set<String>.from(_followedShopIds);
+    final previousCount = _followerCounts[shopId] ?? 0;
+    final optimistic = !previousFollowed.contains(shopId);
+    if (optimistic) {
+      _followedShopIds.add(shopId);
+      _followerCounts[shopId] = previousCount + 1;
+    } else {
+      _followedShopIds.remove(shopId);
+      _followerCounts[shopId] = math.max(0, previousCount - 1);
+    }
+    _notify();
+    try {
+      final followed = await _social.toggleFollowShop(user.id, shopId);
+      if (followed) {
+        _followedShopIds.add(shopId);
+      } else {
+        _followedShopIds.remove(shopId);
+      }
+      final refreshedCounts = await _social.getFollowerCounts([shopId]);
+      if (refreshedCounts.containsKey(shopId)) {
+        _followerCounts[shopId] = refreshedCounts[shopId]!;
+      }
+      _notify();
+      return followed;
+    } catch (_) {
+      _followedShopIds
+        ..clear()
+        ..addAll(previousFollowed);
+      _followerCounts[shopId] = previousCount;
+      _notify();
+      rethrow;
+    }
+  }
+
   String formatPrice(int amount) => rupees(amount, languageCode: languageCode);
 
   String formatOrderDate(DateTime date) {

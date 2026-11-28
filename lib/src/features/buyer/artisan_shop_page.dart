@@ -8,6 +8,7 @@ import '../../core/theme/design.dart';
 import 'cart_page.dart';
 import 'product_detail_page.dart';
 import 'product_tile.dart';
+import 'story_card.dart';
 
 class ArtisanShopPage extends StatefulWidget {
   const ArtisanShopPage({
@@ -74,10 +75,11 @@ class _ArtisanShopPageState extends State<ArtisanShopPage> {
         });
         return;
       }
-      final items = await store.loadPublicShopProducts(
-        loaded,
-        forceRefresh: force,
-      );
+      final results = await Future.wait([
+        store.loadPublicShopProducts(loaded, forceRefresh: force),
+        store.refreshShopSocial(loaded.id),
+      ]);
+      final items = results[0] as List<Product>;
       if (!mounted) return;
       setState(() {
         _shop = loaded;
@@ -109,6 +111,45 @@ class _ArtisanShopPageState extends State<ArtisanShopPage> {
     );
   }
 
+  Future<void> _toggleFollow(AppLocalizations l10n, SellerShop shop) async {
+    if (!store.isDemo && store.currentUser == null) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(l10n.signInToFollowMessage)));
+      return;
+    }
+    try {
+      final followed = await store.toggleFollowShop(shop.id);
+      if (!mounted) return;
+      final messenger = ScaffoldMessenger.of(context);
+      messenger.hideCurrentSnackBar();
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(
+            followed
+                ? l10n.followedShopFeedback(shop.shopName)
+                : l10n.unfollowedShopFeedback(shop.shopName),
+          ),
+        ),
+      );
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(l10n.refreshError)));
+    }
+  }
+
+  Product? _linkedProduct(SocialPost post, List<Product> shopProducts) {
+    for (final productId in post.productIds) {
+      for (final product in shopProducts) {
+        if (product.id == productId) return product;
+      }
+      for (final product in store.publicCatalog) {
+        if (product.id == productId) return product;
+      }
+    }
+    return null;
+  }
+
   @override
   Widget build(BuildContext context) => AnimatedBuilder(
     animation: store,
@@ -121,6 +162,9 @@ class _ArtisanShopPageState extends State<ArtisanShopPage> {
           : _products
                 .where((item) => item.isOfferedForSale(shop))
                 .toList(growable: false);
+      final shopStories = shop == null || !shop.isApproved
+          ? const <SocialPost>[]
+          : store.storiesForShop(shop.id);
 
       return Scaffold(
         appBar: AppBar(
@@ -203,6 +247,56 @@ class _ArtisanShopPageState extends State<ArtisanShopPage> {
                               ),
                             ),
                           ),
+                        if (shopStories.isNotEmpty) ...[
+                          SliverPadding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: AppSpacing.lg,
+                            ),
+                            sliver: SliverToBoxAdapter(
+                              child: Padding(
+                                padding: const EdgeInsets.only(
+                                  bottom: AppSpacing.sm,
+                                ),
+                                child: Text(
+                                  l10n.shopStoriesHeading,
+                                  style: Theme.of(context).textTheme.titleLarge
+                                      ?.copyWith(fontWeight: FontWeight.bold),
+                                ),
+                              ),
+                            ),
+                          ),
+                          SliverToBoxAdapter(
+                            child: SizedBox(
+                              height: 248,
+                              child: ListView.separated(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: AppSpacing.lg,
+                                ),
+                                scrollDirection: Axis.horizontal,
+                                itemCount: shopStories.length,
+                                separatorBuilder: (_, _) =>
+                                    const SizedBox(width: AppSpacing.sm),
+                                itemBuilder: (context, index) {
+                                  final story = shopStories[index];
+                                  final linked = _linkedProduct(
+                                    story,
+                                    liveProducts,
+                                  );
+                                  return StoryCard(
+                                    post: story,
+                                    store: store,
+                                    onOpenProduct: linked == null
+                                        ? null
+                                        : () => _openProduct(linked),
+                                  );
+                                },
+                              ),
+                            ),
+                          ),
+                          const SliverToBoxAdapter(
+                            child: SizedBox(height: AppSpacing.lg),
+                          ),
+                        ],
                       ],
                     ),
                   ),
@@ -295,6 +389,37 @@ class _ArtisanShopPageState extends State<ArtisanShopPage> {
                       ),
                     ],
                   ),
+                ),
+              ],
+            ),
+            const SizedBox(height: AppSpacing.sm),
+            Wrap(
+              spacing: 12,
+              runSpacing: 8,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                if (store.isFollowingShop(shop.id))
+                  FilledButton.icon(
+                    onPressed: () => _toggleFollow(l10n, shop),
+                    style: FilledButton.styleFrom(
+                      visualDensity: VisualDensity.compact,
+                    ),
+                    icon: const Icon(Icons.check, size: 18),
+                    label: Text(l10n.followingShopButton),
+                  )
+                else
+                  OutlinedButton.icon(
+                    onPressed: () => _toggleFollow(l10n, shop),
+                    style: OutlinedButton.styleFrom(
+                      visualDensity: VisualDensity.compact,
+                    ),
+                    icon: const Icon(Icons.person_add_alt_1_outlined, size: 18),
+                    label: Text(l10n.followShopButton),
+                  ),
+                Text(
+                  l10n.followersCountLabel(store.followerCountForShop(shop.id)),
+                  style: Theme.of(context).textTheme.bodySmall
+                      ?.copyWith(color: rust, fontWeight: FontWeight.w600),
                 ),
               ],
             ),

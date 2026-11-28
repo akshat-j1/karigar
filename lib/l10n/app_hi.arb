@@ -212,5 +212,17 @@
   "shopProductsEmpty": "इस स्टूडियो में अभी स्टॉक में कोई स्वीकृत उत्पाद नहीं है।",
   "artisanStudiosHeading": "कारीगर स्टूडियो",
   "clearFiltersButton": "फ़िल्टर हटाएँ",
-  "retryButton": "पुनः प्रयास करें"
+  "retryButton": "पुनः प्रयास करें",
+  "followShopButton": "फ़ॉलो करें",
+  "followingShopButton": "फ़ॉलो कर रहे हैं",
+  "followersCountLabel": "{count, plural, =1{1 फ़ॉलोअर} other{{count} फ़ॉलोअर्स}}",
+  "artisanStoriesHeading": "कारीगरों की कहानियाँ",
+  "followingFilterLabel": "फ़ॉलो किए गए",
+  "shopStoriesHeading": "स्टूडियो कहानियाँ",
+  "shopStoriesEmpty": "अभी कोई स्टूडियो कहानी साझा नहीं की गई है।",
+  "followingEmptyState": "उनकी कहानियाँ और शिल्प देखने के लिए कारीगर दुकानों को फ़ॉलो करें।",
+  "viewLinkedCraftButton": "शिल्प देखें",
+  "signInToFollowMessage": "कारीगरों को फ़ॉलो करने के लिए कृपया साइन इन करें।",
+  "followedShopFeedback": "{shop} को फ़ॉलो किया गया।",
+  "unfollowedShopFeedback": "{shop} को अनफ़ॉलो किया गया।"
 }

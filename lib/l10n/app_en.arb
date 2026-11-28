@@ -280,5 +280,38 @@
   "shopProductsEmpty": "No approved crafts in stock from this studio right now.",
   "artisanStudiosHeading": "Artisan studios",
   "clearFiltersButton": "Clear filters",
-  "retryButton": "Retry"
+  "retryButton": "Retry",
+  "followShopButton": "Follow",
+  "followingShopButton": "Following",
+  "followersCountLabel": "{count, plural, =1{1 follower} other{{count} followers}}",
+  "@followersCountLabel": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "artisanStoriesHeading": "Artisan stories",
+  "followingFilterLabel": "Following",
+  "shopStoriesHeading": "Studio stories",
+  "shopStoriesEmpty": "No studio stories shared yet.",
+  "followingEmptyState": "Follow artisan shops to see their stories and crafts here.",
+  "viewLinkedCraftButton": "View craft",
+  "signInToFollowMessage": "Please sign in to follow artisans.",
+  "followedShopFeedback": "Following {shop}.",
+  "@followedShopFeedback": {
+    "placeholders": {
+      "shop": {
+        "type": "String"
+      }
+    }
+  },
+  "unfollowedShopFeedback": "Unfollowed {shop}.",
+  "@unfollowedShopFeedback": {
+    "placeholders": {
+      "shop": {
+        "type": "String"
+      }
+    }
+  }
 }

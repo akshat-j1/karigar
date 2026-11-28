@@ -69,10 +69,12 @@ void main() {
       await tester.scrollUntilVisible(
         studioChip,
         300,
-        scrollable: find.descendant(
-          of: find.byType(CustomScrollView),
-          matching: find.byType(Scrollable),
-        ),
+        scrollable: find
+            .descendant(
+              of: find.byType(CustomScrollView),
+              matching: find.byType(Scrollable),
+            )
+            .first,
       );
       await _tap(tester, studioChip);
       expect(find.byType(ArtisanShopPage), findsOneWidget);

@@ -1375,6 +1375,78 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Retry'**
   String get retryButton;
+
+  /// No description provided for @followShopButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Follow'**
+  String get followShopButton;
+
+  /// No description provided for @followingShopButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Following'**
+  String get followingShopButton;
+
+  /// No description provided for @followersCountLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 follower} other{{count} followers}}'**
+  String followersCountLabel(int count);
+
+  /// No description provided for @artisanStoriesHeading.
+  ///
+  /// In en, this message translates to:
+  /// **'Artisan stories'**
+  String get artisanStoriesHeading;
+
+  /// No description provided for @followingFilterLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Following'**
+  String get followingFilterLabel;
+
+  /// No description provided for @shopStoriesHeading.
+  ///
+  /// In en, this message translates to:
+  /// **'Studio stories'**
+  String get shopStoriesHeading;
+
+  /// No description provided for @shopStoriesEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No studio stories shared yet.'**
+  String get shopStoriesEmpty;
+
+  /// No description provided for @followingEmptyState.
+  ///
+  /// In en, this message translates to:
+  /// **'Follow artisan shops to see their stories and crafts here.'**
+  String get followingEmptyState;
+
+  /// No description provided for @viewLinkedCraftButton.
+  ///
+  /// In en, this message translates to:
+  /// **'View craft'**
+  String get viewLinkedCraftButton;
+
+  /// No description provided for @signInToFollowMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Please sign in to follow artisans.'**
+  String get signInToFollowMessage;
+
+  /// No description provided for @followedShopFeedback.
+  ///
+  /// In en, this message translates to:
+  /// **'Following {shop}.'**
+  String followedShopFeedback(String shop);
+
+  /// No description provided for @unfollowedShopFeedback.
+  ///
+  /// In en, this message translates to:
+  /// **'Unfollowed {shop}.'**
+  String unfollowedShopFeedback(String shop);
 }
 
 class _AppLocalizationsDelegate

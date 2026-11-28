@@ -705,4 +705,54 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get retryButton => 'पुनः प्रयास करें';
+
+  @override
+  String get followShopButton => 'फ़ॉलो करें';
+
+  @override
+  String get followingShopButton => 'फ़ॉलो कर रहे हैं';
+
+  @override
+  String followersCountLabel(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count फ़ॉलोअर्स',
+      one: '1 फ़ॉलोअर',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get artisanStoriesHeading => 'कारीगरों की कहानियाँ';
+
+  @override
+  String get followingFilterLabel => 'फ़ॉलो किए गए';
+
+  @override
+  String get shopStoriesHeading => 'स्टूडियो कहानियाँ';
+
+  @override
+  String get shopStoriesEmpty => 'अभी कोई स्टूडियो कहानी साझा नहीं की गई है।';
+
+  @override
+  String get followingEmptyState =>
+      'उनकी कहानियाँ और शिल्प देखने के लिए कारीगर दुकानों को फ़ॉलो करें।';
+
+  @override
+  String get viewLinkedCraftButton => 'शिल्प देखें';
+
+  @override
+  String get signInToFollowMessage =>
+      'कारीगरों को फ़ॉलो करने के लिए कृपया साइन इन करें।';
+
+  @override
+  String followedShopFeedback(String shop) {
+    return '$shop को फ़ॉलो किया गया।';
+  }
+
+  @override
+  String unfollowedShopFeedback(String shop) {
+    return '$shop को अनफ़ॉलो किया गया।';
+  }
 }

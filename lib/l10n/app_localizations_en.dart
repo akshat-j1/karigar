@@ -709,4 +709,53 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get retryButton => 'Retry';
+
+  @override
+  String get followShopButton => 'Follow';
+
+  @override
+  String get followingShopButton => 'Following';
+
+  @override
+  String followersCountLabel(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count followers',
+      one: '1 follower',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get artisanStoriesHeading => 'Artisan stories';
+
+  @override
+  String get followingFilterLabel => 'Following';
+
+  @override
+  String get shopStoriesHeading => 'Studio stories';
+
+  @override
+  String get shopStoriesEmpty => 'No studio stories shared yet.';
+
+  @override
+  String get followingEmptyState =>
+      'Follow artisan shops to see their stories and crafts here.';
+
+  @override
+  String get viewLinkedCraftButton => 'View craft';
+
+  @override
+  String get signInToFollowMessage => 'Please sign in to follow artisans.';
+
+  @override
+  String followedShopFeedback(String shop) {
+    return 'Following $shop.';
+  }
+
+  @override
+  String unfollowedShopFeedback(String shop) {
+    return 'Unfollowed $shop.';
+  }
 }

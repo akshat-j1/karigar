@@ -16,6 +16,7 @@ import 'src/features/backend/supabase/supabase_catalog_repository.dart';
 import 'src/features/backend/supabase/supabase_order_repository.dart';
 import 'src/features/backend/supabase/supabase_seller_repository.dart';
 import 'src/features/backend/supabase/supabase_seller_tools_repository.dart';
+import 'src/features/backend/supabase/supabase_social_repository.dart';
 import 'src/features/buyer/buyer_home.dart';
 import 'src/features/backend/voice/device_speech_service.dart';
 import 'src/features/backend/voice/recorded_speech_service.dart';
@@ -76,6 +77,7 @@ class _KarigarSessionState extends State<_KarigarSession> {
       productPhotoRepository: SupabaseProductMediaUpload(client),
       cartRepository: SupabaseCartRepository(client, catalog),
       orderRepository: SupabaseOrderRepository(client, preferences),
+      socialRepository: SupabaseSocialRepository(client),
       voiceAssistant: SupabaseVoiceAssistant(voiceTransport),
       speechCapture: RecordedSpeechService(
         SupabaseAudioTranscription(voiceTransport),

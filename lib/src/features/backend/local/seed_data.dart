@@ -187,3 +187,38 @@ const catalog = <Product>[
     ],
   ),
 ];
+
+final List<SocialPost> demoSocialPosts = [
+  SocialPost(
+    id: 'story_lakshmi_kiln',
+    sellerShopId: demoSellerShopId,
+    authorUserId: demoSellerUserId,
+    captionEn: 'Unloading a fresh terracotta batch at dawn in Jaipur — clay diyas ready for evening warm light.',
+    captionHi:
+        'जयपुर में भोर के समय पके मिट्टी के दीयों का नया बैच निकाला जा रहा है।',
+    productIds: const ['diyas', 'vases'],
+    mediaUrlOrAsset: 'diyas',
+    createdAt: DateTime.utc(2026, 3, 4, 8, 30),
+  ),
+  SocialPost(
+    id: 'story_thread_loom',
+    sellerShopId: 'shop_thread_and_loom',
+    authorUserId: 'demo_seller_thread',
+    captionEn: 'Inside our Varanasi weaving pit-loom: silk warp threads set for this week’s handloom saris.',
+    captionHi: 'वाराणसी के हमारे पिट-लूम में इस सप्ताह की हथकरघा साड़ियों के लिए रेशमी ताना तैयार।',
+    productIds: const ['textile'],
+    mediaUrlOrAsset: 'textile',
+    createdAt: DateTime.utc(2026, 3, 5, 11, 15),
+  ),
+  SocialPost(
+    id: 'story_kora_reed',
+    sellerShopId: 'shop_kora_studio',
+    authorUserId: 'demo_seller_kora',
+    captionEn: 'Sun-cured Assam river reed braided by hand into sturdy everyday storage baskets.',
+    captionHi:
+        'असम की धूप में सुखाई सरकंडे की टहनियों से हाथ से बुनी मजबूत टोकरियाँ।',
+    productIds: const ['basket'],
+    mediaUrlOrAsset: 'basket',
+    createdAt: DateTime.utc(2026, 3, 6, 15, 45),
+  ),
+];
