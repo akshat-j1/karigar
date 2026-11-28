@@ -5,8 +5,8 @@ Single source of truth for "where are we". Read first, update last. Keep it shor
 ## Snapshot
 
 - **Date:** 2026-11-28
-- **Current phase:** Phase 1 on `phase-1-backend-auth`
-- **Current slice:** Offline slices complete. Hosted S1 pending credentials.
+- **Current phase:** Phase 2 on `phase-2-voice-seller-studio`
+- **Current slice:** Shared voice request guard. Phase 1 offline exit checks passed and hosted S1 remains pending.
 - **Baseline commit:** `20c9f90` verified in Git history. Onboarding kit committed as `973e63c`.
 - **Gate (format + analyze + test):** Passed 2026-11-28 on Windows without keys or network. Offline pub get succeeded, formatting checked 61 files with zero changes, analyzer found zero issues, and all 25 tests passed.
 - **Android:** Doctor passes, all licenses are accepted, and the debug APK built. ADB listed no physical device. The demo walkthrough and speech packs still need verification on a phone.
@@ -16,6 +16,12 @@ Single source of truth for "where are we". Read first, update last. Keep it shor
 ## What works now
 
 The offline suite covers email auth with fakes, the typed S1 journey, the demo checkout and voice fallback, and language/mode persistence. Seller Studio reads order item snapshots even after products sell out. Native PostgreSQL passed the marketplace and media SQL assertions with minimal Auth and Storage schema fixtures. Two simultaneous database connections verified the last-unit stock lock and idempotent retries.
+
+## In progress
+
+1. Validate bearer sessions with Supabase Auth before processing any audio or text.
+2. Enforce persistent per-user limits and bounded request reads without logging speech.
+3. Build and test vendor adapters and the S2 flow offline. Hosted and physical-device checks need access.
 
 ## S1 verification · 2026-11-28
 
@@ -32,6 +38,7 @@ The offline suite covers email auth with fakes, the typed S1 journey, the demo c
 
 ## Needs human
 
+- [ ] Set Sarvam and Groq credentials in the dev project's Edge Function secrets. Use an Android device for the live S2 correction and order query. [Setup §5](SETUP.md#5-edge-function-secrets-phase-2)
 - [ ] Put the dev Supabase project URL and public anon or publishable key in the ignored `.env.dev.json`, then sign in to the CLI and link the dev project. Hosted migration application and real S1 wait on this setup. [Setup §4](SETUP.md#4-supabase-phase-1)
 - [ ] Use separate seller and buyer sessions for hosted S1, with an admin account or SQL Editor access for the two approvals. [S1 steps](SETUP.md#verify-the-database-locally)
 
@@ -80,6 +87,10 @@ Slice-level checklists live in each phase prompt and in `docs/ROADMAP.md`. Tick 
 - [x] Client configuration contains the project URL and public client key only. Secret-pattern matches in the branch diff are placeholders, configuration names, test fixtures, or documentation references.
 - [x] S1 passed with fakes. Real-backend S1 is explicitly pending credentials.
 - [x] Independent phase review ran, findings were fixed, and this handoff was updated.
+
+## Phase 2 slices
+
+- [x] Phase 2.1 Voice request guard, JWT verification, CORS, time and size caps, and per-user rate limits.
 
 ## Session log (append only, newest last)
 
