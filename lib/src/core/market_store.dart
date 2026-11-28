@@ -80,7 +80,7 @@ class MarketStore extends ChangeNotifier {
       _socialStories = List.unmodifiable(_social.currentStories);
       final sellers = _sellers;
       if (sellers is LocalSellerRepository) _activeShop = sellers.demoShop;
-      if (socialRepository != null) unawaited(refreshSocial());
+      unawaited(refreshSocial());
     } else {
       _authSubscription = _auth.watchAuthState().listen(
         (_) => unawaited(refresh()),
@@ -189,6 +189,8 @@ class MarketStore extends ChangeNotifier {
     final shop = await _sellers.getShopById(shopId);
     if (shop != null && (isDemo || shop.isApproved)) {
       _shopsById[shopId] = shop;
+    } else {
+      _shopsById.remove(shopId);
     }
     return shop;
   }
@@ -351,6 +353,24 @@ class MarketStore extends ChangeNotifier {
         ..clear()
         ..addAll(followed);
       _followerCounts.addAll(counts);
+      final knownShopIds = {
+        ..._shopsById.keys,
+        for (final item in publicCatalog)
+          if (item.shopId.isNotEmpty) item.shopId,
+      };
+      final missingShopIds = {
+        for (final story in stories)
+          if (!knownShopIds.contains(story.sellerShopId)) story.sellerShopId,
+      };
+      if (missingShopIds.isNotEmpty) {
+        await Future.wait(
+          missingShopIds.map((shopId) async {
+            try {
+              await loadShop(shopId);
+            } catch (_) {}
+          }),
+        );
+      }
     } catch (_) {
       if (_refreshGeneration == generation) socialLoadFailed = true;
     }
@@ -690,7 +710,9 @@ class MarketStore extends ChangeNotifier {
     final live = publicCatalog
         .where((entry) => entry.id == item.id)
         .firstOrNull;
-    if (live == null) return item;
+    if (live == null) {
+      return publicCatalog.isNotEmpty ? item.copyWith(stockCount: 0) : item;
+    }
     final availableStock = math.min(item.stockCount, live.stockCount);
     final approved =
         item.moderationStatus.isPubliclyVisible &&
@@ -848,6 +870,9 @@ class MarketStore extends ChangeNotifier {
             final catalogEntry = publicCatalog
                 .where((item) => item.id == line.product.id)
                 .firstOrNull;
+            if (publicCatalog.isNotEmpty && catalogEntry == null) {
+              throw StateError('Product unavailable');
+            }
             final available = catalogEntry ?? line.product;
             if (!available.moderationStatus.isPubliclyVisible ||
                 available.stockCount < line.quantity) {

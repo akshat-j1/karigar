@@ -115,13 +115,15 @@ void main() {
       );
       final sellers = _FlakySellerRepository(
         initialShops: [...demoSellerShops, pendingShop],
-      )..failNextGet = true;
+      );
       final store = MarketStore(
         prefs,
         authRepository: LocalAuthRepository(),
         sellerRepository: sellers,
       );
       addTearDown(store.dispose);
+      await store.refreshSocial();
+      sellers.failNextGet = true;
 
       await tester.binding.setSurfaceSize(const Size(1280, 800));
       addTearDown(() => tester.binding.setSurfaceSize(null));

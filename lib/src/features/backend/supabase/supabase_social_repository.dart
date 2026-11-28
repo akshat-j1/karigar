@@ -24,7 +24,7 @@ class SupabaseSocialRepository implements SocialRepository {
 
   @override
   Future<List<SocialPost>> listStories({String? shopId}) async {
-    var query = _client.from('social_posts').select().eq('is_published', true);
+    var query = _client.from('public_social_posts').select();
     if (shopId != null) {
       query = query.eq('shop_id', shopId);
     }

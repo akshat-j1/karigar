@@ -147,7 +147,7 @@ begin
 end;
 $$;
 
--- 5. Suspending the shop hides its story and hides its follower count immediately.
+-- 5. Suspending the shop hides its story from buyers and owner public feeds, and hides its follower count immediately.
 reset role;
 update public.seller_profiles set approval_status = 'suspended' where id = current_setting('test.social_shop')::uuid;
 
@@ -155,11 +155,20 @@ set local role authenticated;
 select set_config('request.jwt.claim.sub', '10000000-0000-0000-0000-000000000102', true);
 do $$
 begin
-  if exists (select 1 from public.social_posts where shop_id = current_setting('test.social_shop')::uuid) then
+  if exists (select 1 from public.public_social_posts where shop_id = current_setting('test.social_shop')::uuid) then
     raise exception 'Suspended shop story still visible to buyer';
   end if;
   if exists (select 1 from public.shop_follower_counts(array[current_setting('test.social_shop')::uuid])) then
     raise exception 'Suspended shop follower count still visible';
+  end if;
+end;
+$$;
+
+select set_config('request.jwt.claim.sub', '10000000-0000-0000-0000-000000000101', true);
+do $$
+begin
+  if exists (select 1 from public.public_social_posts where shop_id = current_setting('test.social_shop')::uuid) then
+    raise exception 'Owner buyer feed leaked suspended shop story';
   end if;
 end;
 $$;

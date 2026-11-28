@@ -2,6 +2,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../core/contracts/contracts.dart';
 import '../../../core/repositories/repositories.dart';
+import 'local_seller_repository.dart';
 import 'seed_data.dart';
 
 class LocalSocialRepository implements SocialRepository {
@@ -22,6 +23,15 @@ class LocalSocialRepository implements SocialRepository {
              },
        ) {
     _hydrateFollows(demoBuyerUserId);
+    if (sellers == null || sellers.runtimeType == LocalSellerRepository) {
+      final approvedIds = {
+        for (final shop in demoSellerShops)
+          if (shop.isApproved) shop.id,
+      };
+      _visibleStories = List<SocialPost>.unmodifiable(
+        _stories.where((post) => approvedIds.contains(post.sellerShopId)),
+      );
+    }
   }
 
   static const _followPrefix = 'karigar_follows_';

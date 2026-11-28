@@ -3,8 +3,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/contracts/contracts.dart';
 import '../../core/contracts/seller_tools.dart';
+import '../../core/localization/order_status_label.dart';
 import '../../core/market_store.dart';
-import '../buyer/order_receipt_dialog.dart';
 
 String sellerOrderStatus(AppLocalizations l10n, OrderStatus status) =>
     orderStatusLabel(l10n, status);

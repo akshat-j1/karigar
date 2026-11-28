@@ -124,7 +124,8 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
   }
 
   Future<void> buy() async {
-    if (busy) return;
+    if (busy || widget.store.isSavingOrder) return;
+    final live = _liveItem;
     final l10n = AppLocalizations.of(context)!;
     setState(() => busy = true);
     try {
@@ -134,8 +135,8 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
           title: Text(l10n.confirmDemoOrderTitle),
           content: Text(
             l10n.confirmDemoOrderBody(
-              widget.store.title(widget.item),
-              widget.store.formatPrice(widget.item.price),
+              widget.store.title(live),
+              widget.store.formatPrice(live.price),
             ),
           ),
           actions: [
@@ -151,7 +152,7 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
         ),
       );
       if (!mounted || answer != true) return;
-      await widget.store.checkout(widget.item);
+      await widget.store.checkout(live);
       if (!mounted) return;
       ScaffoldMessenger.of(context)
           .showSnackBar(SnackBar(content: Text(l10n.demoOrderPlaced)));

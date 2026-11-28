@@ -239,4 +239,35 @@ void main() {
       expect(find.text('Please sign in to follow artisans.'), findsOneWidget);
     },
   );
+
+  testWidgets(
+    'default demo MarketStore renders Artisan stories on BuyerHome launch',
+    (tester) async {
+      SharedPreferences.setMockInitialValues({'mode': 'buyer'});
+      final prefs = await SharedPreferences.getInstance();
+      final store = MarketStore(prefs);
+      addTearDown(store.dispose);
+
+      expect(store.socialStories, isNotEmpty);
+
+      await tester.binding.setSurfaceSize(const Size(430, 900));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+
+      await tester.pumpWidget(KarigarApp(store: store));
+      await tester.pumpAndSettle();
+
+      final storiesHeading = find.text('Artisan stories');
+      await tester.scrollUntilVisible(
+        storiesHeading,
+        300,
+        scrollable: find
+            .descendant(
+              of: find.byType(CustomScrollView),
+              matching: find.byType(Scrollable),
+            )
+            .first,
+      );
+      expect(storiesHeading, findsOneWidget);
+    },
+  );
 }
