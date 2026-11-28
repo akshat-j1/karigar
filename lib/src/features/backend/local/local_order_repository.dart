@@ -120,8 +120,17 @@ class LocalOrderRepository implements OrderRepository {
     if (cart.isEmpty) {
       throw StateError('Cannot place an order with an empty cart');
     }
-    final placedAt = now ?? DateTime.now();
     final first = cart.items.first.product;
+    if (cart.items.any((item) => item.product.shopId != first.shopId)) {
+      throw ArgumentError('An order must contain items from one shop');
+    }
+    for (final item in cart.items) {
+      if (!item.product.moderationStatus.isPubliclyVisible ||
+          item.product.stockCount < item.quantity) {
+        throw StateError('Product unavailable');
+      }
+    }
+    final placedAt = now ?? DateTime.now();
     final items = [
       for (var i = 0; i < cart.items.length; i++)
         OrderItem(
@@ -153,6 +162,15 @@ class LocalOrderRepository implements OrderRepository {
   }
 
   Future<Order> _place(Order order) async {
+    for (final item in order.items) {
+      if (item.quantity <= 0 || item.quantity > Cart.maxLineQuantity) {
+        throw ArgumentError.value(
+          item.quantity,
+          'quantity',
+          'Invalid quantity',
+        );
+      }
+    }
     final inventory = _inventory;
     if (inventory != null) {
       final available = {

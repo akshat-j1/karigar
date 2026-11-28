@@ -19,7 +19,7 @@ Seller speaks in Hindi → AI creates shop and product → seller confirms → a
 | 1 Authentication and shared backend (highest priority) | Supabase auth + DB + storage + RLS; local demo data replaced by shared data, demo mode retained | baseline green |
 | 2 Voice-first Seller Studio | Create shops/products by speech; Sarvam STT + Groq; Hindi/English/Hinglish; confirmations, corrections, voice navigation; optional TTS and hands-free (off by default) | 1 |
 | 3 Seller verification and business tools | Voice-guided onboarding, photo upload with quality guidance, admin approval, orders/inventory/earnings/basic khata | 1, 2 |
-| 4 Pinterest-style buyer marketplace | Masonry feed polish, artisan profiles/stories/short videos, search/categories/saves/follows, cart and simulated checkout tied to seller orders | 1, 3 |
+| 4 Pinterest-style buyer marketplace | Masonry feed polish, artisan storefronts/image stories, search/categories/saves/follows, multi-shop cart and simulated checkout with buyer receipts | 1, 3 |
 | 5 Multilingual expansion and polish | Complete Hindi/English, Marathi then others as verified, animations, accessibility, performance, real-device voice tests | 2–4 |
 | 6 Integration, testing, hackathon demo | Seller-to-buyer journey, permissions/security/error handling, fallbacks, signed release APK, recorded demo | all |
 
@@ -38,4 +38,4 @@ Detailed slices with acceptance checks are in:
 
 ## Cut line if time runs out
 
-Keep: S1 → S2 → S3 path, demo mode fallback, Hindi/English. Cut first: short videos, follows, Marathi and other languages, hands-free mode, TTS, khata beyond a simple ledger list.
+Keep: S1 → S2 → S3 path, demo mode fallback, Hindi/English. Cut first: short videos, Marathi and other languages, hands-free mode, TTS, khata beyond a simple ledger list. Image-first artisan stories and shop follows are implemented in Phase 4 while short video playback remains deferred.

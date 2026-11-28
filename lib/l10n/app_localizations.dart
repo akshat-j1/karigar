@@ -1099,6 +1099,354 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Try asking for today’s order count or say “show orders”.'**
   String get sellerUnknownIntentReply;
+
+  /// No description provided for @cartTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Cart'**
+  String get cartTooltip;
+
+  /// No description provided for @cartTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your cart'**
+  String get cartTitle;
+
+  /// No description provided for @cartItemCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 item} other{{count} items}}'**
+  String cartItemCount(int count);
+
+  /// No description provided for @addToCartButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Add to cart'**
+  String get addToCartButton;
+
+  /// No description provided for @addedToCart.
+  ///
+  /// In en, this message translates to:
+  /// **'Added to cart.'**
+  String get addedToCart;
+
+  /// No description provided for @viewCartButton.
+  ///
+  /// In en, this message translates to:
+  /// **'View cart'**
+  String get viewCartButton;
+
+  /// No description provided for @inCartCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} in cart'**
+  String inCartCount(int count);
+
+  /// No description provided for @outOfStockLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Out of stock'**
+  String get outOfStockLabel;
+
+  /// No description provided for @cartStockLimitReached.
+  ///
+  /// In en, this message translates to:
+  /// **'Maximum available stock is already in your cart.'**
+  String get cartStockLimitReached;
+
+  /// No description provided for @emptyCartMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Your cart is empty. Explore handmade crafts to add items.'**
+  String get emptyCartMessage;
+
+  /// No description provided for @browseMarketButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Browse market'**
+  String get browseMarketButton;
+
+  /// No description provided for @clearCartButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear cart'**
+  String get clearCartButton;
+
+  /// No description provided for @decreaseQuantityTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Decrease quantity'**
+  String get decreaseQuantityTooltip;
+
+  /// No description provided for @increaseQuantityTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Increase quantity'**
+  String get increaseQuantityTooltip;
+
+  /// No description provided for @removeFromCartTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove item'**
+  String get removeFromCartTooltip;
+
+  /// No description provided for @shopSubtotalLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Shop subtotal'**
+  String get shopSubtotalLabel;
+
+  /// No description provided for @subtotalLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Subtotal'**
+  String get subtotalLabel;
+
+  /// No description provided for @separateShopOrdersNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Orders by shop ({count, plural, =1{1 order} other{{count} separate orders}})'**
+  String separateShopOrdersNote(int count);
+
+  /// No description provided for @demoCheckoutNotice.
+  ///
+  /// In en, this message translates to:
+  /// **'Demo checkout — no real payment collected'**
+  String get demoCheckoutNotice;
+
+  /// No description provided for @checkoutAllShopsButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Place demo orders'**
+  String get checkoutAllShopsButton;
+
+  /// No description provided for @retryRemainingShopsButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Retry remaining shops'**
+  String get retryRemainingShopsButton;
+
+  /// No description provided for @checkoutCompleteTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Orders placed'**
+  String get checkoutCompleteTitle;
+
+  /// No description provided for @checkoutPartialTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Some shop orders need attention'**
+  String get checkoutPartialTitle;
+
+  /// No description provided for @checkoutPartialHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Completed shop orders were removed from your cart and will not be ordered again on retry.'**
+  String get checkoutPartialHint;
+
+  /// No description provided for @checkoutShopFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not complete order for {shop}. Check stock or try again.'**
+  String checkoutShopFailed(String shop);
+
+  /// No description provided for @orderReceiptTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Order receipt'**
+  String get orderReceiptTitle;
+
+  /// No description provided for @orderReferenceLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Order reference'**
+  String get orderReferenceLabel;
+
+  /// No description provided for @orderStatusLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Status'**
+  String get orderStatusLabel;
+
+  /// No description provided for @orderPaymentLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment'**
+  String get orderPaymentLabel;
+
+  /// No description provided for @demoPaymentSimulated.
+  ///
+  /// In en, this message translates to:
+  /// **'Demo payment — no real money collected'**
+  String get demoPaymentSimulated;
+
+  /// No description provided for @buyerOrdersHeading.
+  ///
+  /// In en, this message translates to:
+  /// **'Order history'**
+  String get buyerOrdersHeading;
+
+  /// No description provided for @continueShoppingButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue shopping'**
+  String get continueShoppingButton;
+
+  /// No description provided for @previousPhotoTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous photo'**
+  String get previousPhotoTooltip;
+
+  /// No description provided for @nextPhotoTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Next photo'**
+  String get nextPhotoTooltip;
+
+  /// No description provided for @inStockCount.
+  ///
+  /// In en, this message translates to:
+  /// **'In stock ({count} available)'**
+  String inStockCount(int count);
+
+  /// No description provided for @lowStockCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Only {count} left'**
+  String lowStockCount(int count);
+
+  /// No description provided for @craftStoryHeading.
+  ///
+  /// In en, this message translates to:
+  /// **'Craft story'**
+  String get craftStoryHeading;
+
+  /// No description provided for @artisanByLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Artisan: {name}'**
+  String artisanByLabel(String name);
+
+  /// No description provided for @visitShopButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Visit shop'**
+  String get visitShopButton;
+
+  /// No description provided for @shopNotAvailable.
+  ///
+  /// In en, this message translates to:
+  /// **'This shop storefront is not publicly available.'**
+  String get shopNotAvailable;
+
+  /// No description provided for @loadingShopLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading storefront...'**
+  String get loadingShopLabel;
+
+  /// No description provided for @shopProductsHeading.
+  ///
+  /// In en, this message translates to:
+  /// **'Available crafts'**
+  String get shopProductsHeading;
+
+  /// No description provided for @shopProductsEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No approved crafts in stock from this studio right now.'**
+  String get shopProductsEmpty;
+
+  /// No description provided for @artisanStudiosHeading.
+  ///
+  /// In en, this message translates to:
+  /// **'Artisan studios'**
+  String get artisanStudiosHeading;
+
+  /// No description provided for @clearFiltersButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear filters'**
+  String get clearFiltersButton;
+
+  /// No description provided for @retryButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Retry'**
+  String get retryButton;
+
+  /// No description provided for @followShopButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Follow'**
+  String get followShopButton;
+
+  /// No description provided for @followingShopButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Following'**
+  String get followingShopButton;
+
+  /// No description provided for @followersCountLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 follower} other{{count} followers}}'**
+  String followersCountLabel(int count);
+
+  /// No description provided for @artisanStoriesHeading.
+  ///
+  /// In en, this message translates to:
+  /// **'Artisan stories'**
+  String get artisanStoriesHeading;
+
+  /// No description provided for @followingFilterLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Following'**
+  String get followingFilterLabel;
+
+  /// No description provided for @shopStoriesHeading.
+  ///
+  /// In en, this message translates to:
+  /// **'Studio stories'**
+  String get shopStoriesHeading;
+
+  /// No description provided for @shopStoriesEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No studio stories shared yet.'**
+  String get shopStoriesEmpty;
+
+  /// No description provided for @followingEmptyState.
+  ///
+  /// In en, this message translates to:
+  /// **'Follow artisan shops to see their stories and crafts here.'**
+  String get followingEmptyState;
+
+  /// No description provided for @viewLinkedCraftButton.
+  ///
+  /// In en, this message translates to:
+  /// **'View craft'**
+  String get viewLinkedCraftButton;
+
+  /// No description provided for @signInToFollowMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Please sign in to follow artisans.'**
+  String get signInToFollowMessage;
+
+  /// No description provided for @followedShopFeedback.
+  ///
+  /// In en, this message translates to:
+  /// **'Following {shop}.'**
+  String followedShopFeedback(String shop);
+
+  /// No description provided for @unfollowedShopFeedback.
+  ///
+  /// In en, this message translates to:
+  /// **'Unfollowed {shop}.'**
+  String unfollowedShopFeedback(String shop);
 }
 
 class _AppLocalizationsDelegate

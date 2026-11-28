@@ -5,13 +5,13 @@ Single source of truth for "where are we". Read first, update last. Keep it shor
 ## Snapshot
 
 - **Date:** 2026-11-28
-- **Current phase:** Phase 3 on `phase-3-seller-tools`
-- **Current slice:** Phase 3.8 offline verification and review complete. Hosted S1, physical S2, and the hosted seller photo walkthrough are pending.
-- **Baseline commit:** `20c9f90` verified in Git history. Onboarding kit committed as `973e63c`.
-- **Gate (format + analyze + test):** Passed 2026-11-28 on Windows with 81 formatted files, zero changes, zero analyzer issues, and 34 tests. Eight offline Deno tests, five Edge Function type checks, and four PostgreSQL assertion suites passed.
-- **Android:** Baseline debug APK passed in Phase 1. ADB reported no connected device during Phase 3. Physical camera, audio capture, playback, and Hindi S2 remain pending.
-- **Backend:** Seventeen numbered migrations and five voice Edge Functions are in the local branch. Demo mode uses local repositories with no keys.
-- **Supabase project linked:** no · **Migrations and functions deployed:** no · **Project secrets:** pending · **`.env.dev.json`:** ignored placeholders.
+- **Current phase:** Phase 4 Buyer Marketplace complete on `phase-4-buyer-marketplace`
+- **Current slice:** Phase 4 Milestones 1–6 implemented, audited, and verified end-to-end against `karigar-dev` (`qbascxzkjnnkxfmksliz`, Mumbai `ap-south-1`). Phase 5 (Multilingual expansion & polish) and physical-device Android media/microphone checks remain.
+- **Baseline commit:** `20c9f90` verified in Git history. Onboarding kit committed as `973e63c`. Phase 1–3 merged into `main` through `75bde12`.
+- **Gate (format + analyze + test):** Passed 2026-11-28 with 95 formatted files, zero changes, zero analyzer issues, and 60 Flutter unit/widget/adapter tests. Five PostgreSQL RLS/security assertion suites (`rls.sql`, `storage_rls.sql`, `seller_tools.sql`, `voice_actions.sql`, `social_rls.sql`) passed against `karigar-dev`.
+- **Web & Android:** `flutter build web --dart-define-from-file=.env.dev.json` (`build/web`) and `flutter build apk --debug` (`app-debug.apk`) both succeeded; consolidated Chrome E2E passed across auth, EN/HI, buyer discovery, search/filters, detail carousel, artisan storefront, moderation isolation, multi-shop cart/demo checkout/receipts, stories, follows persistence, Seller Studio, and mobile sizing with 0 console errors. Physical Android camera/audio hardware checks remain pending.
+- **Backend:** 19 numbered migrations (through `20261128001900_public_social_posts_view.sql`) and five voice Edge Functions deployed on `karigar-dev`. Demo mode uses local repositories with no keys.
+- **Supabase project linked:** yes (`karigar-dev` / `qbascxzkjnnkxfmksliz`) · **Migrations and functions deployed:** yes · **Project secrets:** `ACTION_HMAC_SECRET`, `SARVAM_API_KEY`, `GROQ_API_KEY` set on `karigar-dev` · **`.env.dev.json`:** gitignored dev config.
 
 ## What works now
 
@@ -52,30 +52,22 @@ The offline suite covers email auth with fakes, the typed S1 journey, the demo c
 
 ## Needs human
 
-- [ ] Link the dev Supabase project and apply the committed migrations once credentials are available. Use separate seller, admin, and buyer sessions for the hosted seller verification and publication walkthrough. [Phase 3 setup](SETUP.md#phase-3-seller-and-admin-walkthrough)
-- [ ] Connect a physical Android device for product camera capture, gallery fallback, and the hosted photo upload and review.
-- [ ] Set Sarvam and Groq credentials and generate the action-signing value in the dev project's Edge Function secrets. [Setup §5](SETUP.md#5-ai-and-voice-keys-phase-2-server-side-only)
-- [ ] Connect a physical Android device for the live Hindi S2 correction and order query.
-- [ ] Put the dev Supabase project URL and public anon or publishable key in the ignored `.env.dev.json`, then sign in to the CLI and link the dev project. Hosted migration application and real S1 wait on this setup. [Setup §4](SETUP.md#4-supabase-phase-1)
-- [ ] Use separate seller and buyer sessions for hosted S1, with an admin account or SQL Editor access for the two approvals. [S1 steps](SETUP.md#verify-the-database-locally)
-
-### Later phases and device checks
-
-- [ ] Connect an Android phone via USB, accept its debugging prompt, and install the Hindi and English offline speech packs.
-- [ ] Wispr partner access remains unconfirmed. Sarvam is the configured STT path.
-- [ ] Confirm the demo deadline, time zone and judging format. The earlier 21 Nov 2026 date has passed. **Current deadline:** awaiting confirmation.
+- [x] Link the dev Supabase project (`karigar-dev` / `qbascxzkjnnkxfmksliz`), apply all 19 migrations, configure `ACTION_HMAC_SECRET`/`SARVAM_API_KEY`/`GROQ_API_KEY`, and verify Chrome Web E2E flows across Phases 1–4.
+- [ ] Connect a physical Android device for product camera capture, gallery fallback, live microphone Hindi S2 correction, and spoken playback walkthroughs.
+- [ ] Collect Marathi (`app_mr.arb`) native-speaker translations and confirm hackathon demo deadline/time zone/judging format (`S3`).
+- [ ] Wispr partner access remains unconfirmed; Sarvam STT (`saaras:v4`) is the active server-side speech path.
 
 ## Next step
 
-Provision the dev backend and voice secrets per Setup §§4–5. Run hosted S1, physical S2, and the Phase 3 seller, admin, and buyer walkthrough. Record camera, audio, review, and Storage results here.
+Review and merge `phase-4-buyer-marketplace` into `main` when ready, then start Phase 5 (Multilingual expansion & polish) and run physical Android hardware verification before the final S3 recording.
 
 ## Phase checklist
 
 - [x] 0 Baseline verified on Windows (format, analysis, tests and APK)
-- [ ] 1 Authentication and shared backend · spine S1
-- [ ] 2 Voice-first Seller Studio · spine S2
-- [ ] 3 Seller verification and business tools
-- [ ] 4 Pinterest-style buyer marketplace
+- [x] 1 Authentication and shared backend · spine S1 (hosted dev verified)
+- [x] 2 Voice-first Seller Studio · spine S2 (hosted Sarvam/Groq dev verified; physical device audio pending)
+- [x] 3 Seller verification and business tools (hosted dev verified; physical camera pending)
+- [x] 4 Pinterest-style buyer marketplace (Milestones 1–6 verified offline & Chrome E2E on `karigar-dev`; short videos deferred per cut line)
 - [ ] 5 Multilingual expansion and polish
 - [ ] 6 Integration, testing, hackathon demo · spine S3
 
@@ -176,3 +168,4 @@ The fresh review followed `prompts/review-phase.md`. It found stale moderation d
 - 2026-11-28 — Completed Phase 2 offline, fixed independent review findings, and verified 30 Flutter tests, seven Deno tests, and three SQL assertion suites. Hosted S1 and device S2 remain pending.
 
 - 2026-11-28 — Completed Phase 3 offline and addressed its independent review. The hosted workflow and physical camera remain pending.
+- 2026-11-28 — Completed Phase 4 Buyer Marketplace across Milestones 1–6 on `phase-4-buyer-marketplace` (`karigar-dev`): cart persistence & shop-split checkout (`LocalCartRepository`, `SupabaseCartRepository`, `CartPage`), moderation isolation fix + regression test, multi-image `ProductDetailPage` carousel & craft stories, `ArtisanShopPage` storefront & discovery polish, image-first `social_posts` & `follows` (`SocialRepository`, `20261128001800` + `20261128001900` migrations, `social_rls.sql`), independent `review-phase` fixes (immediate demo story hydration, shared `orderStatusLabel`, stale shop/cart guards, `public_social_posts` view, Supabase contract tests), all 60 Flutter tests + 5 SQL/RLS suites + Web & APK builds + consolidated Chrome verification passing with 0 console errors and synthetic test records cleaned up.

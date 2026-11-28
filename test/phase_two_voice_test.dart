@@ -188,4 +188,113 @@ void main() {
       expect(find.textContaining('0 demo orders'), findsOneWidget);
     },
   );
+
+  test(
+    'Supabase voice adapters map live clarify, confirm and STT contracts',
+    () async {
+      final calls = <String>[];
+      final transport = _ContractTransport(calls);
+      final assistant = SupabaseVoiceAssistant(transport);
+
+      final clarify = await assistant.processCommand(
+        const VoiceCommand(
+          rawText: 'मेरी नई दुकान खोलनी है',
+          scope: VoiceScope.seller,
+          languageCode: 'hi',
+        ),
+      );
+      expect(clarify.kind, VoiceResponseKind.clarify);
+      expect(clarify.isSimpleMode, isFalse);
+      expect(clarify.clarification?.field, 'artisan');
+      expect(clarify.conversationToken, 'tok-1');
+
+      final confirm = await assistant.processCommand(
+        const VoiceCommand(
+          rawText: 'आशा देवी',
+          scope: VoiceScope.seller,
+          languageCode: 'hi',
+          clarifyToken: 'tok-1',
+          conversationToken: 'tok-1',
+        ),
+      );
+      expect(confirm.kind, VoiceResponseKind.confirmation);
+      expect(confirm.requiresConfirmation, isTrue);
+      expect(confirm.confirmation?.pendingActionId, 'act-2');
+      expect(confirm.confirmation?.lines.last.value, '25');
+
+      final reply = await assistant.submitConfirmation(
+        pendingActionId: 'act-2',
+        confirmed: true,
+      );
+      expect(reply.kind, VoiceResponseKind.confirmationReply);
+
+      final stt = SupabaseAudioTranscription(transport);
+      expect((await stt.providerStatus()).isAvailable, isTrue);
+      final transcribed = await stt.transcribeAudio(
+        audioBytes: pcm16Wav(Uint8List.fromList([1, 2, 3, 4])),
+        mimeType: 'audio/wav',
+        languageCode: 'hi',
+      );
+      expect(transcribed.transcript, 'आज कितने ऑर्डर आए?');
+      expect(transcribed.languageCode, 'hi-IN');
+      expect(calls, [
+        'voice-interpret',
+        'voice-interpret',
+        'actions-execute',
+        'voice-transcribe',
+      ]);
+    },
+  );
+}
+
+class _ContractTransport implements SupabaseVoiceTransport {
+  _ContractTransport(this.calls);
+
+  final List<String> calls;
+
+  @override
+  Future<bool> supports(String capability) async =>
+      capability == 'transcription';
+
+  @override
+  Future<Map<String, dynamic>> invoke(
+    String function, {
+    required Object body,
+    Map<String, String>? headers,
+  }) async {
+    calls.add(function);
+    if (function == 'voice-transcribe') {
+      return {
+        'transcript': 'आज कितने ऑर्डर आए?',
+        'languageCode': 'hi-IN',
+        'latencyMs': 250,
+      };
+    }
+    if (function == 'actions-execute') {
+      return {
+        'kind': 'confirmationReply',
+        'intent': 'createProduct',
+        'entityId': 'prod-1',
+      };
+    }
+    final payload = body as Map<String, dynamic>;
+    if (payload.containsKey('conversationToken')) {
+      return {
+        'kind': 'confirmation',
+        'intent': 'createProduct',
+        'pendingActionId': 'act-2',
+        'conversationToken': 'act-2',
+        'simpleMode': false,
+        'slots': {'name': 'नीला कटोरा', 'price': 25},
+      };
+    }
+    return {
+      'kind': 'clarify',
+      'intent': 'createShop',
+      'field': 'artisan',
+      'clarifyToken': 'tok-1',
+      'conversationToken': 'tok-1',
+      'simpleMode': false,
+    };
+  }
 }

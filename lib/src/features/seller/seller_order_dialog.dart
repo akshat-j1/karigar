@@ -3,17 +3,11 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/contracts/contracts.dart';
 import '../../core/contracts/seller_tools.dart';
+import '../../core/localization/order_status_label.dart';
 import '../../core/market_store.dart';
 
 String sellerOrderStatus(AppLocalizations l10n, OrderStatus status) =>
-    switch (status) {
-      OrderStatus.confirmed => l10n.orderConfirmed,
-      OrderStatus.packed => l10n.orderPacked,
-      OrderStatus.shipped => l10n.orderShipped,
-      OrderStatus.delivered => l10n.orderDelivered,
-      OrderStatus.cancelled => l10n.orderCancelled,
-      _ => l10n.statusPending,
-    };
+    orderStatusLabel(l10n, status);
 
 Future<void> showSellerOrder(
   BuildContext context,

@@ -6,8 +6,12 @@ import '../../core/contracts/contracts.dart';
 import '../../core/market_store.dart';
 import '../../core/theme/design.dart';
 import '../../core/widgets/voice_sheet.dart';
+import 'artisan_shop_page.dart';
+import 'cart_page.dart';
+import 'order_receipt_dialog.dart';
 import 'product_detail_page.dart';
 import 'product_tile.dart';
+import 'story_card.dart';
 
 class BuyerHome extends StatefulWidget {
   const BuyerHome({super.key, required this.store, this.onUseAccount});
@@ -22,6 +26,7 @@ class _BuyerHomeState extends State<BuyerHome> {
   final search = TextEditingController();
   int tab = 0;
   Category? category;
+  bool followingOnly = false;
 
   MarketStore get store => widget.store;
   @override
@@ -66,6 +71,26 @@ class _BuyerHomeState extends State<BuyerHome> {
     );
   }
 
+  void openCart() {
+    Navigator.push<void>(
+      context,
+      MaterialPageRoute(builder: (context) => CartPage(store: store)),
+    );
+  }
+
+  void openShop(String shopId, String shopName) {
+    Navigator.push<void>(
+      context,
+      MaterialPageRoute(
+        builder: (context) => ArtisanShopPage(
+          shopId: shopId,
+          store: store,
+          initialShopName: shopName,
+        ),
+      ),
+    );
+  }
+
   String _categoryLabel(AppLocalizations l10n, Category filter) =>
       switch (filter) {
         Category.pottery => l10n.categoryPottery,
@@ -73,12 +98,31 @@ class _BuyerHomeState extends State<BuyerHome> {
         Category.decor => l10n.categoryDecor,
       };
 
+  String _storyShopName(SocialPost post) {
+    final cached = store.cachedShopById(post.sellerShopId);
+    if (cached != null) return cached.shopName;
+    for (final studio in store.featuredStudios) {
+      if (studio.id == post.sellerShopId) return studio.name;
+    }
+    return '';
+  }
+
+  Product? _storyProduct(SocialPost post) {
+    for (final id in post.productIds) {
+      for (final item in store.publicCatalog) {
+        if (item.id == id) return item;
+      }
+    }
+    return null;
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final query = store.interpretBuyerQuery(search.text);
     final items = store.publicCatalog.where((item) {
       if (tab == 1) return store.isSaved(item);
+      if (followingOnly && !store.isFollowingShop(item.shopId)) return false;
       return (category == null || category == item.category) &&
           [
             item.id,
@@ -87,124 +131,308 @@ class _BuyerHomeState extends State<BuyerHome> {
             item.shop,
             item.category.en,
             item.category.hi,
+            item.descriptionEn ?? '',
+            item.descriptionHi ?? '',
+            item.storyEn ?? '',
+            item.storyHi ?? '',
           ].any((value) => value.toLowerCase().contains(query));
     }).toList();
+    final stories = store.socialStories.where((post) {
+      if (followingOnly && !store.isFollowingShop(post.sellerShopId)) {
+        return false;
+      }
+      if (query.isEmpty) return true;
+      return [
+        post.captionEn,
+        post.captionHi,
+        _storyShopName(post),
+      ].any((value) => value.toLowerCase().contains(query));
+    }).toList();
+
+    final showSkeletons =
+        tab == 0 && !store.isDemo && store.isRefreshing && items.isEmpty;
+    final showBlockingError =
+        tab == 0 && !store.isDemo && store.loadFailed && items.isEmpty;
+    final hasActiveFilters =
+        search.text.trim().isNotEmpty || category != null || followingOnly;
 
     return Scaffold(
       body: SafeArea(
-        child: CustomScrollView(
-          key: PageStorageKey(tab),
-          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-          slivers: [
-            SliverPadding(
-              padding: const EdgeInsets.fromLTRB(20, 14, 20, 16),
-              sliver: SliverToBoxAdapter(child: _header(context, l10n)),
+        child: Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 14, 20, 12),
+              child: _header(context, l10n),
             ),
-            if (!store.isDemo && store.isRefreshing)
-              const SliverToBoxAdapter(child: LinearProgressIndicator()),
-            if (!store.isDemo && store.loadFailed)
-              SliverToBoxAdapter(
-                child: AppEmptyState(message: l10n.refreshError),
-              ),
             if (tab == 0)
-              SliverPadding(
-                padding: const EdgeInsets.fromLTRB(20, 0, 20, 18),
-                sliver: SliverToBoxAdapter(child: _discovery(context, l10n)),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
+                child: _filterControls(context, l10n),
               ),
-            if (tab == 2)
-              SliverPadding(
-                padding: const EdgeInsets.symmetric(horizontal: 20),
-                sliver: SliverToBoxAdapter(
-                  child: Card(
-                    child: Padding(
-                      padding: const EdgeInsets.all(AppSpacing.lg),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          Text(
-                            store.isDemo
-                                ? l10n.demoShopperTitle
-                                : store.currentUser?.email ?? l10n.navProfile,
-                            style: Theme.of(context).textTheme.titleLarge,
-                          ),
-                          const SizedBox(height: 8),
-                          if (store.isDemo) Text(l10n.demoShopperSubtitle),
-                          const SizedBox(height: 18),
-                          FilledButton.icon(
-                            onPressed: () => store.switchTo(Experience.seller),
-                            icon: const Icon(Icons.storefront_outlined),
-                            label: Text(l10n.openSellerStudio),
-                          ),
-                          if (!store.isDemo)
-                            OutlinedButton(
-                              onPressed: () => _signOut(l10n),
-                              child: Text(l10n.signOut),
+            Expanded(
+              child: RefreshIndicator(
+                onRefresh: store.refresh,
+                child: CustomScrollView(
+                  key: PageStorageKey(tab),
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  keyboardDismissBehavior:
+                      ScrollViewKeyboardDismissBehavior.onDrag,
+                  slivers: [
+                    if (!store.isDemo && store.isRefreshing)
+                      const SliverToBoxAdapter(
+                        child: LinearProgressIndicator(),
+                      ),
+                    if (!store.isDemo && store.loadFailed && items.isNotEmpty)
+                      SliverToBoxAdapter(
+                        child: AppErrorState(
+                          message: l10n.refreshError,
+                          retryLabel: l10n.retryButton,
+                          onRetry: store.refresh,
+                        ),
+                      ),
+                    if (tab == 0)
+                      SliverPadding(
+                        padding: const EdgeInsets.fromLTRB(20, 4, 20, 18),
+                        sliver: SliverToBoxAdapter(
+                          child: _promoAndHeading(context, l10n),
+                        ),
+                      ),
+                    if (tab == 2)
+                      SliverPadding(
+                        padding: const EdgeInsets.symmetric(horizontal: 20),
+                        sliver: SliverToBoxAdapter(
+                          child: Card(
+                            child: Padding(
+                              padding: const EdgeInsets.all(AppSpacing.lg),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  Text(
+                                    store.isDemo
+                                        ? l10n.demoShopperTitle
+                                        : store.currentUser?.email ??
+                                              l10n.navProfile,
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .titleLarge,
+                                  ),
+                                  const SizedBox(height: 8),
+                                  if (store.isDemo)
+                                    Text(l10n.demoShopperSubtitle),
+                                  const SizedBox(height: 18),
+                                  FilledButton.icon(
+                                    onPressed: () =>
+                                        store.switchTo(Experience.seller),
+                                    icon: const Icon(Icons.storefront_outlined),
+                                    label: Text(l10n.openSellerStudio),
+                                  ),
+                                  if (!store.isDemo)
+                                    OutlinedButton(
+                                      onPressed: () => _signOut(l10n),
+                                      child: Text(l10n.signOut),
+                                    ),
+                                  const SizedBox(height: 18),
+                                  Text(
+                                    l10n.buyerOrdersHeading,
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .titleMedium,
+                                  ),
+                                  const SizedBox(height: 8),
+                                  if (store.buyerOrders.isEmpty)
+                                    Text(l10n.buyerOrdersEmpty),
+                                  for (final order in store.buyerOrders)
+                                    OrderSummaryCard(
+                                      store: store,
+                                      order: order,
+                                      onTap: () => showBuyerOrderReceipt(
+                                        context,
+                                        store,
+                                        order,
+                                      ),
+                                    ),
+                                  if (widget.onUseAccount != null)
+                                    TextButton(
+                                      onPressed: widget.onUseAccount,
+                                      child: Text(l10n.useAccount),
+                                    ),
+                                ],
+                              ),
                             ),
-                          if (!store.isDemo) ...[
-                            const SizedBox(height: 18),
-                            Text(
-                              l10n.demoOrdersHeading,
-                              style: Theme.of(context).textTheme.titleMedium,
+                          ),
+                        ),
+                      )
+                    else if (showBlockingError)
+                      SliverToBoxAdapter(
+                        child: AppErrorState(
+                          message: l10n.refreshError,
+                          retryLabel: l10n.retryButton,
+                          onRetry: store.refresh,
+                        ),
+                      )
+                    else if (showSkeletons)
+                      SliverPadding(
+                        padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
+                        sliver: SliverMasonryGrid.count(
+                          crossAxisCount:
+                              MediaQuery.sizeOf(context).width >= 720 ? 3 : 2,
+                          mainAxisSpacing: 14,
+                          crossAxisSpacing: 12,
+                          childCount: 4,
+                          itemBuilder: (context, index) => _CatalogSkeletonTile(
+                            aspectRatio: index.isEven ? 0.82 : 1.0,
+                          ),
+                        ),
+                      )
+                    else if (items.isEmpty)
+                      SliverToBoxAdapter(
+                        child: Column(
+                          children: [
+                            AppEmptyState(
+                              message: tab == 1
+                                  ? l10n.savedEmptyState
+                                  : (followingOnly
+                                        ? l10n.followingEmptyState
+                                        : l10n.searchEmptyState),
                             ),
-                            if (store.buyerOrders.isEmpty)
-                              Text(l10n.buyerOrdersEmpty),
-                            for (final order in store.buyerOrders)
-                              ListTile(
-                                contentPadding: EdgeInsets.zero,
-                                title: Text(
-                                  order.items
-                                      .map(
-                                        (item) => store.t(
-                                          item.productTitleEn,
-                                          item.productTitleHi,
-                                        ),
-                                      )
-                                      .join(', '),
-                                ),
-                                subtitle: Text(
-                                  store.formatOrderDate(order.placedAt),
-                                ),
-                                trailing: Text(
-                                  store.formatPrice(order.totalInr),
-                                ),
+                            if (tab == 0 && hasActiveFilters)
+                              OutlinedButton(
+                                onPressed: () => setState(() {
+                                  search.clear();
+                                  category = null;
+                                  followingOnly = false;
+                                }),
+                                child: Text(l10n.clearFiltersButton),
                               ),
                           ],
-                          if (widget.onUseAccount != null)
-                            TextButton(
-                              onPressed: widget.onUseAccount,
-                              child: Text(l10n.useAccount),
+                        ),
+                      )
+                    else
+                      SliverPadding(
+                        padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
+                        sliver: SliverMasonryGrid.count(
+                          crossAxisCount:
+                              MediaQuery.sizeOf(context).width >= 720 ? 3 : 2,
+                          mainAxisSpacing: 14,
+                          crossAxisSpacing: 12,
+                          childCount: items.length,
+                          itemBuilder: (context, index) => ProductTile(
+                            item: items[index],
+                            store: store,
+                            onTap: () => openProduct(items[index]),
+                            onOpenShop: () => openShop(
+                              items[index].shopId,
+                              items[index].shop,
                             ),
-                        ],
+                          ),
+                        ),
                       ),
-                    ),
-                  ),
-                ),
-              )
-            else if (items.isEmpty)
-              SliverToBoxAdapter(
-                child: AppEmptyState(
-                  message: tab == 1
-                      ? l10n.savedEmptyState
-                      : l10n.searchEmptyState,
-                ),
-              )
-            else
-              SliverPadding(
-                padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
-                sliver: SliverMasonryGrid.count(
-                  crossAxisCount: MediaQuery.sizeOf(context).width >= 720
-                      ? 3
-                      : 2,
-                  mainAxisSpacing: 14,
-                  crossAxisSpacing: 12,
-                  childCount: items.length,
-                  itemBuilder: (context, index) => ProductTile(
-                    item: items[index],
-                    store: store,
-                    onTap: () => openProduct(items[index]),
-                  ),
+                    if (tab == 0 &&
+                        category == null &&
+                        (stories.isNotEmpty ||
+                            (!store.isDemo && store.socialLoadFailed)))
+                      SliverPadding(
+                        padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+                        sliver: SliverToBoxAdapter(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                children: [
+                                  Expanded(
+                                    child: Text(
+                                      l10n.artisanStoriesHeading,
+                                      style: Theme.of(context)
+                                          .textTheme
+                                          .titleMedium
+                                          ?.copyWith(
+                                            fontWeight: FontWeight.w700,
+                                          ),
+                                    ),
+                                  ),
+                                  if (!store.isDemo && store.socialLoadFailed)
+                                    TextButton(
+                                      onPressed: store.refreshSocial,
+                                      child: Text(l10n.retryButton),
+                                    ),
+                                ],
+                              ),
+                              if (stories.isNotEmpty) ...[
+                                const SizedBox(height: 10),
+                                SizedBox(
+                                  height: 256,
+                                  child: ListView.separated(
+                                    scrollDirection: Axis.horizontal,
+                                    itemCount: stories.length,
+                                    separatorBuilder: (_, _) =>
+                                        const SizedBox(width: 12),
+                                    itemBuilder: (context, index) {
+                                      final post = stories[index];
+                                      final shopName = _storyShopName(post);
+                                      final product = _storyProduct(post);
+                                      return StoryCard(
+                                        post: post,
+                                        store: store,
+                                        shopName: shopName,
+                                        onOpenShop: () => openShop(
+                                          post.sellerShopId,
+                                          shopName,
+                                        ),
+                                        onOpenProduct: product == null
+                                            ? null
+                                            : () => openProduct(product),
+                                      );
+                                    },
+                                  ),
+                                ),
+                              ],
+                            ],
+                          ),
+                        ),
+                      ),
+                    if (tab == 0 &&
+                        search.text.trim().isEmpty &&
+                        category == null &&
+                        !followingOnly &&
+                        store.featuredStudios.isNotEmpty)
+                      SliverPadding(
+                        padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
+                        sliver: SliverToBoxAdapter(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                l10n.artisanStudiosHeading,
+                                style: Theme.of(context).textTheme.titleMedium
+                                    ?.copyWith(fontWeight: FontWeight.w700),
+                              ),
+                              const SizedBox(height: 8),
+                              Wrap(
+                                spacing: 8,
+                                runSpacing: 8,
+                                children: [
+                                  for (final studio in store.featuredStudios)
+                                    ActionChip(
+                                      avatar: const Icon(
+                                        Icons.storefront_outlined,
+                                        size: 16,
+                                        color: rust,
+                                      ),
+                                      backgroundColor: paper,
+                                      label: Text(studio.name),
+                                      onPressed: () =>
+                                          openShop(studio.id, studio.name),
+                                    ),
+                                ],
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                  ],
                 ),
               ),
+            ),
           ],
         ),
       ),
@@ -255,6 +483,7 @@ class _BuyerHomeState extends State<BuyerHome> {
           ],
         ),
       ),
+      CartIconButton(store: store, onTap: openCart),
       if (!store.isDemo)
         IconButton(
           onPressed: store.isRefreshing ? null : store.refresh,
@@ -276,7 +505,7 @@ class _BuyerHomeState extends State<BuyerHome> {
     }
   }
 
-  Widget _discovery(BuildContext context, AppLocalizations l10n) => Column(
+  Widget _filterControls(BuildContext context, AppLocalizations l10n) => Column(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
       Row(
@@ -321,53 +550,106 @@ class _BuyerHomeState extends State<BuyerHome> {
                         ? l10n.allCraftsFilter
                         : _categoryLabel(l10n, filter),
                   ),
-                  selected: category == filter,
-                  onSelected: (_) => setState(() => category = filter),
+                  selected: !followingOnly && category == filter,
+                  onSelected: (_) => setState(() {
+                    category = filter;
+                    if (filter == null) followingOnly = false;
+                  }),
                 ),
               ),
+            FilterChip(
+              avatar: Icon(
+                followingOnly ? Icons.favorite : Icons.favorite_border,
+                size: 16,
+                color: rust,
+              ),
+              label: Text(l10n.followingFilterLabel),
+              selected: followingOnly,
+              onSelected: (value) => setState(() => followingOnly = value),
+            ),
           ],
         ),
       ),
-      if (search.text.trim().isEmpty && category == null) ...[
-        const SizedBox(height: 16),
-        ClipRRect(
-          borderRadius: BorderRadius.circular(AppRadii.feature),
-          child: Stack(
-            children: [
-              const Positioned.fill(child: CraftPhoto('hero')),
-              const Positioned.fill(
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      colors: [Color(0xe5251710), Color(0x22251710)],
+    ],
+  );
+
+  Widget _promoAndHeading(BuildContext context, AppLocalizations l10n) =>
+      Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (search.text.trim().isEmpty && category == null) ...[
+            ClipRRect(
+              borderRadius: BorderRadius.circular(AppRadii.feature),
+              child: Stack(
+                children: [
+                  const Positioned.fill(child: CraftPhoto('hero')),
+                  const Positioned.fill(
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          colors: [Color(0xe5251710), Color(0x22251710)],
+                        ),
+                      ),
                     ),
                   ),
-                ),
-              ),
-              Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 20,
-                  vertical: 26,
-                ),
-                child: Text(
-                  l10n.heroBannerTitle,
-                  style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-                    color: Colors.white,
-                    fontFamily: 'serif',
-                    height: 1.15,
+                  Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 20,
+                      vertical: 26,
+                    ),
+                    child: Text(
+                      l10n.heroBannerTitle,
+                      style: Theme.of(context).textTheme.headlineMedium
+                          ?.copyWith(
+                            color: Colors.white,
+                            fontFamily: 'serif',
+                            height: 1.15,
+                          ),
+                    ),
                   ),
-                ),
+                ],
               ),
+            ),
+            const SizedBox(height: 20),
+          ],
+          Text(
+            l10n.exploreMarketHeading,
+            style: Theme.of(context).textTheme.titleLarge
+                ?.copyWith(fontWeight: FontWeight.bold),
+          ),
+        ],
+      );
+}
+
+class _CatalogSkeletonTile extends StatelessWidget {
+  const _CatalogSkeletonTile({required this.aspectRatio});
+
+  final double aspectRatio;
+
+  @override
+  Widget build(BuildContext context) => Material(
+    color: paper,
+    borderRadius: BorderRadius.circular(AppRadii.card),
+    clipBehavior: Clip.antiAlias,
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        AspectRatio(
+          aspectRatio: aspectRatio,
+          child: const ColoredBox(color: sand),
+        ),
+        Padding(
+          padding: const EdgeInsets.all(12),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: const [
+              SizedBox(height: 14, width: 110, child: ColoredBox(color: sand)),
+              SizedBox(height: 6),
+              SizedBox(height: 12, width: 72, child: ColoredBox(color: cream)),
             ],
           ),
         ),
       ],
-      const SizedBox(height: 20),
-      Text(
-        l10n.exploreMarketHeading,
-        style: Theme.of(context).textTheme.titleLarge
-            ?.copyWith(fontWeight: FontWeight.bold),
-      ),
-    ],
+    ),
   );
 }

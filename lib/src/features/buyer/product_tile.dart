@@ -11,11 +11,13 @@ class ProductTile extends StatelessWidget {
     required this.item,
     required this.store,
     required this.onTap,
+    this.onOpenShop,
   });
 
   final Product item;
   final MarketStore store;
   final VoidCallback onTap;
+  final VoidCallback? onOpenShop;
 
   @override
   Widget build(BuildContext context) {
@@ -65,10 +67,26 @@ class ProductTile extends StatelessWidget {
                     store.title(item),
                     style: const TextStyle(fontWeight: FontWeight.w700),
                   ),
-                  Text(
-                    item.shop,
-                    style: const TextStyle(color: muted, fontSize: 12),
-                  ),
+                  if (onOpenShop != null)
+                    InkWell(
+                      onTap: onOpenShop,
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 2),
+                        child: Text(
+                          item.shop,
+                          style: const TextStyle(
+                            color: muted,
+                            fontSize: 12,
+                            decoration: TextDecoration.underline,
+                          ),
+                        ),
+                      ),
+                    )
+                  else
+                    Text(
+                      item.shop,
+                      style: const TextStyle(color: muted, fontSize: 12),
+                    ),
                   const SizedBox(height: 5),
                   Text(
                     store.formatPrice(item.price),

@@ -85,4 +85,28 @@ void main() {
     expect(restored.items.single.sellerUserId, isNull);
     expect(restored.totalInr, 500);
   });
+
+  test('maps social posts with local assets and signed remote media', () {
+    final post = socialPostFromRow({
+      'id': 'post_1',
+      'shop_id': 'shop_1',
+      'author_user_id': 'seller_1',
+      'caption_en': 'Fired clay batch',
+      'caption_hi': 'पकी मिट्टी का बैच',
+      'product_ids': ['prod_1'],
+      'media_type': 'image',
+      'save_count': 4,
+      'like_count': 9,
+      'created_at': '2026-11-28T03:00:00Z',
+    }, resolvedMedia: 'https://cdn.example.test/signed-story.jpg');
+
+    expect(post.sellerShopId, 'shop_1');
+    expect(post.productIds, ['prod_1']);
+    expect(post.mediaType, SocialMediaType.image);
+    expect(post.mediaUrlOrAsset, 'https://cdn.example.test/signed-story.jpg');
+    expect(post.isLocalAsset, isFalse);
+    expect(post.isDemo, isFalse);
+    expect(post.saveCount, 4);
+    expect(post.likeCount, 9);
+  });
 }

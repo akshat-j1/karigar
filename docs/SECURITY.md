@@ -34,6 +34,13 @@
 - Stock writes reserve headroom for cancellation restores. Voice payment proposals bind the owner’s unique outstanding entry before confirmation, and execution rechecks the bound entry.
 - An account change closes existing routes, including the private ledger and moderation queue. Seller tools also check that the shop matches the one that opened the route.
 
+## Phase 4 buyer marketplace & social controls
+
+- Multi-shop checkout validates current public catalog availability and stock before committing per-shop `place_order` RPC calls with persistent per-shop idempotency keys, removing completed shop lines immediately so partial-failure retries cannot duplicate successful orders.
+- `public_social_posts` (`with (security_invoker = true)`) exposes only published stories belonging to `approved` seller shops, blocking pending/suspended stories even for the shop owner on public feeds.
+- `social_post_owner_insert` restricts new stories to `approved` shop owners and checks that uploaded story `media_path` values stay scoped to `(select auth.uid())::text/...` to prevent cross-tenant storage path references in `social_object_public_read`.
+- `follows` keeps per-user follow rows private (`user_id = (select auth.uid())`), restricts following to `approved` shops, and exposes only aggregate counts for `approved` shops via `shop_follower_counts` (`SECURITY DEFINER`, `set search_path = ''`).
+
 ## Future production requirements
 
 1. Keep all third-party AI/STT/TTS keys (Wispr Flow, Sarvam, Groq, Azure) and Supabase service role keys strictly server-side (Edge Functions / API proxy), never bundled in Flutter `--dart-define` or APK assets.

@@ -129,3 +129,28 @@ Order orderFromRow(Map<String, dynamic> row) => Order(
   paymentStatus: PaymentStatus.simulated,
   isDemo: false,
 );
+
+SocialPost socialPostFromRow(
+  Map<String, dynamic> row, {
+  required String resolvedMedia,
+  bool isLocalAsset = false,
+}) => SocialPost(
+  id: row['id'] as String,
+  sellerShopId: row['shop_id'] as String,
+  authorUserId: row['author_user_id'] as String,
+  captionEn: row['caption_en'] as String,
+  captionHi: row['caption_hi'] as String,
+  productIds: List<String>.unmodifiable([
+    for (final productId in row['product_ids'] as List? ?? const [])
+      productId as String,
+  ]),
+  mediaType: row['media_type'] == 'video'
+      ? SocialMediaType.video
+      : SocialMediaType.image,
+  mediaUrlOrAsset: resolvedMedia,
+  isLocalAsset: isLocalAsset,
+  saveCount: row['save_count'] as int? ?? 0,
+  likeCount: row['like_count'] as int? ?? 0,
+  isDemo: false,
+  createdAt: DateTime.tryParse(row['created_at'] as String? ?? ''),
+);

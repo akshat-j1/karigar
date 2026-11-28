@@ -535,4 +535,224 @@ class AppLocalizationsHi extends AppLocalizations {
   @override
   String get sellerUnknownIntentReply =>
       'आज के ऑर्डर की संख्या पूछें या “ऑर्डर दिखाओ” कहें।';
+
+  @override
+  String get cartTooltip => 'कार्ट';
+
+  @override
+  String get cartTitle => 'आपका कार्ट';
+
+  @override
+  String cartItemCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count आइटम',
+      one: '1 आइटम',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get addToCartButton => 'कार्ट में जोड़ें';
+
+  @override
+  String get addedToCart => 'कार्ट में जोड़ा गया।';
+
+  @override
+  String get viewCartButton => 'कार्ट देखें';
+
+  @override
+  String inCartCount(int count) {
+    return 'कार्ट में $count';
+  }
+
+  @override
+  String get outOfStockLabel => 'स्टॉक समाप्त';
+
+  @override
+  String get cartStockLimitReached =>
+      'उपलब्ध स्टॉक के अनुसार अधिकतम मात्रा पहले से कार्ट में है।';
+
+  @override
+  String get emptyCartMessage =>
+      'आपका कार्ट खाली है। वस्तुएँ जोड़ने के लिए हस्तशिल्प देखें।';
+
+  @override
+  String get browseMarketButton => 'बाज़ार देखें';
+
+  @override
+  String get clearCartButton => 'कार्ट खाली करें';
+
+  @override
+  String get decreaseQuantityTooltip => 'मात्रा घटाएँ';
+
+  @override
+  String get increaseQuantityTooltip => 'मात्रा बढ़ाएँ';
+
+  @override
+  String get removeFromCartTooltip => 'हटाएँ';
+
+  @override
+  String get shopSubtotalLabel => 'दुकान उप-योग';
+
+  @override
+  String get subtotalLabel => 'कुल राशि';
+
+  @override
+  String separateShopOrdersNote(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count अलग ऑर्डर',
+      one: '1 ऑर्डर',
+    );
+    return 'दुकान के अनुसार ऑर्डर ($_temp0)';
+  }
+
+  @override
+  String get demoCheckoutNotice =>
+      'डेमो चेकआउट — कोई वास्तविक भुगतान नहीं लिया जाएगा';
+
+  @override
+  String get checkoutAllShopsButton => 'डेमो ऑर्डर दें';
+
+  @override
+  String get retryRemainingShopsButton => 'शेष दुकानों के लिए पुनः प्रयास करें';
+
+  @override
+  String get checkoutCompleteTitle => 'ऑर्डर हो गए';
+
+  @override
+  String get checkoutPartialTitle => 'कुछ दुकानों के ऑर्डर पूरे नहीं हो सके';
+
+  @override
+  String get checkoutPartialHint =>
+      'पूर्ण हो चुके दुकान ऑर्डर आपके कार्ट से हटा दिए गए हैं और पुनः प्रयास करने पर दोबारा नहीं लिए जाएंगे।';
+
+  @override
+  String checkoutShopFailed(String shop) {
+    return '$shop का ऑर्डर पूरा नहीं हो सका। स्टॉक जाँचें या पुनः प्रयास करें।';
+  }
+
+  @override
+  String get orderReceiptTitle => 'ऑर्डर रसीद';
+
+  @override
+  String get orderReferenceLabel => 'ऑर्डर संदर्भ';
+
+  @override
+  String get orderStatusLabel => 'स्थिति';
+
+  @override
+  String get orderPaymentLabel => 'भुगतान';
+
+  @override
+  String get demoPaymentSimulated => 'डेमो भुगतान — कोई पैसे नहीं लिए गए';
+
+  @override
+  String get buyerOrdersHeading => 'ऑर्डर इतिहास';
+
+  @override
+  String get continueShoppingButton => 'खरीदारी जारी रखें';
+
+  @override
+  String get previousPhotoTooltip => 'पिछली तस्वीर';
+
+  @override
+  String get nextPhotoTooltip => 'अगली तस्वीर';
+
+  @override
+  String inStockCount(int count) {
+    return 'स्टॉक में उपलब्ध ($count)';
+  }
+
+  @override
+  String lowStockCount(int count) {
+    return 'केवल $count शेष';
+  }
+
+  @override
+  String get craftStoryHeading => 'शिल्प की कहानी';
+
+  @override
+  String artisanByLabel(String name) {
+    return 'कारीगर: $name';
+  }
+
+  @override
+  String get visitShopButton => 'दुकान देखें';
+
+  @override
+  String get shopNotAvailable =>
+      'यह दुकान अभी सार्वजनिक रूप से उपलब्ध नहीं है।';
+
+  @override
+  String get loadingShopLabel => 'दुकान लोड हो रही है...';
+
+  @override
+  String get shopProductsHeading => 'उपलब्ध शिल्प';
+
+  @override
+  String get shopProductsEmpty =>
+      'इस स्टूडियो में अभी स्टॉक में कोई स्वीकृत उत्पाद नहीं है।';
+
+  @override
+  String get artisanStudiosHeading => 'कारीगर स्टूडियो';
+
+  @override
+  String get clearFiltersButton => 'फ़िल्टर हटाएँ';
+
+  @override
+  String get retryButton => 'पुनः प्रयास करें';
+
+  @override
+  String get followShopButton => 'फ़ॉलो करें';
+
+  @override
+  String get followingShopButton => 'फ़ॉलो कर रहे हैं';
+
+  @override
+  String followersCountLabel(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count फ़ॉलोअर्स',
+      one: '1 फ़ॉलोअर',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get artisanStoriesHeading => 'कारीगरों की कहानियाँ';
+
+  @override
+  String get followingFilterLabel => 'फ़ॉलो किए गए';
+
+  @override
+  String get shopStoriesHeading => 'स्टूडियो कहानियाँ';
+
+  @override
+  String get shopStoriesEmpty => 'अभी कोई स्टूडियो कहानी साझा नहीं की गई है।';
+
+  @override
+  String get followingEmptyState =>
+      'उनकी कहानियाँ और शिल्प देखने के लिए कारीगर दुकानों को फ़ॉलो करें।';
+
+  @override
+  String get viewLinkedCraftButton => 'शिल्प देखें';
+
+  @override
+  String get signInToFollowMessage =>
+      'कारीगरों को फ़ॉलो करने के लिए कृपया साइन इन करें।';
+
+  @override
+  String followedShopFeedback(String shop) {
+    return '$shop को फ़ॉलो किया गया।';
+  }
+
+  @override
+  String unfollowedShopFeedback(String shop) {
+    return '$shop को अनफ़ॉलो किया गया।';
+  }
 }

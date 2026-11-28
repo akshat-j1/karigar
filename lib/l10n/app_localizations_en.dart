@@ -540,4 +540,222 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get sellerUnknownIntentReply =>
       'Try asking for today’s order count or say “show orders”.';
+
+  @override
+  String get cartTooltip => 'Cart';
+
+  @override
+  String get cartTitle => 'Your cart';
+
+  @override
+  String cartItemCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count items',
+      one: '1 item',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get addToCartButton => 'Add to cart';
+
+  @override
+  String get addedToCart => 'Added to cart.';
+
+  @override
+  String get viewCartButton => 'View cart';
+
+  @override
+  String inCartCount(int count) {
+    return '$count in cart';
+  }
+
+  @override
+  String get outOfStockLabel => 'Out of stock';
+
+  @override
+  String get cartStockLimitReached =>
+      'Maximum available stock is already in your cart.';
+
+  @override
+  String get emptyCartMessage =>
+      'Your cart is empty. Explore handmade crafts to add items.';
+
+  @override
+  String get browseMarketButton => 'Browse market';
+
+  @override
+  String get clearCartButton => 'Clear cart';
+
+  @override
+  String get decreaseQuantityTooltip => 'Decrease quantity';
+
+  @override
+  String get increaseQuantityTooltip => 'Increase quantity';
+
+  @override
+  String get removeFromCartTooltip => 'Remove item';
+
+  @override
+  String get shopSubtotalLabel => 'Shop subtotal';
+
+  @override
+  String get subtotalLabel => 'Subtotal';
+
+  @override
+  String separateShopOrdersNote(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count separate orders',
+      one: '1 order',
+    );
+    return 'Orders by shop ($_temp0)';
+  }
+
+  @override
+  String get demoCheckoutNotice => 'Demo checkout — no real payment collected';
+
+  @override
+  String get checkoutAllShopsButton => 'Place demo orders';
+
+  @override
+  String get retryRemainingShopsButton => 'Retry remaining shops';
+
+  @override
+  String get checkoutCompleteTitle => 'Orders placed';
+
+  @override
+  String get checkoutPartialTitle => 'Some shop orders need attention';
+
+  @override
+  String get checkoutPartialHint =>
+      'Completed shop orders were removed from your cart and will not be ordered again on retry.';
+
+  @override
+  String checkoutShopFailed(String shop) {
+    return 'Could not complete order for $shop. Check stock or try again.';
+  }
+
+  @override
+  String get orderReceiptTitle => 'Order receipt';
+
+  @override
+  String get orderReferenceLabel => 'Order reference';
+
+  @override
+  String get orderStatusLabel => 'Status';
+
+  @override
+  String get orderPaymentLabel => 'Payment';
+
+  @override
+  String get demoPaymentSimulated => 'Demo payment — no real money collected';
+
+  @override
+  String get buyerOrdersHeading => 'Order history';
+
+  @override
+  String get continueShoppingButton => 'Continue shopping';
+
+  @override
+  String get previousPhotoTooltip => 'Previous photo';
+
+  @override
+  String get nextPhotoTooltip => 'Next photo';
+
+  @override
+  String inStockCount(int count) {
+    return 'In stock ($count available)';
+  }
+
+  @override
+  String lowStockCount(int count) {
+    return 'Only $count left';
+  }
+
+  @override
+  String get craftStoryHeading => 'Craft story';
+
+  @override
+  String artisanByLabel(String name) {
+    return 'Artisan: $name';
+  }
+
+  @override
+  String get visitShopButton => 'Visit shop';
+
+  @override
+  String get shopNotAvailable =>
+      'This shop storefront is not publicly available.';
+
+  @override
+  String get loadingShopLabel => 'Loading storefront...';
+
+  @override
+  String get shopProductsHeading => 'Available crafts';
+
+  @override
+  String get shopProductsEmpty =>
+      'No approved crafts in stock from this studio right now.';
+
+  @override
+  String get artisanStudiosHeading => 'Artisan studios';
+
+  @override
+  String get clearFiltersButton => 'Clear filters';
+
+  @override
+  String get retryButton => 'Retry';
+
+  @override
+  String get followShopButton => 'Follow';
+
+  @override
+  String get followingShopButton => 'Following';
+
+  @override
+  String followersCountLabel(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count followers',
+      one: '1 follower',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get artisanStoriesHeading => 'Artisan stories';
+
+  @override
+  String get followingFilterLabel => 'Following';
+
+  @override
+  String get shopStoriesHeading => 'Studio stories';
+
+  @override
+  String get shopStoriesEmpty => 'No studio stories shared yet.';
+
+  @override
+  String get followingEmptyState =>
+      'Follow artisan shops to see their stories and crafts here.';
+
+  @override
+  String get viewLinkedCraftButton => 'View craft';
+
+  @override
+  String get signInToFollowMessage => 'Please sign in to follow artisans.';
+
+  @override
+  String followedShopFeedback(String shop) {
+    return 'Following $shop.';
+  }
+
+  @override
+  String unfollowedShopFeedback(String shop) {
+    return 'Unfollowed $shop.';
+  }
 }
