@@ -11,7 +11,7 @@
 ## Phase 1 database enforcement
 
 - Every marketplace table enables RLS. Anonymous reads can see only approved shops, offered products and their published media. The buyer feed uses a security-invoker view that also excludes unavailable listings owned by the current viewer.
-- Column grants keep moderation and `is_admin` read-only for API clients. `review_shop` and `review_product` check the caller's own admin flag. Listing content edits to approved or rejected products return them to review. Price and stock edits preserve moderation.
+- Column grants keep moderation and `is_admin` read-only for API clients. The admin review RPCs check the caller’s own admin flag and the reviewed version. Listing content edits to approved or rejected products return them to review. Price and stock edits preserve moderation.
 - Orders and their lines are readable by the buyer and the seller of the order. Checkout uses the authenticated identity, database price and row locks. Direct client writes to orders and order items are disabled. The checkout records a simulated payment.
 - Media objects use a private bucket. Seller upload authorization checks the owner, product, path, and review status. Buyer reads also require the media row to be attached to an offered listing. The app signs authorized media for five minutes. A URL already issued stays usable until it expires.
 
@@ -20,8 +20,19 @@
 - Edge Functions verify the caller with Supabase Auth before reading or sending audio and text. Per-user and per-route rate limits are enforced atomically in PostgreSQL. Requests and vendor responses are excluded from application logs.
 - STT accepts canonical mono PCM16 WAV at 16 kHz. Body bytes and header values must agree, enforcing the 25-second cap on the server. Groq receives the current transcript as data.
 - A service-only role stages proposals. An HMAC binds the owner, action ID, intent and payload. Execute accepts ID and decision from the client, reads the private proposal, checks its HMAC, and calls a transaction under the caller's identity.
-- The transaction locks the proposal, checks ownership, expiry and supersession, validates price and stock bounds, and writes only pending shops or products. A successful confirmation or cancellation consumes the proposal. Editing an action obtains a new proposal and invalidates the previous one.
+- The transaction locks the proposal, checks ownership, expiry and supersession, validates numeric bounds, and applies the identified creation, stock, or private ledger action. A successful confirmation or cancellation consumes the proposal. Editing an action obtains a new proposal and invalidates the previous one.
 - Sarvam receives microphone audio and, when spoken replies are enabled, response text. Groq receives eligible seller command text. The app keeps an editable typed path for providers that are unavailable.
+
+## Phase 3 seller tools
+
+- Simulated verification collects shop and artisan names, city, and craft. The optional identity-photo placeholder is text. Submission freezes the reviewed shop fields until rejection permits correction and resubmission. There is no identity upload control and no Aadhaar or PAN data model.
+- The app derives admin capability from the signed-in profile. PostgreSQL checks `is_admin` for moderation. Seller and product decisions affect separate rows, and the database logs each decision. Draft media reads are limited to authorized owners and reviewers until the listing passes both public gates.
+- JPEG preparation strips EXIF, caps pixel dimensions and output bytes, and uses a private, draft-scoped Storage path. The application presents localized quality issues before upload.
+- Seller writes check ownership. Order transitions lock the order and restore item quantities once on cancellation. Earnings exclude cancellations. Khata reads and writes are shop-scoped, including for a reviewer who is not the shop owner. The app labels sample balances and simulated earnings.
+- Voice inventory and ledger actions use the signed, single-use proposal path. The backend reconciles and bounds quantities and INR amounts. Voice settlement requires one unambiguous outstanding entry.
+- Admin product review checks a revision that changes with listing content, price, and draft photo attachments. Older unversioned approval RPCs are inaccessible to clients.
+- Stock writes reserve headroom for cancellation restores. Voice payment proposals bind the owner’s unique outstanding entry before confirmation, and execution rechecks the bound entry.
+- An account change closes existing routes, including the private ledger and moderation queue. Seller tools also check that the shop matches the one that opened the route.
 
 ## Future production requirements
 

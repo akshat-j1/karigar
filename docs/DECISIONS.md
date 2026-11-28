@@ -37,3 +37,9 @@ Append new entries at the bottom. Format: context → choice → consequence.
 - Groq uses text-only `POST https://api.groq.com/openai/v1/chat/completions` with `openai/gpt-oss-120b` and strict JSON Schema output. The model documentation lists a 131,072-token context and 65,536 maximum output tokens. Karigar caps the transcript and asks for a small response. [Groq structured outputs](https://console.groq.com/docs/structured-outputs) · [Model limits](https://console.groq.com/docs/model/openai/gpt-oss-120b)
 - Optional Sarvam TTS uses `POST https://api.sarvam.ai/text-to-speech` with `bulbul:v3`, the bilingual `shubh` voice and MP3 output. The endpoint returns base64 audio and accepts up to 2,500 characters. Karigar limits replies to 400 characters. [Sarvam TTS REST reference](https://docs.sarvam.ai/api/api-guides-tutorials/text-to-speech/rest-api)
 - Flutter uses the `record` microphone plugin to stream PCM16 into a bounded in-memory buffer. The app can retain the existing device recognizer and typed path. [record package](https://pub.dev/packages/record)
+
+## D7 — Simulated seller operations and product photography (2026-11-28)
+
+- The in-app reviewer is an admin capability on the existing account. Submitted shops join the seller queue, and pending products join a separate queue. Neither approval grants the other.
+- Android uses `image_picker` for camera and gallery. The `image` package decodes, checks, and compresses on a Dart isolate. Reuse the private `product-media` bucket, retaining draft ownership policies and limiting uploads to 512 KiB. [Flutter Image Picker](https://pub.dev/packages/image_picker) · [Dart image library](https://pub.dev/packages/image)
+- Earnings windows use Asia/Kolkata and immutable order prices. Khata is sample bookkeeping. A voice payment settles a unique matching outstanding entry, while the typed form can select a specific entry when names and amounts repeat.

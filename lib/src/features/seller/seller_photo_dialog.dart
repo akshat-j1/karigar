@@ -49,7 +49,8 @@ class _SellerPhotoState extends State<_SellerPhoto> {
         picked = await pick(source);
       } on PlatformException catch (error) {
         if (source != ImageSource.camera ||
-            !error.code.startsWith('camera_access_')) {
+            !(error.code.startsWith('camera_access_') ||
+                error.code == 'no_available_camera')) {
           rethrow;
         }
         if (!mounted) return;

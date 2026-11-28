@@ -258,12 +258,30 @@ export async function interpret(request: Request, context: VoiceContext) {
       failedField ??= "product";
     }
   }
+  let khataId: string | undefined;
+  if (
+    intent === "recordPayment" && !failedField &&
+    typeof slots.customer === "string" && typeof slots.amount === "number"
+  ) {
+    const match = await context.db(
+      "rpc/seller_find_khata_receivable",
+      { p_customer: slots.customer, p_amount: slots.amount },
+      true,
+    );
+    if (typeof match === "string") {
+      khataId = match;
+    } else {
+      delete slots.customer;
+      failedField = "customer";
+    }
+  }
   const field = failedField ??
     requirements[intent].find((field) => slots[field] === undefined);
   const id = crypto.randomUUID();
   const payload = field ? { ...slots, nextField: field } : {
     ...slots,
     ...(productId ? { productId } : {}),
+    ...(khataId ? { khataId } : {}),
   };
   const mac = field
     ? null

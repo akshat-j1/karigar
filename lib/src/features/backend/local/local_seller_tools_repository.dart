@@ -30,6 +30,7 @@ class LocalSellerToolsRepository implements SellerToolsRepository {
     final actor = _auth.currentUser;
     final shop = await _shops.getShopById(shopId);
     if (actor == null ||
+        _auth.currentUser?.id != actor.id ||
         shop == null ||
         shop.ownerUserId != actor.id && !actor.isDemo) {
       throw StateError('Shop not available');

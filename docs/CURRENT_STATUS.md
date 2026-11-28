@@ -1,6 +1,6 @@
 # Current Status
 
-Updated for Phase 1 authentication and shared marketplace data. [Phase handoff](HANDOFF.md)
+Updated for Phase 3 seller verification and business tools. [Phase handoff](HANDOFF.md)
 
 ## 1. Fully implemented and tested
 
@@ -12,6 +12,7 @@ Updated for Phase 1 authentication and shared marketplace data. [Phase handoff](
   - Seller Studio has server-staged shop/product confirmation, corrections, orders and saved/products navigation, and simulated earnings cards. Sarvam, Groq, and optional playback are wired. The physical-device S2 journey is pending.
   - 3-level voice contracts (`VoiceCapabilityLevel`), full multi-turn `VoiceSessionState` machine (`clarifying`, `confirming`, `speaking`, `manual`, etc.), `VoiceSessionConfig` (opt-in hands-free/TTS defaults), `SpokenAmountGuardrail`, `AudioTranscriptionService`, `WisprSpeechServiceStub`, and `PhotoQualityReport`.
   - Independent seller & product moderation gate (`Product.isOfferedForSale`, `LocalCatalogRepository`).
+- **Seller tools (offline verification)**: Guided simulated verification, independent admin queues with an audit trail, photo coaching and draft upload, order fulfillment, inventory, simulated earnings by period, and owner-only khata. Flutter and SQL fixtures cover the seller-to-buyer publication path. Hosted Storage and a physical camera still need verification.
 
 ## 2. Implemented but unverified on hardware
 
@@ -25,5 +26,5 @@ Updated for Phase 1 authentication and shared marketplace data. [Phase handoff](
 
 ## 4. Missing (next integration milestones)
 
-- Native Android audio recording adapter (`AudioTranscriptionService` client for Sarvam `saaras:v4`), Groq multi-turn HTTP client, and Azure Neural TTS audio playback adapter.
-- Seller verification UI, voice/photo product creation screens, conversational khata ledger UI, multi-item cart/checkout UI, and Marathi ARB translations (`app_mr.arb`) pending native speaker review.
+- Live Android capture, Sarvam and Groq requests, spoken replies, and the physical S2 and seller photo walkthroughs.
+- Multi-item cart and checkout UI, broader conversational business intents, and Marathi ARB translations (`app_mr.arb`) pending native speaker review.

@@ -119,7 +119,7 @@ class _SellerAdminPageState extends State<SellerAdminPage> {
                                     crossAxisAlignment:
                                         CrossAxisAlignment.start,
                                     children: [
-                                      if (item.photoUrl case final url?)
+                                      for (final url in item.photoUrls)
                                         Image.network(
                                           url,
                                           height: 160,
@@ -134,11 +134,14 @@ class _SellerAdminPageState extends State<SellerAdminPage> {
                                             .titleMedium,
                                       ),
                                       Text(item.subtitle),
+                                      if (!item.photosAvailable)
+                                        Text(l10n.reviewError),
                                       Wrap(
                                         spacing: 8,
                                         children: [
                                           FilledButton(
-                                            onPressed: _saving
+                                            onPressed:
+                                                _saving || !item.photosAvailable
                                                 ? null
                                                 : () => _review(item, true),
                                             child: Text(l10n.reviewApprove),

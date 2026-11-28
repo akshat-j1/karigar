@@ -32,21 +32,24 @@ class LocalSellerRepository implements SellerRepository {
   }
 
   @override
-  Future<SellerShop> submitForVerification(String shopId) async {
-    final existing = _shops[shopId];
-    if (existing == null ||
-        existing.city?.trim().isNotEmpty != true ||
-        existing.categories.isEmpty ||
-        (existing.approvalStatus != SellerApprovalStatus.pending &&
-            existing.approvalStatus != SellerApprovalStatus.rejected)) {
-      throw StateError('Unknown shop: $shopId');
+  Future<SellerShop> submitForVerification(SellerShop details) async {
+    final id = details.id.isEmpty ? 'shop_${details.ownerUserId}' : details.id;
+    final current = _shops[id];
+    if (details.city?.trim().isNotEmpty != true ||
+        details.categories.length != 1 ||
+        (current != null &&
+            current.approvalStatus != SellerApprovalStatus.rejected &&
+            (current.approvalStatus != SellerApprovalStatus.pending ||
+                current.verificationSubmittedAt != null))) {
+      throw StateError('Shop cannot be submitted');
     }
-    final updated = existing.copyWith(
+    final updated = details.copyWith(
+      id: id,
       approvalStatus: SellerApprovalStatus.pending,
       clearReviewOutcomeReason: true,
       verificationSubmittedAt: DateTime.now().toUtc(),
     );
-    _shops[shopId] = updated;
+    _shops[id] = updated;
     return updated;
   }
 }

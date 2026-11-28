@@ -10,8 +10,7 @@ update public.profiles set is_admin = true where id = '10000000-0000-0000-0000-0
 
 set local role authenticated;
 select set_config('request.jwt.claim.sub', '10000000-0000-0000-0000-000000000001', true);
-insert into public.seller_profiles (owner_user_id, shop_name, artisan_name)
-values (auth.uid(), 'Test Shop', 'Artisan');
+select public.submit_seller_verification_form('Test Shop', 'Artisan', 'Jaipur', 'pottery');
 insert into public.products (shop_id, title_en, title_hi, category, price_inr, stock_count)
 select id, 'Test Bowl', 'Test Bowl', 'pottery', 250, 1 from public.seller_profiles
 where owner_user_id = auth.uid();
@@ -43,7 +42,7 @@ begin
   exception when insufficient_privilege then null;
   end;
   begin
-    perform public.review_shop((select id from public.seller_profiles where owner_user_id = auth.uid()), 'approved');
+    perform public.admin_review_seller((select id from public.seller_profiles where owner_user_id = auth.uid()), 'approved', null, now());
     raise exception 'Seller invoked admin RPC';
   exception when insufficient_privilege then null;
   end;
@@ -58,7 +57,8 @@ select set_config('test.product', (select id::text from public.products
 
 set local role authenticated;
 select set_config('request.jwt.claim.sub', '10000000-0000-0000-0000-000000000004', true);
-select (public.review_shop(current_setting('test.shop')::uuid, 'approved')).id;
+select public.admin_review_seller(current_setting('test.shop')::uuid, 'approved', null,
+  (select verification_submitted_at from public.seller_profiles where id = current_setting('test.shop')::uuid));
 select set_config('request.jwt.claim.sub', '10000000-0000-0000-0000-000000000002', true);
 do $$
 begin
@@ -76,8 +76,11 @@ end;
 $$;
 
 select set_config('request.jwt.claim.sub', '10000000-0000-0000-0000-000000000004', true);
-select (public.review_product(current_setting('test.product')::uuid, 'approved')).id;
-select (public.review_shop(current_setting('test.shop')::uuid, 'suspended')).id;
+select public.admin_review_product(current_setting('test.product')::uuid, 'approved', null,
+  (select review_revision from public.products where id = current_setting('test.product')::uuid));
+reset role;
+update public.seller_profiles set approval_status = 'suspended' where id = current_setting('test.shop')::uuid;
+set local role authenticated;
 select set_config('request.jwt.claim.sub', '10000000-0000-0000-0000-000000000002', true);
 do $$
 begin
@@ -87,7 +90,9 @@ begin
 end;
 $$;
 select set_config('request.jwt.claim.sub', '10000000-0000-0000-0000-000000000004', true);
-select (public.review_shop(current_setting('test.shop')::uuid, 'approved')).id;
+reset role;
+update public.seller_profiles set approval_status = 'approved' where id = current_setting('test.shop')::uuid;
+set local role authenticated;
 
 select set_config('request.jwt.claim.sub', '10000000-0000-0000-0000-000000000002', true);
 do $$

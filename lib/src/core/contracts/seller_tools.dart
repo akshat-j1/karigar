@@ -8,13 +8,19 @@ class ReviewItem {
     required this.target,
     required this.title,
     this.subtitle = '',
-    this.photoUrl,
+    this.photoUrls = const [],
+    this.photosAvailable = true,
+    this.submissionVersion,
+    this.productRevision,
   });
   final String id;
   final ReviewTarget target;
   final String title;
   final String subtitle;
-  final String? photoUrl;
+  final List<String> photoUrls;
+  final bool photosAvailable;
+  final String? submissionVersion;
+  final int? productRevision;
 }
 
 class SellerEarnings {

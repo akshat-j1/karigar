@@ -28,9 +28,11 @@ PreparedPhoto analyzeProductPhoto(Uint8List bytes) {
   }
   var photo = image.bakeOrientation(decoder.decodeFrame(0)!);
   photo.exif = image.ExifData();
+  final metricScale = math.min(1.0, 220 / math.max(photo.width, photo.height));
   final metric = image.copyResize(
     photo,
-    width: math.min(photo.width, 220),
+    width: math.max(1, (photo.width * metricScale).round()),
+    height: math.max(1, (photo.height * metricScale).round()),
     interpolation: image.Interpolation.linear,
   );
   final pixels = Float64List(metric.width * metric.height);

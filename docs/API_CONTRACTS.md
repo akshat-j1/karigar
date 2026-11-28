@@ -13,10 +13,21 @@
 ## Supabase API used by the app
 
 - `public_catalog` returns products from approved shops, with independent product approval and stock greater than zero. Sellers read their own listings through `products`, including pending ones.
-- `review_shop(p_shop_id, p_status, p_reason?)` and `review_product(p_product_id, p_status, p_reason?)` return the updated row. The current user must have `profiles.is_admin`.
 - `place_order(p_idempotency_key, p_items)` accepts an array of `{product_id, quantity}` for a single shop and returns the order header. Fetch the order with its `order_items` in a separate read under RLS. Replaying a buyer's key with equivalent items returns the existing order. Reusing it for different items fails. The database derives price, shop, stock and seller, and writes the header and item snapshots in one transaction.
 - `replace_cart(p_items)` atomically replaces the authenticated user's saved cart quantities. Checkout separately validates availability and price.
-- `SupabaseProductMediaUpload.upload(...)` accepts JPEG, PNG and WebP up to 5 MiB. It writes to the private `product-media` bucket at `{auth.uid()}/{product_id}/{filename}` and registers the attachment on the pending listing.
+- Product photos are prepared as JPEG at most 512 KiB and saved to the private `product-media` bucket at `{auth.uid()}/{product_id}/{filename}`. Upload and metadata policies restrict new media to owned pending or draft listings.
+
+## Seller verification and business tools
+
+| Operation | Contract |
+| --- | --- |
+| `submit_seller_verification_form(p_shop_name, p_artisan_name, p_city, p_category)` | Atomically creates or updates the caller’s shop, submits it for review, and clears any previous rejection reason. The returned pending row includes the submission timestamp. |
+| `is_market_admin()` | Reads the signed-in profile's admin capability. Admins can list pending shops and products and view attached draft photos. |
+| `admin_review_seller(p_shop_id, p_status, p_reason, p_expected_submission)` and `admin_review_product(p_product_id, p_status, p_reason, p_expected_revision)` | Apply independent decisions to the reviewed versions. Rejection requires a reason. Refresh the queue when a version has changed. |
+| `seller_transition_order(p_order_id, p_status)` | The seller can progress pending orders through confirmed, packed, shipped, and delivered. Cancelling a nonterminal order restores its quantities once. |
+| `seller_set_stock(p_product_id, p_stock)` | Owner sets an integer from 0 to 100,000. Zero inventory hides an otherwise eligible listing. |
+| `seller_earnings(p_shop_id)` | Returns integer INR fields `today`, `seven_days`, and `thirty_days` from order snapshots, excluding cancellations. Windows include the current day in Asia/Kolkata. |
+| `khata_entries`, `seller_mark_khata_paid` | Owners can list and add entries for their shop, and settle an outstanding entry by ID. |
 
 ## Seller voice Edge Functions
 
@@ -27,10 +38,12 @@ All voice calls require the signed-in user's Supabase JWT. Errors use `{error: {
 | `voice-capabilities` | Empty JSON object | Provider availability for transcription and spoken replies |
 | `voice-transcribe` | Raw `audio/wav`, canonical mono 16 kHz PCM16, up to 25 seconds | `{transcript, languageCode, latencyMs}` |
 | `voice-interpret` | `{transcript, scope, clarifyToken?, conversationToken?, replaceTranscript?}` | `{kind, intent, simpleMode}` with a missing `field` and continuation IDs, or a `pendingActionId` and reviewable `slots` |
-| `actions-execute` | `{pendingActionId, decision}`, with a boolean decision | `{kind, intent, entityId}`. Confirmation writes a pending shop or listing. Cancellation consumes the proposal. |
+| `actions-execute` | `{pendingActionId, decision}`, with a boolean decision | `{kind, intent, entityId}`. Confirms pending creation, a stock edit, a receivable, or settlement of the specific outstanding entry bound to the proposal. Cancellation consumes the proposal. |
 | `voice-speak` | `{text, languageCode}`, up to 400 characters | `{audio, mimeType}` with base64 MP3 |
 
 The authenticated client cannot read stored signatures or write pending action rows. Clarification and correction replace the prior continuation. Numeric slots require an unambiguous spoken value within INR and stock bounds. Field edits use explicit labels such as `price: 25` and `quantity: 2` on separate lines. A full transcript replacement derives the slots again and requests any missing fields.
+
+“stock 10 कर दो” uses the sole product when the shop has one listing. Multiple listings require a product name. Khata voice turns collect a customer name and a reconciled amount. Voice payment settles an outstanding entry only when exactly one name and amount match. The typed path can select an entry directly.
 
 ## Future backend API contracts (compatible with Bol Dukaan)
 

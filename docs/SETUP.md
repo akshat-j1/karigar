@@ -83,7 +83,7 @@ flutter run --dart-define-from-file=.env.dev.json
 
 In PowerShell, use `npx.cmd supabase ...` if execution policy blocks `npx.ps1`. Confirm the local file is ignored with `git check-ignore .env.dev.json`.
 
-6. Bootstrap a separate admin account in the SQL editor after signing it up. Use the restricted `review_shop` and `review_product` RPCs with this account for S1 approvals:
+6. Bootstrap a separate admin account in the SQL editor after signing it up. Use this account in Seller Studio to review submitted sellers and pending listings.
 
 ```sql
 update public.profiles set is_admin = true where id = (select id from auth.users where email = 'you@example.com');
@@ -99,27 +99,12 @@ Use Docker and the Supabase CLI to start a new local stack. The scripts roll the
 npx supabase start
 psql postgresql://postgres:postgres@127.0.0.1:54322/postgres -v ON_ERROR_STOP=1 -f supabase/tests/rls.sql
 psql postgresql://postgres:postgres@127.0.0.1:54322/postgres -v ON_ERROR_STOP=1 -f supabase/tests/storage_rls.sql
+psql postgresql://postgres:postgres@127.0.0.1:54322/postgres -v ON_ERROR_STOP=1 -f supabase/tests/seller_tools.sql
 ```
 
 If reusing a stack, use `supabase migration list --local` to check it has the migrations. Apply pending migrations with `supabase db push --local`. [Supabase local development](https://supabase.com/docs/guides/local-development/cli-workflows)
 
-For S1, use separate seller and buyer sessions. Create a shop and listing with quantity 1. Confirm the buyer cannot see the listing before both approvals. As the admin account, call `review_shop` and `review_product` with status `approved` and the respective IDs. Refresh Buyer Mode, place a demo order, then refresh Seller Studio and open Orders. Check that the order remains visible after the listing sells out. See [HANDOFF](HANDOFF.md) for verification results.
-
-To run the approval RPCs from the dev SQL Editor, substitute the three UUIDs. Approve the shop first and refresh the buyer feed before running the product approval to check the gates separately.
-
-```sql
-begin;
-set local role authenticated;
-select set_config('request.jwt.claim.sub', '<admin-user-uuid>', true);
-select public.review_shop('<shop-uuid>', 'approved');
-commit;
-
-begin;
-set local role authenticated;
-select set_config('request.jwt.claim.sub', '<admin-user-uuid>', true);
-select public.review_product('<product-uuid>', 'approved');
-commit;
-```
+For S1, use separate seller and buyer sessions. Submit seller verification in Seller Studio, then create a listing with quantity 1. As the admin account, approve the seller and listing separately through the admin queue. Confirm the buyer feed stays empty until both reviews pass. Refresh Buyer Mode, place a demo order, then refresh Seller Studio and open Orders. Check that the order remains visible after the listing sells out. See [HANDOFF](HANDOFF.md) for verification results.
 
 ## 5. AI and voice keys (Phase 2+), server-side only
 
@@ -139,6 +124,13 @@ npx supabase secrets list                           # names only; confirm they e
 - Deno 2 can run the vendor mocks without keys or network via `deno test supabase/functions`. Run the SQL confirmation tests on a disposable database via `psql … -v ON_ERROR_STOP=1 -f supabase/tests/voice_actions.sql` after the migrations.
 - Use the linked dev database setup in §4 before deploying these functions. For a local Supabase stack, `npx supabase functions serve --env-file supabase/.env.local` reads ignored server-only configuration.
 - On an Android phone, sign in and prepare a shop. In Seller Studio, tap the mic, record a Hindi creation command, complete the requested fields, then say “नहीं, बीस नहीं, पच्चीस रुपये” before confirming. Verify the pending listing shows ₹25 and ask “आज कितने ऑर्डर आए?” Verify the typed path with microphone permission denied.
+
+### Phase 3 seller and admin walkthrough
+
+1. In Seller Studio → Shop, submit simulated verification with a sample shop name, artisan, city and craft. Create a pending product and add a product photo from its card. Use the gallery if the camera is unavailable.
+2. Sign in as the admin account configured in §4. In Seller Studio → Shop → Admin review, approve the seller. Verify in a separate Buyer Mode session that the pending product is still hidden. Review the product, then refresh the buyer feed.
+3. Place a demo order as the buyer. In Seller Studio, pull to refresh Orders and open the detail. Verify fulfillment advances only one step and that cancelling a separate order restores stock. Confirm the cancelled order is excluded from simulated earnings.
+4. Open Seller tools to edit stock and add a sample khata entry. Try “stock 10 कर दो” in a one-product shop and confirm the proposed value. Record a matching sample payment and verify the entry is marked paid.
 
 ## 6. Working with Claude Code (the self-loop)
 

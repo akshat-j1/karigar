@@ -35,9 +35,17 @@ class SupabaseSellerRepository implements SellerRepository {
   }
 
   @override
-  Future<SellerShop> submitForVerification(String shopId) async {
+  Future<SellerShop> submitForVerification(SellerShop details) async {
     final row = await _client
-        .rpc('submit_seller_verification', params: {'p_shop_id': shopId})
+        .rpc(
+          'submit_seller_verification_form',
+          params: {
+            'p_shop_name': details.shopName,
+            'p_artisan_name': details.artisanName,
+            'p_city': details.city,
+            'p_category': details.categories.single.name,
+          },
+        )
         .select()
         .single();
     return shopFromRow(row);

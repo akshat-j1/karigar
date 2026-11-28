@@ -21,11 +21,18 @@ class LocalCatalogRepository implements CatalogRepository {
   final Map<String, SellerShop> _shops;
   final Set<String> _inMemorySaved = {};
   int _nextProduct = 0;
+  int Function(String)? demoUnitsSold;
+
+  Product _withAvailableStock(Product product) => product.copyWith(
+    stockCount: (product.stockCount - (demoUnitsSold?.call(product.id) ?? 0))
+        .clamp(0, product.stockCount),
+  );
 
   void updateShop(SellerShop shop) => _shops[shop.id] = shop;
 
   @override
   List<Product> get currentPublicCatalog => _products
+      .map(_withAvailableStock)
       .where((product) {
         final shop = _shops[product.shopId];
         return shop != null && product.isOfferedForSale(shop);
@@ -56,13 +63,19 @@ class LocalCatalogRepository implements CatalogRepository {
   }
 
   @override
-  Future<List<Product>> listSellerProducts(String shopId) async => _products
+  Future<List<Product>> listSellerProducts(String shopId) async =>
+      sellerProductsSnapshot(shopId);
+
+  List<Product> sellerProductsSnapshot(String? shopId) => _products
       .where((product) => product.shopId == shopId)
+      .map(_withAvailableStock)
       .toList(growable: false);
 
   @override
-  Future<Product?> getProductById(String productId) async =>
-      _products.where((product) => product.id == productId).firstOrNull;
+  Future<Product?> getProductById(String productId) async => _products
+      .where((product) => product.id == productId)
+      .map(_withAvailableStock)
+      .firstOrNull;
 
   @override
   Future<Product> saveSellerProduct(Product product) async {
@@ -71,7 +84,10 @@ class LocalCatalogRepository implements CatalogRepository {
     }
     final index = _products.indexWhere((existing) => existing.id == product.id);
     if (index >= 0) {
-      _products[index] = product;
+      final sold = demoUnitsSold?.call(product.id) ?? 0;
+      _products[index] = product.copyWith(
+        stockCount: product.stockCount + sold,
+      );
     } else {
       _products.add(product);
     }

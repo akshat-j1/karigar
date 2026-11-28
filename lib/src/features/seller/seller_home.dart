@@ -578,12 +578,12 @@ class _SellerHomeState extends State<SellerHome> {
       ),
     if (!store.isDemo &&
         (store.activeShop == null ||
-            const {
-              SellerApprovalStatus.pending,
-              SellerApprovalStatus.rejected,
-            }.contains(store.activeShop?.approvalStatus)))
+            store.activeShop?.approvalStatus == SellerApprovalStatus.rejected ||
+            (store.activeShop?.approvalStatus == SellerApprovalStatus.pending &&
+                store.activeShop?.verificationSubmittedAt == null)))
       OutlinedButton(
-        onPressed: () => showSellerOnboarding(context, store),
+        onPressed: () =>
+            showSellerOnboarding(context, store, speakPrompts: _speakReplies),
         child: Text(l10n.sellerVerification),
       ),
     if (store.activeShop?.reviewOutcomeReason case final String reason)

@@ -6,20 +6,21 @@ Single source of truth for "where are we". Read first, update last. Keep it shor
 
 - **Date:** 2026-11-28
 - **Current phase:** Phase 3 on `phase-3-seller-tools`
-- **Current slice:** Seller onboarding. Phase 1–2 offline checks passed. Hosted S1 and device S2 are pending.
+- **Current slice:** Phase 3.8 offline verification and review complete. Hosted S1, physical S2, and the hosted seller photo walkthrough are pending.
 - **Baseline commit:** `20c9f90` verified in Git history. Onboarding kit committed as `973e63c`.
-- **Gate (format + analyze + test):** Passed 2026-11-28 on Windows with 67 formatted files, zero changes, zero analyzer issues, and 30 tests. Seven offline Deno tests and three local PostgreSQL assertion scripts passed.
-- **Android:** Baseline debug APK was verified in Phase 1. ADB reported no connected device in Phase 2. Live capture, playback, and the Hindi S2 journey are pending.
-- **Backend:** Seven numbered migrations and five voice Edge Functions are committed locally. Demo mode uses local repositories with no keys.
+- **Gate (format + analyze + test):** Passed 2026-11-28 on Windows with 81 formatted files, zero changes, zero analyzer issues, and 34 tests. Eight offline Deno tests, five Edge Function type checks, and four PostgreSQL assertion suites passed.
+- **Android:** Baseline debug APK passed in Phase 1. ADB reported no connected device during Phase 3. Physical camera, audio capture, playback, and Hindi S2 remain pending.
+- **Backend:** Seventeen numbered migrations and five voice Edge Functions are in the local branch. Demo mode uses local repositories with no keys.
 - **Supabase project linked:** no · **Migrations and functions deployed:** no · **Project secrets:** pending · **`.env.dev.json`:** ignored placeholders.
 
 ## What works now
 
-## In progress
+Shared Seller Studio has simulated verification, private draft product photos with bilingual guidance, independent seller and product review, order fulfillment and cancellation, stock editing, simulated earnings, and khata. Stock changes and ledger actions can use signed voice confirmations. Demo orders update seed availability, and Seller Studio can still read sold-out seed products.
+
+## Phase 3 assumptions
 
 1. Verification is simulated. A guided form collects name, craft, and city, with an optional sample ID-photo placeholder. No Aadhaar, PAN, or real identity images are collected.
 2. Sellers submit for pending review. An in-app admin with `profiles.is_admin` can approve or reject sellers and products independently. Admin is a capability within the existing modes.
-3. Build and verify the onboarding, media, moderation, and seller business tools against local fixtures while hosted and device access are pending.
 
 The offline suite covers email auth with fakes, the typed S1 journey, the demo checkout and voice fallback, and language/mode persistence. Seller Studio reads order item snapshots even after products sell out. Native PostgreSQL passed the marketplace and media SQL assertions with minimal Auth and Storage schema fixtures. Two simultaneous database connections verified the last-unit stock lock and idempotent retries.
 
@@ -51,6 +52,8 @@ The offline suite covers email auth with fakes, the typed S1 journey, the demo c
 
 ## Needs human
 
+- [ ] Link the dev Supabase project and apply the committed migrations once credentials are available. Use separate seller, admin, and buyer sessions for the hosted seller verification and publication walkthrough. [Phase 3 setup](SETUP.md#phase-3-seller-and-admin-walkthrough)
+- [ ] Connect a physical Android device for product camera capture, gallery fallback, and the hosted photo upload and review.
 - [ ] Set Sarvam and Groq credentials and generate the action-signing value in the dev project's Edge Function secrets. [Setup §5](SETUP.md#5-ai-and-voice-keys-phase-2-server-side-only)
 - [ ] Connect a physical Android device for the live Hindi S2 correction and order query.
 - [ ] Put the dev Supabase project URL and public anon or publishable key in the ignored `.env.dev.json`, then sign in to the CLI and link the dev project. Hosted migration application and real S1 wait on this setup. [Setup §4](SETUP.md#4-supabase-phase-1)
@@ -60,12 +63,11 @@ The offline suite covers email auth with fakes, the typed S1 journey, the demo c
 
 - [ ] Connect an Android phone via USB, accept its debugging prompt, and install the Hindi and English offline speech packs.
 - [ ] Wispr partner access remains unconfirmed. Sarvam is the configured STT path.
-- [ ] Decide whether Phase 3 adds an in-app approval UI. Phase 1 exposes admin RPCs.
 - [ ] Confirm the demo deadline, time zone and judging format. The earlier 21 Nov 2026 date has passed. **Current deadline:** awaiting confirmation.
 
 ## Next step
 
-Link the dev project and apply the migrations per Setup §4. Verify S1, then configure the voice secrets and deploy the functions per §5. On an Android phone, run the Hindi create-product correction, confirm the revised pending listing, and ask for today's orders. Record the hosted results here.
+Provision the dev backend and voice secrets per Setup §§4–5. Run hosted S1, physical S2, and the Phase 3 seller, admin, and buyer walkthrough. Record camera, audio, review, and Storage results here.
 
 ## Phase checklist
 
@@ -150,6 +152,21 @@ Slice-level checklists live in each phase prompt and in `docs/ROADMAP.md`. Tick 
 
 - [x] Phase 3.7 Owner-only khata, payment settlement, and signed stock and ledger voice confirmations.
 
+- [x] Phase 3.8 Onboarding and admin widget tests, photo and sign-out regressions, order and khata SQL assertions, and updated setup and backend contracts.
+
+### Phase 3 exit checks
+
+- [x] Offline gate and RLS assertions passed.
+- [x] The offline onboarding, prepared photo attachment, and independent approval journey passed. SQL checked both approval orders.
+- [ ] Live camera upload and buyer publication still require the linked project and a physical Android device.
+- [x] SQL proved valid fulfillment, rejection of skipped or terminal transitions, and one-time stock restoration.
+- [x] Khata privacy, settlement, and earnings windows passed fixtures. Payments, earnings, and ledger samples are labeled in the app.
+- [x] Independent phase review ran, findings were fixed, and this handoff was updated.
+
+### Phase 3 independent review
+
+The fresh review followed `prompts/review-phase.md`. It found stale moderation decisions, editable submitted verification, legacy approval RPCs, stock writes that could prevent cancellation, demo inventory gaps, unbound voice payment targets, and ledger data surviving an account switch. Seller details now submit atomically. Moderation checks the reviewed snapshot and attached files. The order transaction restores inventory within the stock budget, demo availability follows persisted orders, voice settlement targets a specific entry, and sign-out closes private routes. The branch credential scan found only configuration names, placeholders, documentation, and fake fixture values.
+
 ## Session log (append only, newest last)
 
 - 2026-11-28 — Repo audited, CLAUDE.md, SETUP.md, ROADMAP.md, HANDOFF.md, DECISIONS.md and `prompts/` added. No app code changed.
@@ -157,3 +174,5 @@ Slice-level checklists live in each phase prompt and in `docs/ROADMAP.md`. Tick 
 - 2026-11-28 — Implemented Phase 1, passed the two-session fake S1 and local PostgreSQL policy and concurrency checks, and left hosted migrations pending.
 - 2026-11-28 — Resolved checkout review findings and passed the final offline gate with 25 tests. The project link, hosted migration application, and live S1 are pending.
 - 2026-11-28 — Completed Phase 2 offline, fixed independent review findings, and verified 30 Flutter tests, seven Deno tests, and three SQL assertion suites. Hosted S1 and device S2 remain pending.
+
+- 2026-11-28 — Completed Phase 3 offline and addressed its independent review. The hosted workflow and physical camera remain pending.

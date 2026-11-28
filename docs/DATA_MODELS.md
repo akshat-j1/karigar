@@ -32,13 +32,19 @@ bool isOfferedForSale(SellerShop sellerShop) =>
 
 Only `approved` products owned by an `approved` seller with `stockCount > 0` may appear in public buyer listings or be purchased.
 
-## Phase 1 PostgreSQL schema
+## Marketplace PostgreSQL schema
 
 | Relation | Ownership and contents |
 | --- | --- |
 | `profiles` | One row per Auth user. Signup creates it. Stores display name, language and the admin flag. |
-| `seller_profiles` | One shop per owner. Stores localized descriptions, location, categories and independent approval status. |
-| `products` | Belongs to a shop. Stores Hindi and English listing text, integer INR price, stock and independent moderation status. |
-| `product_media` | Product attachment metadata keyed by the private bucket object path. |
+| `seller_profiles` | One shop per owner. Stores localized descriptions, location, craft categories, approval state, review reason, and the simulated verification submission time. |
+| `products` | Belongs to a shop. Stores Hindi and English listing text, integer INR price, stock, independent moderation status, and the moderation revision. |
+| `product_media` | Product attachment metadata keyed by the private bucket object path. Draft uploads are limited to 512 KiB. |
 | `saved_items`, `cart_items` | Per-user product references. Cart rows also store quantity. |
 | `orders`, `order_items` | One shop per shared order. Buyer and seller IDs identify the participants. Each line snapshots the shop, seller, titles, quantity and unit price so history survives delisting. |
+| `moderation_events` | Server-written events record the reviewer, target kind and ID, previous state, decision, reason, and time. |
+| `khata_entries` | Shop-scoped sample customer name, integer INR amount, optional note, created time, and direction `they_owe` or `paid`. Settling an entry preserves its original amount and created time. |
+
+Seller fulfillment progresses from a placed or pending order through confirmed, packed, shipped and delivered. Nonterminal orders can be cancelled. Simulated payment status is independent of fulfillment.
+
+Stored demo receipts distinguish orders that affect seed inventory. Stock is derived from receipts until cancellation, including after restart. Older receipts without that marker continue to load. Edits to the demo seed stock last for the current session.

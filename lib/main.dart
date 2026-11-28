@@ -123,6 +123,7 @@ class KarigarApp extends StatelessWidget {
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: store,
     builder: (context, child) => MaterialApp(
+      key: ValueKey(store.currentUser?.id),
       debugShowCheckedModeBanner: false,
       title: store.t('Karigar', 'कारीगर'),
       onGenerateTitle: (context) => AppLocalizations.of(context)!.appTitle,

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:karigar/l10n/app_localizations.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -5,15 +7,19 @@ import '../../core/contracts/contracts.dart';
 import '../../core/market_store.dart';
 import '../../core/widgets/voice_sheet.dart';
 
-Future<void> showSellerOnboarding(BuildContext context, MarketStore store) =>
-    showDialog<void>(
-      context: context,
-      builder: (_) => _SellerOnboarding(store),
-    );
+Future<void> showSellerOnboarding(
+  BuildContext context,
+  MarketStore store, {
+  bool speakPrompts = false,
+}) => showDialog<void>(
+  context: context,
+  builder: (_) => _SellerOnboarding(store, speakPrompts: speakPrompts),
+);
 
 class _SellerOnboarding extends StatefulWidget {
-  const _SellerOnboarding(this.store);
+  const _SellerOnboarding(this.store, {required this.speakPrompts});
   final MarketStore store;
+  final bool speakPrompts;
   @override
   State<_SellerOnboarding> createState() => _SellerOnboardingState();
 }
@@ -31,7 +37,42 @@ class _SellerOnboardingState extends State<_SellerOnboarding> {
   bool _failed = false;
 
   @override
+  void initState() {
+    super.initState();
+    if (widget.speakPrompts) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) unawaited(_announce());
+      });
+    }
+  }
+
+  List<String> _prompts(AppLocalizations l10n) => [
+    l10n.shopNameField,
+    l10n.artisanNameField,
+    l10n.sellerCity,
+    l10n.categoryField,
+  ];
+
+  Future<void> _announce() async {
+    if (!widget.speakPrompts) return;
+    final step = _step;
+    final store = widget.store;
+    final prompt = _prompts(AppLocalizations.of(context)!)[step];
+    try {
+      await store.ttsService.stop();
+      if (mounted && step == _step) {
+        await store.ttsService.speak(prompt, languageCode: store.languageCode);
+      }
+    } catch (_) {
+      // The text prompt remains available.
+    }
+  }
+
+  @override
   void dispose() {
+    if (widget.speakPrompts) {
+      unawaited(widget.store.ttsService.stop().catchError((Object _) {}));
+    }
     for (final field in _fields) {
       field.dispose();
     }
@@ -41,6 +82,7 @@ class _SellerOnboardingState extends State<_SellerOnboarding> {
   Future<void> _next() async {
     if (_step < _fields.length) {
       setState(() => _step++);
+      unawaited(_announce());
       return;
     }
     setState(() => _busy = true);
@@ -64,6 +106,8 @@ class _SellerOnboardingState extends State<_SellerOnboarding> {
 
   Future<void> _speak(String prompt) async {
     final step = _step;
+    await widget.store.ttsService.stop().catchError((Object _) {});
+    if (!mounted || step != _step) return;
     final value = await openVoiceSheet(
       context,
       speechService: widget.store.speechCapture,
@@ -102,8 +146,8 @@ class _SellerOnboardingState extends State<_SellerOnboarding> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final labels = [l10n.shopNameField, l10n.artisanNameField, l10n.sellerCity];
-    final writing = _step < labels.length;
+    final labels = _prompts(l10n);
+    final writing = _step < _fields.length;
     return AlertDialog(
       title: Text(l10n.sellerVerification),
       content: SingleChildScrollView(
@@ -169,6 +213,7 @@ class _SellerOnboardingState extends State<_SellerOnboarding> {
                     Navigator.pop(context);
                   } else {
                     setState(() => _step--);
+                    unawaited(_announce());
                   }
                 },
           child: Text(

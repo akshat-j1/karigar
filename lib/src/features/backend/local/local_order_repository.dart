@@ -5,6 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../../core/contracts/contracts.dart';
 import '../../../core/contracts/seller_tools.dart';
 import '../../../core/repositories/repositories.dart';
+import 'local_catalog_repository.dart';
 import 'seed_data.dart';
 
 /// SharedPreferences-backed implementation of [OrderRepository].
@@ -21,6 +22,22 @@ class LocalOrderRepository implements OrderRepository {
   final SharedPreferences _prefs;
   final List<Product> _knownProducts;
   final List<Order> _orders = [];
+  final Set<String> _stockTracked = {};
+  LocalCatalogRepository? _inventory;
+  bool _writing = false;
+
+  void bindDemoInventory(LocalCatalogRepository catalog) {
+    _inventory = catalog;
+    catalog.demoUnitsSold = (productId) => _orders
+        .where(
+          (order) =>
+              _stockTracked.contains(order.id) &&
+              order.status != OrderStatus.cancelled,
+        )
+        .expand((order) => order.items)
+        .where((item) => item.productId == productId)
+        .fold(0, (total, item) => total + item.quantity);
+  }
 
   void _hydrate() {
     for (final entry in _prefs.getStringList(_ordersKey) ?? const <String>[]) {
@@ -28,7 +45,9 @@ class LocalOrderRepository implements OrderRepository {
         final decoded = jsonDecode(entry);
         if (decoded is! Map<String, dynamic>) continue;
         if (decoded.containsKey('items')) {
-          _orders.add(Order.fromJson(decoded));
+          final order = Order.fromJson(decoded);
+          _orders.add(order);
+          if (decoded['stockTracked'] == true) _stockTracked.add(order.id);
           continue;
         }
         final product = _knownProducts
@@ -61,8 +80,7 @@ class LocalOrderRepository implements OrderRepository {
       'status': status.name,
     });
     final next = [..._orders]..[index] = updated;
-    await _persistOrders(next);
-    _orders[index] = updated;
+    await _save(next);
   }
 
   @override
@@ -90,9 +108,7 @@ class LocalOrderRepository implements OrderRepository {
       buyerUserId: buyerUserId,
       quantity: quantity,
     );
-    await _persistOrders([..._orders, order]);
-    _orders.add(order);
-    return order;
+    return _place(order);
   }
 
   @override
@@ -133,17 +149,53 @@ class LocalOrderRepository implements OrderRepository {
       paymentStatus: PaymentStatus.simulated,
       isDemo: true,
     );
-    await _persistOrders([..._orders, order]);
-    _orders.add(order);
+    return _place(order);
+  }
+
+  Future<Order> _place(Order order) async {
+    final inventory = _inventory;
+    if (inventory != null) {
+      final available = {
+        for (final product in inventory.currentPublicCatalog)
+          product.id: product.stockCount,
+      };
+      for (final item in order.items) {
+        final remaining = (available[item.productId] ?? 0) - item.quantity;
+        if (item.quantity <= 0 || remaining < 0) {
+          throw StateError('Product unavailable');
+        }
+        available[item.productId] = remaining;
+      }
+    }
+    await _save([
+      ..._orders,
+      order,
+    ], track: inventory == null ? null : order.id);
     return order;
   }
 
-  Future<void> _persistOrders(List<Order> nextOrders) async {
-    final encoded = nextOrders
-        .map((order) => jsonEncode(order.toJson()))
-        .toList(growable: false);
-    if (!await _prefs.setStringList(_ordersKey, encoded)) {
-      throw StateError('Unable to save demo order');
+  Future<void> _save(List<Order> nextOrders, {String? track}) async {
+    if (_writing) throw StateError('An order update is already in progress');
+    _writing = true;
+    try {
+      final encoded = nextOrders
+          .map(
+            (order) => jsonEncode({
+              ...order.toJson(),
+              if (order.id == track || _stockTracked.contains(order.id))
+                'stockTracked': true,
+            }),
+          )
+          .toList(growable: false);
+      if (!await _prefs.setStringList(_ordersKey, encoded)) {
+        throw StateError('Unable to save demo order');
+      }
+      if (track != null) _stockTracked.add(track);
+      _orders
+        ..clear()
+        ..addAll(nextOrders);
+    } finally {
+      _writing = false;
     }
   }
 

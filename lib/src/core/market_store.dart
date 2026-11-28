@@ -62,6 +62,11 @@ class MarketStore extends ChangeNotifier {
     experience = _preferences.selectedExperience;
     _cart = _cartRepository.cachedCart;
     if (isDemo) {
+      final catalog = _catalog;
+      final orders = _orders;
+      if (catalog is LocalCatalogRepository && orders is LocalOrderRepository) {
+        orders.bindDemoInventory(catalog);
+      }
       _saved.addAll(_preferences.savedProductIds);
       final sellers = _sellers;
       if (sellers is LocalSellerRepository) _activeShop = sellers.demoShop;
@@ -132,9 +137,15 @@ class MarketStore extends ChangeNotifier {
       (isDemo
           ? null
           : (activeShop == null ? Experience.buyer : Experience.seller));
-  List<Product> get sellerProducts => isDemo
-      ? publicCatalog.where((item) => item.shopId == activeShop?.id).toList()
-      : _sellerProducts;
+  List<Product> get sellerProducts {
+    final catalog = _catalog;
+    if (isDemo && catalog is LocalCatalogRepository) {
+      return catalog.sellerProductsSnapshot(activeShop?.id);
+    }
+    return isDemo
+        ? publicCatalog.where((item) => item.shopId == activeShop?.id).toList()
+        : _sellerProducts;
+  }
 
   Future<void> refresh() async {
     if (isDemo || _disposed) return;
@@ -394,7 +405,7 @@ class MarketStore extends ChangeNotifier {
           artisanName: artisanName,
           isDemo: isDemo,
         );
-    final saved = await _sellers.upsertShopProfile(
+    final pending = await _sellers.submitForVerification(
       current.copyWith(
         shopName: shopName,
         artisanName: artisanName,
@@ -402,7 +413,6 @@ class MarketStore extends ChangeNotifier {
         categories: [craft],
       ),
     );
-    final pending = await _sellers.submitForVerification(saved.id);
     if (currentUser?.id != user.id) return;
     _activeShop = pending;
     final catalog = _catalog;

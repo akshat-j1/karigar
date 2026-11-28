@@ -18,12 +18,22 @@ Deno.test("Hinglish stock and khata amounts become signed proposals, never direc
       if (path.startsWith("products?") && asUser) {
         return [{ id: "bowl", title_en: "Bowl", title_hi: "कटोरा" }];
       }
+      if (path === "rpc/seller_find_khata_receivable" && asUser) {
+        return (body as { p_customer: string }).p_customer === "Ambiguous"
+          ? null
+          : "receivable";
+      }
       if (path === "rpc/stage_voice_action") {
         const row = body as Record<string, unknown>;
-        if (
+        const payload = row.p_payload as Record<string, unknown>;
+        if (payload.nextField) {
+          if (row.p_hmac !== null) throw Error("unfinished draft signed");
+        } else if (
           typeof row.p_hmac !== "string" || !/^[0-9a-f]{64}$/.test(row.p_hmac)
-        ) throw Error("signature missing");
-        payloads.push(row.p_payload as Record<string, unknown>);
+        ) {
+          throw Error("signature missing");
+        }
+        payloads.push(payload);
         return true;
       }
       throw Error("write before confirmation");
@@ -44,11 +54,17 @@ Deno.test("Hinglish stock and khata amounts become signed proposals, never direc
   const paid = await turn(
     "record payment\ncustomer: Sample\namount: पच्चीस रुपये",
   );
+  const ambiguous = await turn(
+    "record payment\ncustomer: Ambiguous\namount: 25",
+  );
   if (
     stock.kind !== "confirmation" || stock.slots?.quantity !== 10 ||
     payloads[0].productId !== "bowl" || "productId" in (stock.slots ?? {}) ||
     receivable.kind !== "confirmation" || receivable.slots?.amount !== 200 ||
-    paid.kind !== "confirmation" || paid.slots?.amount !== 25
+    paid.kind !== "confirmation" || paid.slots?.amount !== 25 ||
+    payloads[2].khataId !== "receivable" || "khataId" in (paid.slots ?? {}) ||
+    ambiguous.kind !== "clarify" || ambiguous.field !== "customer" ||
+    "khataId" in payloads[3]
   ) {
     throw Error("incorrect business proposal");
   }
