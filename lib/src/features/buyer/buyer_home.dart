@@ -24,6 +24,11 @@ class _BuyerHomeState extends State<BuyerHome> {
   Category? category;
 
   MarketStore get store => widget.store;
+  @override
+  void initState() {
+    super.initState();
+    if (store.takeSavedNavigation()) tab = 1;
+  }
 
   @override
   void dispose() {
@@ -38,8 +43,13 @@ class _BuyerHomeState extends State<BuyerHome> {
       speechService: store.speechCapture,
       languageCode: store.languageCode,
       hint: l10n.voiceSearchPromptHint,
+      usesProviderCheck: !store.isDemo,
     );
     if (!mounted || transcript == null) return;
+    if (store.isSavedVoiceRequest(transcript)) {
+      setState(() => tab = 1);
+      return;
+    }
     setState(() {
       tab = 0;
       category = null;

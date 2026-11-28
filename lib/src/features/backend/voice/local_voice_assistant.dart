@@ -25,9 +25,24 @@ class LocalVoiceAssistant implements VoiceAssistantService {
     if (RegExp(r'verify|verification|approved|सत्यापन').hasMatch(text)) {
       return SellerIntent.verificationStatus;
     }
-    if (RegExp(r'new product|add product|नया उत्पाद|उत्पाद जोड़')
-        .hasMatch(text)) {
+    if (RegExp(
+      r'new shop|create.*shop|open a shop|shop banao|dukaan (banao|kholo)|दुकान (बना|खोल)|नई दुकान',
+    ).hasMatch(text)) {
+      return SellerIntent.createShop;
+    }
+    if (RegExp(
+      r'new product|add.*product|create.*product|product (banao|jodo|add)|naya product|नया उत्पाद|उत्पाद जोड़|प्रोडक्ट जोड़',
+    ).hasMatch(text)) {
       return SellerIntent.createProduct;
+    }
+    if (RegExp(r'earnings|revenue|sales today|kamai|कमाई|बिक्री')
+        .hasMatch(text)) {
+      return SellerIntent.queryTodaySummary;
+    }
+    if (RegExp(
+      r'saved|सेव|पसंदीदा|show products|open products|my products|products dikhao|उत्पाद दिखा',
+    ).hasMatch(text)) {
+      return SellerIntent.navigate;
     }
     if (RegExp(r'price|कीमत|भाव|दाम').hasMatch(text)) {
       return SellerIntent.updateProductPrice;
@@ -107,6 +122,22 @@ class LocalVoiceAssistant implements VoiceAssistantService {
     }
 
     return switch (intent) {
+      SellerIntent.navigate => VoiceResponse(
+        messageEn: '',
+        messageHi: '',
+        kind: VoiceResponseKind.navigate,
+        intentName: 'navigate',
+        action:
+            RegExp(r'saved|सेव|पसंदीदा').hasMatch(command.rawText.toLowerCase())
+            ? VoiceActionType.navigateToSaved
+            : VoiceActionType.openProductDraft,
+      ),
+      SellerIntent.queryTodaySummary => const VoiceResponse(
+        messageEn: '',
+        messageHi: '',
+        action: VoiceActionType.replyOnly,
+        intentName: 'todayEarnings',
+      ),
       SellerIntent.showOrders => VoiceResponse(
         messageEn: 'Opening your demo orders.',
         messageHi: 'आपके डेमो ऑर्डर खोल रहे हैं।',
