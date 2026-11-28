@@ -38,8 +38,8 @@ Start with [CLAUDE.md](CLAUDE.md), [docs/SETUP.md](docs/SETUP.md), [docs/ROADMAP
 ## Demo & documentation
 
 - [Product overview](docs/PRODUCT_OVERVIEW.md) · [Starter scope](docs/PRODUCT_SPEC.md) · [Demo guide](docs/DEMO_GUIDE.md)
-- [Current status](docs/CURRENT_STATUS.md) · [Architecture](docs/ARCHITECTURE.md) · [Data models](docs/DATA_MODELS.md)
-- [API & repository contracts](docs/API_CONTRACTS.md) · [Localization](docs/LOCALIZATION.md) · [Voice architecture](docs/VOICE_ARCHITECTURE.md)
+- [Current status](docs/CURRENT_STATUS.md) · [Development progress](docs/DEVELOPMENT_PROGRESS.md) · [Android testing guide](docs/ANDROID_DEVICE_TESTING.md) · [Device test log](docs/DEVICE_TEST_LOG.md)
+- [Architecture](docs/ARCHITECTURE.md) · [Data models](docs/DATA_MODELS.md) · [API & repository contracts](docs/API_CONTRACTS.md) · [Localization](docs/LOCALIZATION.md) · [Voice architecture](docs/VOICE_ARCHITECTURE.md)
 - [Security](docs/SECURITY.md) · [Implementation plan](docs/IMPLEMENTATION_PLAN.md) · [Baseline validation](docs/BASELINE_VALIDATION.md)
 - [Image credits](docs/IMAGE_CREDITS.md)
 
