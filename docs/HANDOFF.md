@@ -148,6 +148,8 @@ Slice-level checklists live in each phase prompt and in `docs/ROADMAP.md`. Tick 
 
 - [x] Phase 3.6 Server totals for today, seven days, and thirty days in India time.
 
+- [x] Phase 3.7 Owner-only khata, payment settlement, and signed stock and ledger voice confirmations.
+
 ## Session log (append only, newest last)
 
 - 2026-11-28 — Repo audited, CLAUDE.md, SETUP.md, ROADMAP.md, HANDOFF.md, DECISIONS.md and `prompts/` added. No app code changed.

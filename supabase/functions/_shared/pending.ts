@@ -1,9 +1,9 @@
 import { type VoiceContext, VoiceError } from "./guard.ts";
-import type { Field, Slots } from "./intents.ts";
+import type { Field, MutationIntent, Slots } from "./intents.ts";
 
 export type Pending = {
   id: string;
-  intent: "createShop" | "createProduct";
+  intent: MutationIntent;
   payload: Slots & { nextField?: Field };
   hmac: string | null;
   expires_at: string;

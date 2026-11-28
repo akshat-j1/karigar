@@ -19,6 +19,9 @@ String voiceFieldLabel(AppLocalizations l10n, String field) => switch (field) {
   'price' => l10n.priceField,
   'quantity' => l10n.stockField,
   'description' => l10n.voiceDescription,
+  'customer' => l10n.voiceCustomer,
+  'product' => l10n.voiceProduct,
+  'amount' => l10n.voiceAmount,
   _ => l10n.voiceTranscript,
 };
 

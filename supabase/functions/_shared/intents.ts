@@ -11,8 +11,16 @@ export const intents = [
   "verificationStatus",
   "updateProductPrice",
   "updateStock",
+  "recordReceivable",
+  "recordPayment",
 ] as const;
 export type Intent = typeof intents[number];
+export type MutationIntent =
+  | "createShop"
+  | "createProduct"
+  | "updateStock"
+  | "recordReceivable"
+  | "recordPayment";
 export const fields = [
   "name",
   "artisan",
@@ -20,6 +28,9 @@ export const fields = [
   "description",
   "price",
   "quantity",
+  "product",
+  "customer",
+  "amount",
 ] as const;
 export type Field = typeof fields[number];
 export type Slots = Partial<Record<Field, string | number>>;
@@ -101,7 +112,9 @@ const normalized = (text: string) =>
 
 export function spokenNumbers(input: string): number[] {
   const text =
-    normalized(input).split(/(?:नहीं|\bnahi(?:n)?\b|\bno\b)\s*[,;।]/i).at(-1) ??
+    normalized(input).replace(/\s+(?:कर\s+दो|kar\s+do)[.!।]?$/u, "").split(
+      /(?:नहीं|\bnahi(?:n)?\b|\bno\b)\s*[,;।]/i,
+    ).at(-1) ??
       "";
   if (
     /(?:[-−–—]\s*\d|(?:^|\s)[-−–—]\s*\p{L}|\d(?:\.\d|[eE][+-]?\d|\s*[/⁄]\s*\d)|\bminus\b|\bnegative\b|माइनस|\bpoint\b|दशमलव|नहीं|\bnahi(?:n)?\b|\bnot\b|\bdon['’]t\b|\bmat\b|(?:^|[\s,])मत(?:$|[\s,.!?]))/u
@@ -156,9 +169,12 @@ export function spokenNumbers(input: string): number[] {
   return result;
 }
 
-export function validAmount(field: "price" | "quantity", value: number) {
+export function validAmount(
+  field: "price" | "quantity" | "amount",
+  value: number,
+) {
   return Number.isSafeInteger(value) &&
-    (field === "price"
+    (field !== "quantity"
       ? value > 0 && value <= 10000000
       : value >= 0 && value <= 100000);
 }
@@ -187,6 +203,12 @@ export function fallbackIntent(input: string): Intent {
   ) return "showProducts";
   if (/price|कीमत|भाव|दाम/.test(text)) return "updateProductPrice";
   if (/stock|स्टॉक/.test(text)) return "updateStock";
+  if (/record (a )?payment|paid|भुगतान|चुका|chuka/.test(text)) {
+    return "recordPayment";
+  }
+  if (/receivable|owes|khata|उधार|बकाया|udhaar|baaki/.test(text)) {
+    return "recordReceivable";
+  }
   if (!/order|ऑर्डर|आर्डर/.test(text)) return "unknown";
   return /today|aaj|आज|kitne|कितने|how many/.test(text)
     ? "todayOrders"
@@ -199,7 +221,7 @@ export function fallbackSlots(
   const slots: Slots = {};
   const provided = new Set<Field>();
   const labels = [...text.matchAll(
-    /(?:^|[,;\n।])\s*(name|artisan|category|description|price|quantity|नाम|कारीगर|श्रेणी|विवरण|कीमत|मात्रा)\s*[:：][ \t]*/giu,
+    /(?:^|[,;\n।])\s*(name|artisan|category|description|price|quantity|product|customer|amount|नाम|कारीगर|श्रेणी|विवरण|कीमत|मात्रा|उत्पाद|ग्राहक|राशि)\s*[:：][ \t]*/giu,
   )];
   for (const [index, match] of labels.entries()) {
     const localized: Record<string, Field> = {
@@ -209,6 +231,9 @@ export function fallbackSlots(
       "विवरण": "description",
       "कीमत": "price",
       "मात्रा": "quantity",
+      "उत्पाद": "product",
+      "ग्राहक": "customer",
+      "राशि": "amount",
     };
     const field = localized[match[1]] ?? match[1].toLowerCase() as Field;
     if (provided.has(field)) {
@@ -220,7 +245,7 @@ export function fallbackSlots(
       match.index + match[0].length,
       labels[index + 1]?.index,
     ).trim();
-    if (field === "price" || field === "quantity") {
+    if (field === "price" || field === "quantity" || field === "amount") {
       const invalidUnit = field === "quantity"
         ? /rupees?|रुप[यए]|₹/i.test(value)
         : /units?|इकाई/i.test(value);

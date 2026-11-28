@@ -50,6 +50,13 @@ class LocalVoiceAssistant implements VoiceAssistantService {
     if (RegExp(r'stock|स्टॉक').hasMatch(text)) {
       return SellerIntent.updateStock;
     }
+    if (RegExp(r'record (a )?payment|paid|भुगतान|चुका|chuka').hasMatch(text)) {
+      return SellerIntent.recordPayment;
+    }
+    if (RegExp(r'receivable|owes|khata|उधार|बकाया|udhaar|baaki')
+        .hasMatch(text)) {
+      return SellerIntent.recordReceivable;
+    }
     if (!RegExp(r'order|ऑर्डर|आर्डर').hasMatch(text)) {
       return SellerIntent.unknown;
     }

@@ -9,15 +9,27 @@ import {
   fields,
   type Intent,
   intents,
+  type MutationIntent,
   type Slots,
   spokenNumbers,
   validAmount,
 } from "../_shared/intents.ts";
 
-const requirements: Record<"createShop" | "createProduct", Field[]> = {
+const requirements: Record<MutationIntent, Field[]> = {
   createShop: ["name", "artisan"],
   createProduct: ["name", "category", "price", "quantity", "description"],
+  updateStock: ["product", "quantity"],
+  recordReceivable: ["customer", "amount"],
+  recordPayment: ["customer", "amount"],
 };
+
+function isMutation(intent: Intent): intent is MutationIntent {
+  return Object.hasOwn(requirements, intent);
+}
+
+function isNumeric(field: Field): field is "price" | "quantity" | "amount" {
+  return field === "price" || field === "quantity" || field === "amount";
+}
 
 const schema = {
   type: "object",
@@ -26,7 +38,7 @@ const schema = {
     intent: { type: "string", enum: intents },
     ...Object.fromEntries(fields.map((field) => [field, {
       type: [
-        field === "price" || field === "quantity" ? "integer" : "string",
+        isNumeric(field) ? "integer" : "string",
         "null",
       ],
     }])),
@@ -126,7 +138,7 @@ export async function interpret(request: Request, context: VoiceContext) {
     };
   }
   const simpleMode = prediction === null && !carried;
-  if (intent !== "createShop" && intent !== "createProduct") {
+  if (!isMutation(intent)) {
     return {
       kind: ["showOrders", "showProducts", "openSaved"].includes(intent)
         ? "navigate"
@@ -135,13 +147,15 @@ export async function interpret(request: Request, context: VoiceContext) {
       simpleMode,
     };
   }
-  if (intent === "createProduct" && !previous) {
+  let shopId: string | undefined;
+  if (intent !== "createShop" && (!previous || intent === "updateStock")) {
     const shops = await context.db(
       `seller_profiles?owner_user_id=eq.${context.userId}&select=id&limit=1`,
-    ) as unknown[];
+    ) as { id: string }[];
     if (shops.length === 0) {
       return { kind: "answer", intent: "createShopFirst", simpleMode };
     }
+    shopId = shops[0].id;
   }
 
   const slots: Slots = {};
@@ -152,12 +166,15 @@ export async function interpret(request: Request, context: VoiceContext) {
   const { slots: labeled, provided } = fallbackSlots(transcript);
   const firstMissing = carried?.payload.nextField;
   const correctionField: Field | undefined =
-    carried?.hmac && /rupees?|रुप[यए]|कीमत|price|₹/i.test(transcript)
-      ? "price"
+    carried?.hmac && /rupees?|रुप[यए]|कीमत|price|amount|राशि|₹/i.test(transcript)
+      ? (intent === "recordReceivable" || intent === "recordPayment"
+        ? "amount"
+        : "price")
       : carried?.hmac && /units?|मात्रा|quantity|stock|स्टॉक/i.test(transcript)
       ? "quantity"
       : undefined;
   const responseField = firstMissing ?? correctionField;
+  const surfaceNumbers = spokenNumbers(transcript);
   let failedField: Field | undefined;
   for (const field of requirements[intent]) {
     if (provided.has(field) && labeled[field] === undefined) {
@@ -166,11 +183,18 @@ export async function interpret(request: Request, context: VoiceContext) {
       continue;
     }
     const response = field === responseField && provided.size === 0;
-    if (field === "price" || field === "quantity") {
+    if (isNumeric(field)) {
+      const inferred =
+        !carried && (intent === "updateStock" && field === "quantity" ||
+            (intent === "recordReceivable" || intent === "recordPayment") &&
+              field === "amount") &&
+          surfaceNumbers.length === 1
+          ? surfaceNumbers[0]
+          : undefined;
       const candidate = labeled[field] ??
-        (response ? undefined : prediction?.[field]);
+        (response ? undefined : prediction?.[field] ?? inferred);
       if (candidate === null || candidate === undefined && !response) continue;
-      const values = spokenNumbers(transcript);
+      const values = surfaceNumbers;
       const value = typeof labeled[field] === "number"
         ? labeled[field]
         : values.length === 1
@@ -202,13 +226,45 @@ export async function interpret(request: Request, context: VoiceContext) {
     }
   }
   if (carried?.hmac && !responseField && provided.size === 0) {
-    failedField = intent === "createProduct" ? "price" : "name";
+    failedField = intent === "createProduct"
+      ? "price"
+      : requirements[intent][0];
     delete slots[failedField];
+  }
+  let productId: string | undefined;
+  if (intent === "updateStock" && shopId) {
+    const products = await context.db(
+      `products?shop_id=eq.${shopId}&select=id,title_en,title_hi`,
+      undefined,
+      true,
+    ) as { id: string; title_en: string; title_hi: string }[];
+    const sameTitle = (value: string) =>
+      value.normalize("NFC").trim().toLowerCase();
+    const matches = typeof slots.product === "string"
+      ? products.filter((item) =>
+        [item.title_en, item.title_hi].some((title) =>
+          sameTitle(title) === sameTitle(String(slots.product))
+        )
+      )
+      : !provided.has("product") && !failedField &&
+          firstMissing !== "product" && products.length === 1
+      ? products
+      : [];
+    if (matches.length === 1) {
+      productId = matches[0].id;
+      slots.product ??= matches[0].title_en;
+    } else {
+      delete slots.product;
+      failedField ??= "product";
+    }
   }
   const field = failedField ??
     requirements[intent].find((field) => slots[field] === undefined);
   const id = crypto.randomUUID();
-  const payload = field ? { ...slots, nextField: field } : slots;
+  const payload = field ? { ...slots, nextField: field } : {
+    ...slots,
+    ...(productId ? { productId } : {}),
+  };
   const mac = field
     ? null
     : await actionMac(context.env, context.userId, id, intent, payload);
