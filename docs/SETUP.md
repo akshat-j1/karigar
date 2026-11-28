@@ -144,13 +144,45 @@ npx supabase secrets list                           # names/digests only; confir
 5. Suggested permissions: allow `flutter`, `dart`, `git`, `npx supabase`, `adb`; keep prompts for anything that deletes, force-pushes or touches secrets.
 6. Branch per phase (`phase-1-backend-auth`), merge to `main` only when the phase exit criteria and `prompts/review-phase.md` are done.
 
-## 7. Release signing (Phase 6)
+## 7. Release signing & environments (Phase 6)
+
+`android/app/build.gradle.kts` preserves `applicationId = "com.boldukaan.bol_dukaan"` and reads external release signing metadata from gitignored `android/key.properties`. Debug builds (`flutter build apk --debug`) continue using the Android debug keystore without requiring `key.properties`, while release builds fail explicitly if `android/key.properties` or its keystore is missing instead of silently signing with debug keys.
+
+### Generate and back up a release keystore
+
+Only generate a permanent upload/release keystore when you are ready to ship production builds, and store it **outside the Git repository**:
 
 ```sh
-keytool -genkey -v -keystore ~/karigar-release.jks -keyalg RSA -keysize 2048 -validity 10000 -alias karigar
+keytool -genkeypair -v -keystore ~/karigar-upload-keystore.jks \
+  -keyalg RSA -keysize 2048 -validity 10000 -alias karigar-upload
 ```
 
-Create `android/key.properties` (gitignored) and wire it in `android/app/build.gradle.kts`; then `flutter build apk --release --dart-define-from-file=.env.dev.json`. Keep the keystore backed up outside the repo. Do not change the application id.
+1. **Back up immediately**: Save the `.jks` file and passwords in at least two offline/encrypted locations (for example, your password manager and an encrypted hardware backup). Losing an upload keystore blocks Play Store app updates unless Play App Signing key reset is available.
+2. **Record the fingerprint**: Run `keytool -list -v -keystore ~/karigar-upload-keystore.jks -alias karigar-upload` and keep the SHA-256 certificate fingerprint in your release notes.
+3. **Create gitignored `android/key.properties`** locally (never commit this file or any `.jks`/`.keystore`):
+
+```properties
+storePassword=YOUR_STORE_PASSWORD
+keyPassword=YOUR_KEY_PASSWORD
+keyAlias=karigar-upload
+storeFile=/absolute/path/to/karigar-upload-keystore.jks
+```
+
+### Development vs. Production environments
+
+| Setting | Development (`karigar-dev`) | Future Production |
+| --- | --- | --- |
+| Supabase project | `karigar-dev` (`qbascxzkjnnkxfmksliz`) | Separate dedicated production Supabase project |
+| Flutter config file | `.env.dev.json` (gitignored, dev URL + anon key) | Separate `.env.prod.json` (gitignored, prod URL + anon key) |
+| Edge Function secrets | Dev `SARVAM_API_KEY`, `GROQ_API_KEY`, `ACTION_HMAC_SECRET` | Separate production API keys & fresh `ACTION_HMAC_SECRET` |
+| Email confirmation | Off for fast dev testing | Enabled (`Confirm email = true`) with branded templates |
+| APK distribution | Debug/internal QA testing only (**never distribute as prod**) | Signed release AAB/APK built strictly with `--dart-define-from-file=.env.prod.json` |
+
+Once a separate production Supabase project and `android/key.properties` are ready:
+
+```sh
+flutter build appbundle --release --dart-define-from-file=.env.prod.json
+```
 
 ## Troubleshooting
 
