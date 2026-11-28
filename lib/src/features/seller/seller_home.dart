@@ -9,6 +9,7 @@ import '../../core/theme/design.dart';
 import '../../core/widgets/voice_sheet.dart';
 import 'seller_metric_card.dart';
 import 'seller_editor.dart';
+import 'seller_order_dialog.dart';
 import 'seller_admin_page.dart';
 import 'seller_photo_dialog.dart';
 import 'seller_onboarding.dart';
@@ -228,55 +229,63 @@ class _SellerHomeState extends State<SellerHome> {
     final l10n = AppLocalizations.of(context)!;
     return Scaffold(
       body: SafeArea(
-        child: ListView(
-          controller: _scroll,
-          key: PageStorageKey(tab),
-          padding: const EdgeInsets.fromLTRB(20, 14, 20, 24),
-          children: [
-            Row(
-              children: [
-                const BrandMark(),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        l10n.appTitle,
-                        style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                          fontFamily: 'serif',
-                          fontWeight: FontWeight.bold,
+        child: RefreshIndicator(
+          onRefresh: store.refresh,
+          child: ListView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            controller: _scroll,
+            key: PageStorageKey(tab),
+            padding: const EdgeInsets.fromLTRB(20, 14, 20, 24),
+            children: [
+              Row(
+                children: [
+                  const BrandMark(),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          l10n.appTitle,
+                          style: Theme.of(context).textTheme.titleLarge
+                              ?.copyWith(
+                                fontFamily: 'serif',
+                                fontWeight: FontWeight.bold,
+                              ),
                         ),
-                      ),
-                      Text(
-                        l10n.sellerStudioSubtitle,
-                        style: const TextStyle(color: muted),
-                      ),
-                    ],
+                        Text(
+                          l10n.sellerStudioSubtitle,
+                          style: const TextStyle(color: muted),
+                        ),
+                      ],
+                    ),
                   ),
-                ),
-                if (store.isDemo)
-                  Text(l10n.localDemoLabel)
-                else
-                  IconButton(
-                    onPressed: store.isRefreshing ? null : store.refresh,
-                    tooltip: l10n.refreshButton,
-                    icon: const Icon(Icons.refresh),
+                  if (store.isDemo)
+                    Text(l10n.localDemoLabel)
+                  else
+                    IconButton(
+                      onPressed: store.isRefreshing ? null : store.refresh,
+                      tooltip: l10n.refreshButton,
+                      icon: const Icon(Icons.refresh),
+                    ),
+                  LanguageMenu(
+                    hindi: store.hindi,
+                    onSelected: store.setLanguage,
                   ),
-                LanguageMenu(hindi: store.hindi, onSelected: store.setLanguage),
-              ],
-            ),
-            const SizedBox(height: 18),
-            if (_simpleMode) Text(l10n.voiceSimpleMode),
-            if (!store.isDemo && store.isRefreshing)
-              const LinearProgressIndicator(),
-            if (!store.isDemo && store.loadFailed) Text(l10n.refreshError),
-            ...switch (tab) {
-              0 => _dashboard(context, l10n),
-              1 => _orders(context, l10n),
-              _ => _shop(context, l10n),
-            },
-          ],
+                ],
+              ),
+              const SizedBox(height: 18),
+              if (_simpleMode) Text(l10n.voiceSimpleMode),
+              if (!store.isDemo && store.isRefreshing)
+                const LinearProgressIndicator(),
+              if (!store.isDemo && store.loadFailed) Text(l10n.refreshError),
+              ...switch (tab) {
+                0 => _dashboard(context, l10n),
+                1 => _orders(context, l10n),
+                _ => _shop(context, l10n),
+              },
+            ],
+          ),
         ),
       ),
       floatingActionButton: tab == 0
@@ -507,20 +516,37 @@ class _SellerHomeState extends State<SellerHome> {
     ),
     const SizedBox(height: 12),
     if (store.sellerOrders.isEmpty) Text(l10n.sellerOrdersEmpty),
-    for (final order in store.sellerOrders)
-      Card(
-        child: ListTile(
-          leading: const Icon(Icons.shopping_bag_outlined),
-          title: Text(
-            store.t(order.item.productTitleEn, order.item.productTitleHi),
+    if (!store.isDemo)
+      for (final order in store.sellerOrderRecords)
+        Card(
+          child: ListTile(
+            title: Text(
+              order.items
+                  .map(
+                    (item) => store.t(item.productTitleEn, item.productTitleHi),
+                  )
+                  .join(', '),
+            ),
+            subtitle: Text(sellerOrderStatus(l10n, order.status)),
+            trailing: Text(store.formatPrice(order.totalInr)),
+            onTap: () => showSellerOrder(context, store, order),
           ),
-          subtitle: Text(
-            MaterialLocalizations.of(context)
-                .formatShortDate(order.placedAt.toLocal()),
-          ),
-          trailing: Text(store.formatPrice(order.totalInr)),
         ),
-      ),
+    if (store.isDemo)
+      for (final order in store.sellerOrders)
+        Card(
+          child: ListTile(
+            leading: const Icon(Icons.shopping_bag_outlined),
+            title: Text(
+              store.t(order.item.productTitleEn, order.item.productTitleHi),
+            ),
+            subtitle: Text(
+              MaterialLocalizations.of(context)
+                  .formatShortDate(order.placedAt.toLocal()),
+            ),
+            trailing: Text(store.formatPrice(order.totalInr)),
+          ),
+        ),
   ];
 
   List<Widget> _shop(BuildContext context, AppLocalizations l10n) => [
