@@ -129,17 +129,16 @@ These go into Supabase secrets. They never go into Flutter code, `.env.dev.json`
 npx supabase secrets set SARVAM_API_KEY=...        # speech-to-text (and TTS if used)
 npx supabase secrets set GROQ_API_KEY=...          # intent extraction
 npx supabase secrets set ACTION_HMAC_SECRET=$(openssl rand -hex 32)   # signs confirmation tokens
-# optional, only if a TTS provider other than Sarvam is chosen:
-# npx supabase secrets set AZURE_SPEECH_KEY=... AZURE_SPEECH_REGION=...
-npx supabase functions deploy voice-transcribe voice-interpret actions-execute
+npx supabase functions deploy voice-capabilities voice-transcribe voice-interpret actions-execute voice-speak
 npx supabase secrets list                           # names only; confirm they exist
 ```
 
 - Sarvam: create an account at https://www.sarvam.ai and generate an API key in the dashboard.
 - Groq: https://console.groq.com → API Keys.
 - Wispr Flow: partner-gated and unconfirmed. Not required; the Sarvam path is the default.
-- Verify model names and limits in each vendor's current docs before coding; `docs/API_CONTRACTS.md` may be stale.
-- Local function testing: `npx supabase functions serve --env-file supabase/.env.local` (gitignore that file; add it to `.gitignore` if the prompt has not).
+- Deno 2 can run the vendor mocks without keys or network via `deno test supabase/functions`. Run the SQL confirmation tests on a disposable database via `psql … -v ON_ERROR_STOP=1 -f supabase/tests/voice_actions.sql` after the migrations.
+- Use the linked dev database setup in §4 before deploying these functions. For a local Supabase stack, `npx supabase functions serve --env-file supabase/.env.local` reads ignored server-only configuration.
+- On an Android phone, sign in and prepare a shop. In Seller Studio, tap the mic, record a Hindi creation command, complete the requested fields, then say “नहीं, बीस नहीं, पच्चीस रुपये” before confirming. Verify the pending listing shows ₹25 and ask “आज कितने ऑर्डर आए?” Verify the typed path with microphone permission denied.
 
 ## 6. Working with Claude Code (the self-loop)
 

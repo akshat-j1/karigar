@@ -6,22 +6,29 @@ Single source of truth for "where are we". Read first, update last. Keep it shor
 
 - **Date:** 2026-11-28
 - **Current phase:** Phase 2 on `phase-2-voice-seller-studio`
-- **Current slice:** Shared voice request guard. Phase 1 offline exit checks passed and hosted S1 remains pending.
+- **Current slice:** Phase 2 offline slices complete. Live S1 and S2 are pending.
 - **Baseline commit:** `20c9f90` verified in Git history. Onboarding kit committed as `973e63c`.
-- **Gate (format + analyze + test):** Passed 2026-11-28 on Windows without keys or network. Offline pub get succeeded, formatting checked 61 files with zero changes, analyzer found zero issues, and all 25 tests passed.
-- **Android:** Doctor passes, all licenses are accepted, and the debug APK built. ADB listed no physical device. The demo walkthrough and speech packs still need verification on a phone.
-- **Backend:** Supabase adapters, five numbered migrations, and RLS scripts are available locally. Demo mode uses local repositories with no keys.
-- **Supabase project linked:** no · **Migrations pushed:** no · **Edge Function secrets set:** none · **`.env.dev.json`:** ignored placeholders.
+- **Gate (format + analyze + test):** Passed 2026-11-28 on Windows with 67 formatted files, zero changes, zero analyzer issues, and 30 tests. Seven offline Deno tests and three local PostgreSQL assertion scripts passed.
+- **Android:** Baseline debug APK was verified in Phase 1. ADB reported no connected device in Phase 2. Live capture, playback, and the Hindi S2 journey are pending.
+- **Backend:** Seven numbered migrations and five voice Edge Functions are committed locally. Demo mode uses local repositories with no keys.
+- **Supabase project linked:** no · **Migrations and functions deployed:** no · **Project secrets:** pending · **`.env.dev.json`:** ignored placeholders.
 
 ## What works now
 
 The offline suite covers email auth with fakes, the typed S1 journey, the demo checkout and voice fallback, and language/mode persistence. Seller Studio reads order item snapshots even after products sell out. Native PostgreSQL passed the marketplace and media SQL assertions with minimal Auth and Storage schema fixtures. Two simultaneous database connections verified the last-unit stock lock and idempotent retries.
 
-## In progress
+## S2 verification · 2026-11-28
 
-1. Validate bearer sessions with Supabase Auth before processing any audio or text.
-2. Enforce persistent per-user limits and bounded request reads without logging speech.
-3. Build and test vendor adapters and the S2 flow offline. Hosted and physical-device checks need access.
+1. Mocked voice turns opened an editable product confirmation. The Hindi correction “नहीं, बीस नहीं, पच्चीस रुपये” replaced the ₹20 proposal with ₹25. The widget submitted only the revised action, then answered the Hindi order query.
+2. Deno fixtures covered Hindi and Hinglish numbers, English amounts, and comma grouping. A mocked Groq value of ₹50 for “twenty five rupees” now requires clarification. Invalid decimal and negated edits could retain an earlier amount before review. The interpreter now clears that field and asks again. Full transcript edits derive the slots again.
+3. PostgreSQL assertions verified pending shop and product creation, rejection of tampered signatures, cross-user denial, replay protection, and rate limits. A Flutter test verified that a two-line checkout counts as one order.
+4. Network-failure fixtures used deterministic replies with Simple mode, and microphone failure kept typed input available. The typed product form can also save a short description.
+
+**Physical-device S2 is pending keys and device.** Hosted Auth, Sarvam transcription and playback, Groq extraction, and the full Android correction journey still need live verification.
+
+## Phase 2 independent review
+
+`prompts/review-phase.md` ran in a fresh review context. Findings covered amount grouping and negation, ambiguous edits, counting order lines as orders, language capability claims, partial device transcripts, automatic turn caps, and switching back to Sarvam after a device fallback. Those findings were fixed. The reviewer independently passed the seven Deno tests, five entrypoint type checks, and all SQL suites. The final branch passed the Flutter gate after the fixes. The branch diff contains variable names, documentation, and test fixtures for credentials.
 
 ## S1 verification · 2026-11-28
 
@@ -38,20 +45,21 @@ The offline suite covers email auth with fakes, the typed S1 journey, the demo c
 
 ## Needs human
 
-- [ ] Set Sarvam and Groq credentials in the dev project's Edge Function secrets. Use an Android device for the live S2 correction and order query. [Setup §5](SETUP.md#5-edge-function-secrets-phase-2)
+- [ ] Set Sarvam and Groq credentials and generate the action-signing value in the dev project's Edge Function secrets. [Setup §5](SETUP.md#5-ai-and-voice-keys-phase-2-server-side-only)
+- [ ] Connect a physical Android device for the live Hindi S2 correction and order query.
 - [ ] Put the dev Supabase project URL and public anon or publishable key in the ignored `.env.dev.json`, then sign in to the CLI and link the dev project. Hosted migration application and real S1 wait on this setup. [Setup §4](SETUP.md#4-supabase-phase-1)
 - [ ] Use separate seller and buyer sessions for hosted S1, with an admin account or SQL Editor access for the two approvals. [S1 steps](SETUP.md#verify-the-database-locally)
 
 ### Later phases and device checks
 
 - [ ] Connect an Android phone via USB, accept its debugging prompt, and install the Hindi and English offline speech packs.
-- [ ] Sarvam API key, Groq API key (Phase 2). Wispr partner access is unconfirmed; Sarvam is the default STT.
+- [ ] Wispr partner access remains unconfirmed. Sarvam is the configured STT path.
 - [ ] Decide whether Phase 3 adds an in-app approval UI. Phase 1 exposes admin RPCs.
 - [ ] Confirm the demo deadline, time zone and judging format. The earlier 21 Nov 2026 date has passed. **Current deadline:** awaiting confirmation.
 
 ## Next step
 
-After access is available, follow Setup §4 on the dev project, apply the migrations, and run S1 with separate sessions. Record the hosted result here before marking Phase 1 complete.
+Link the dev project and apply the migrations per Setup §4. Verify S1, then configure the voice secrets and deploy the functions per §5. On an Android phone, run the Hindi create-product correction, confirm the revised pending listing, and ask for today's orders. Record the hosted results here.
 
 ## Phase checklist
 
@@ -109,6 +117,16 @@ Slice-level checklists live in each phase prompt and in `docs/ROADMAP.md`. Tick 
 - [x] Phase 2.9 Provider-checked Sarvam playback and opt-in hands-free controls. Live audio verification pending.
 
 - [x] Phase 2.10 S2 passed with fake voice turns and local SQL. Physical-device S2 is pending keys and a connected phone.
+- [x] Phase 2.11 Voice architecture, endpoints, capability matrix, setup, and security docs are current.
+
+### Phase 2 exit checks
+
+- [x] Flutter and Edge Function checks passed offline with vendor calls mocked.
+- [x] No vendor credentials in the app, assets, application logs, or commits.
+- [x] Voice writes require server confirmation, ownership, single use, and numeric bounds.
+- [x] Typed input and forms remain available when speech or network is unavailable.
+- [x] S2 passed offline. The physical-device run is explicitly pending keys and device.
+- [x] Independent phase review findings were fixed and recorded.
 
 ## Session log (append only, newest last)
 
@@ -116,3 +134,4 @@ Slice-level checklists live in each phase prompt and in `docs/ROADMAP.md`. Tick 
 - 2026-11-28 — Verified the Windows gate and debug APK, fixed Android SDK setup, and updated setup, security, baseline, and Phase 1 docs. Physical device checks and hosted Supabase setup are pending.
 - 2026-11-28 — Implemented Phase 1, passed the two-session fake S1 and local PostgreSQL policy and concurrency checks, and left hosted migrations pending.
 - 2026-11-28 — Resolved checkout review findings and passed the final offline gate with 25 tests. The project link, hosted migration application, and live S1 are pending.
+- 2026-11-28 — Completed Phase 2 offline, fixed independent review findings, and verified 30 Flutter tests, seven Deno tests, and three SQL assertion suites. Hosted S1 and device S2 remain pending.

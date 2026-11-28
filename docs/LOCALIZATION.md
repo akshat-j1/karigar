@@ -20,8 +20,9 @@
 
 | Language | Code | BCP-47 | Script | UI (Flutter ARB) | Speech-to-Text | AI Response | Text-to-Speech |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| English | `en` | `en-IN` | Latin | Implemented | Implemented (device) | Mocked (local) | Unavailable |
-| Hindi (हिन्दी) | `hi` | `hi-IN` | Devanagari | Implemented | Implemented (device) | Mocked (local) | Unavailable |
+| English | `en` | `en-IN` | Latin | Implemented | Device adapter and mocked Sarvam contract verified | Deterministic fixtures and mocked Groq verified | Sarvam adapter wired, live playback pending |
+| Hindi (हिन्दी) | `hi` | `hi-IN` | Devanagari | Implemented | Device adapter and mocked Sarvam contract verified | Hindi correction verified with fakes | Sarvam adapter wired, live playback pending |
+| Hinglish | — | Auto-detected | Devanagari and Latin | Uses English or Hindi UI | Sarvam codemix request verified with a mock | Mixed-language intent and number fixtures passed | Live pronunciation pending |
 | Marathi (मराठी) | `mr` | `mr-IN` | Devanagari | Planned (`isBeta: true` in registry) | Planned (Sarvam `mr-IN` on web) | Planned | Planned (Azure `mr-IN-AarohiNeural` on web) |
 | `kn`, `ta`, `te`, `bn`, `gu`, `ml` | `kn`..`ml` | `*-IN` | Native Indic | Planned | Planned | Planned | Planned |
 

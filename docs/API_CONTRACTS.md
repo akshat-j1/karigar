@@ -18,12 +18,21 @@
 - `replace_cart(p_items)` atomically replaces the authenticated user's saved cart quantities. Checkout separately validates availability and price.
 - `SupabaseProductMediaUpload.upload(...)` accepts JPEG, PNG and WebP up to 5 MiB. It writes to the private `product-media` bucket at `{auth.uid()}/{product_id}/{filename}` and registers the attachment on the pending listing.
 
+## Seller voice Edge Functions
+
+All voice calls require the signed-in user's Supabase JWT. Errors use `{error: {code}}`. The server verifies the caller, rate limits by user and route, and avoids recording request bodies in logs.
+
+| Function | Input | Output |
+| --- | --- | --- |
+| `voice-capabilities` | Empty JSON object | Provider availability for transcription and spoken replies |
+| `voice-transcribe` | Raw `audio/wav`, canonical mono 16 kHz PCM16, up to 25 seconds | `{transcript, languageCode, latencyMs}` |
+| `voice-interpret` | `{transcript, scope, clarifyToken?, conversationToken?, replaceTranscript?}` | `{kind, intent, simpleMode}` with a missing `field` and continuation IDs, or a `pendingActionId` and reviewable `slots` |
+| `actions-execute` | `{pendingActionId, decision}`, with a boolean decision | `{kind, intent, entityId}`. Confirmation writes a pending shop or listing. Cancellation consumes the proposal. |
+| `voice-speak` | `{text, languageCode}`, up to 400 characters | `{audio, mimeType}` with base64 MP3 |
+
+The authenticated client cannot read stored signatures or write pending action rows. Clarification and correction replace the prior continuation. Numeric slots require an unambiguous spoken value within INR and stock bounds. Field edits use explicit labels such as `price: 25` and `quantity: 2` on separate lines. A full transcript replacement derives the slots again and requests any missing fields.
+
 ## Future backend API contracts (compatible with Bol Dukaan)
 
-1. **Voice pipeline**:
-   - `POST /api/voice/transcribe`: authenticated native audio upload (`<= 25s`) -> Sarvam `saaras:v4` (or partner Wispr), returning `{ transcript, languageCode, latencyMs }`.
-   - `POST /api/voice/interpret`: transcript + optional `clarifyToken` / `confirmToken` / `conversationToken` -> Groq `gpt-oss-120b` + deterministic offline fallback + server-side transcript money/quantity verification -> returns `answer`, `clarify`, `confirmation`, `navigate`, `photo_action`, `repeat_confirmation`, or `cancelled`.
-   - `POST /api/actions/execute`: submits `{ pendingActionId, decision }` (never client-mutable payload) to single-use HMAC-verified `execute_pending_action` RPC.
-   - `POST /api/voice/speak`: server-side Azure Neural TTS returning `audio/mpeg` (`hi-IN-SwaraNeural`, `en-IN-NeerjaNeural`, `mr-IN-AarohiNeural`).
-2. **Photography guidance**:
+1. **Photography guidance**:
    - `PhotoQualityReport` (`lib/src/core/contracts/photo_quality.dart`) mirrors Bol Dukaan's pixel thresholds (`minWidth: 700`, `brightness: 55..215`, `minContrast: 18`, `minSharpness: 90`) for native Android camera/upload coaching before sending compressed images (`<= 512 KB`) to private draft storage.
