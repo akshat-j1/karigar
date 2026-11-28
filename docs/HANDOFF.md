@@ -146,6 +146,8 @@ Slice-level checklists live in each phase prompt and in `docs/ROADMAP.md`. Tick 
 
 - [x] Phase 3.5 Typed stock edits and public sold-out filtering. Stock voice execution is covered with the shared business actions in slice 7.
 
+- [x] Phase 3.6 Server totals for today, seven days, and thirty days in India time.
+
 ## Session log (append only, newest last)
 
 - 2026-11-28 — Repo audited, CLAUDE.md, SETUP.md, ROADMAP.md, HANDOFF.md, DECISIONS.md and `prompts/` added. No app code changed.

@@ -2,6 +2,7 @@ import 'package:karigar/l10n/app_localizations.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/contracts/contracts.dart';
+import '../../core/contracts/seller_tools.dart';
 import '../../core/market_store.dart';
 
 class SellerBusinessPage extends StatefulWidget {
@@ -13,7 +14,18 @@ class SellerBusinessPage extends StatefulWidget {
 }
 
 class _SellerBusinessPageState extends State<SellerBusinessPage> {
+  late Future<SellerEarnings> _data;
   bool _busy = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  void _load() {
+    _data = Future.sync(widget.store.loadEarnings);
+  }
 
   Future<void> _change(Future<void> Function() action) async {
     if (_busy) return;
@@ -21,6 +33,7 @@ class _SellerBusinessPageState extends State<SellerBusinessPage> {
     setState(() => _busy = true);
     try {
       await action();
+      if (mounted) setState(_load);
     } catch (_) {
       if (mounted) {
         ScaffoldMessenger.of(context)
@@ -75,6 +88,35 @@ class _SellerBusinessPageState extends State<SellerBusinessPage> {
                   onPressed: _busy ? null : () => _editStock(product),
                 ),
               ),
+            const SizedBox(height: 12),
+            FutureBuilder<SellerEarnings>(
+              future: _data,
+              builder: (context, snapshot) {
+                if (snapshot.connectionState != ConnectionState.done) {
+                  return const LinearProgressIndicator();
+                }
+                if (snapshot.hasError) return Text(l10n.toolsError);
+                final earnings = snapshot.requireData;
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Text(
+                      l10n.earningsTitle,
+                      style: Theme.of(context).textTheme.titleLarge,
+                    ),
+                    for (final (label, amount) in [
+                      (l10n.todayLabel, earnings.today),
+                      (l10n.sevenDaysLabel, earnings.sevenDays),
+                      (l10n.thirtyDaysLabel, earnings.thirtyDays),
+                    ])
+                      ListTile(
+                        title: Text(label),
+                        trailing: Text(store.formatPrice(amount)),
+                      ),
+                  ],
+                );
+              },
+            ),
           ],
         ),
       ),
