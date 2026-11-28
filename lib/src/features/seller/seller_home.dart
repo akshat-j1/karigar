@@ -4,6 +4,7 @@ import 'package:karigar/l10n/app_localizations.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/contracts/contracts.dart';
+import '../../core/localization/language_capabilities.dart';
 import '../../core/market_store.dart';
 import '../../core/theme/design.dart';
 import '../../core/widgets/voice_sheet.dart';
@@ -275,8 +276,8 @@ class _SellerHomeState extends State<SellerHome> {
                       icon: const Icon(Icons.refresh),
                     ),
                   LanguageMenu(
-                    hindi: store.hindi,
-                    onSelected: store.setLanguage,
+                    languageCode: store.languageCode,
+                    onSelected: store.setLanguageCode,
                   ),
                 ],
               ),
@@ -599,15 +600,23 @@ class _SellerHomeState extends State<SellerHome> {
     if (!store.isDemo) ...[
       SwitchListTile(
         title: Text(l10n.voiceSpokenReplies),
-        value: _speakReplies,
-        onChanged: _voiceBusy
+        value:
+            _speakReplies &&
+            LanguageCapabilities.supportsTextToSpeech(store.languageCode),
+        onChanged:
+            _voiceBusy ||
+                !LanguageCapabilities.supportsTextToSpeech(store.languageCode)
             ? null
             : (value) => setState(() => _speakReplies = value),
       ),
       SwitchListTile(
         title: Text(l10n.voiceHandsFree),
-        value: _handsFree,
-        onChanged: _voiceBusy
+        value:
+            _handsFree &&
+            LanguageCapabilities.supportsVoiceCapture(store.languageCode),
+        onChanged:
+            _voiceBusy ||
+                !LanguageCapabilities.supportsVoiceCapture(store.languageCode)
             ? null
             : (value) => setState(() => _handsFree = value),
       ),

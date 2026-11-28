@@ -787,4 +787,8 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get voiceMetricOrdersLabel => 'ऑर्डर';
+
+  @override
+  String get voiceUnsupportedLanguageNotice =>
+      'इस भाषा के लिए माइक्रोफ़ोन वॉइस इनपुट अभी उपलब्ध नहीं है। आप नीचे टाइप कर सकते हैं।';
 }

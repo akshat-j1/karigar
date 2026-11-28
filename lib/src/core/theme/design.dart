@@ -196,26 +196,24 @@ class BrandMark extends StatelessWidget {
 class LanguageMenu extends StatelessWidget {
   const LanguageMenu({
     super.key,
-    required this.hindi,
+    required this.languageCode,
     required this.onSelected,
   });
 
-  final bool hindi;
-  final ValueChanged<bool> onSelected;
+  final String languageCode;
+  final ValueChanged<String> onSelected;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    return PopupMenuButton<bool>(
+    final currentOption = LanguageCapabilities.optionFor(languageCode);
+    return PopupMenuButton<String>(
       tooltip: l10n.languageLabel,
-      initialValue: hindi,
+      initialValue: currentOption.code,
       onSelected: onSelected,
       itemBuilder: (context) => [
         for (final option in LanguageCapabilities.uiSelectable)
-          PopupMenuItem(
-            value: option.code == 'hi',
-            child: Text(option.nativeName),
-          ),
+          PopupMenuItem(value: option.code, child: Text(option.nativeName)),
       ],
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
@@ -224,7 +222,7 @@ class LanguageMenu extends StatelessWidget {
           children: [
             const Icon(Icons.translate, size: 17),
             const SizedBox(width: 6),
-            Text(hindi ? l10n.hindiLabel : l10n.englishLabel),
+            Text(currentOption.nativeName),
             const Icon(Icons.expand_more, size: 17),
           ],
         ),

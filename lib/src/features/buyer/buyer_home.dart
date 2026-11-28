@@ -484,7 +484,10 @@ class _BuyerHomeState extends State<BuyerHome> {
           tooltip: l10n.refreshButton,
           icon: const Icon(Icons.refresh),
         ),
-      LanguageMenu(hindi: store.hindi, onSelected: store.setLanguage),
+      LanguageMenu(
+        languageCode: store.languageCode,
+        onSelected: store.setLanguageCode,
+      ),
     ],
   );
 

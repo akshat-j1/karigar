@@ -177,7 +177,10 @@ class _ArtisanShopPageState extends State<ArtisanShopPage> {
           title: Text(title),
           actions: [
             CartIconButton(store: store, onTap: _openCart),
-            LanguageMenu(hindi: store.hindi, onSelected: store.setLanguage),
+            LanguageMenu(
+              languageCode: store.languageCode,
+              onSelected: store.setLanguageCode,
+            ),
           ],
         ),
         body: _loading

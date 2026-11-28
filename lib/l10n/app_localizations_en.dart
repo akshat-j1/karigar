@@ -790,4 +790,8 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get voiceMetricOrdersLabel => 'Orders';
+
+  @override
+  String get voiceUnsupportedLanguageNotice =>
+      'Microphone speech input is not available for this language yet. You can type your command below.';
 }

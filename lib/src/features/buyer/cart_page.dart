@@ -165,7 +165,10 @@ class _CartPageState extends State<CartPage> {
                 onPressed: busy ? null : _clearCart,
                 child: Text(l10n.clearCartButton),
               ),
-            LanguageMenu(hindi: store.hindi, onSelected: store.setLanguage),
+            LanguageMenu(
+              languageCode: store.languageCode,
+              onSelected: store.setLanguageCode,
+            ),
           ],
         ),
         body: Center(

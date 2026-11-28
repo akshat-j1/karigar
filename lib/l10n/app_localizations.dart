@@ -1483,6 +1483,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Orders'**
   String get voiceMetricOrdersLabel;
+
+  /// No description provided for @voiceUnsupportedLanguageNotice.
+  ///
+  /// In en, this message translates to:
+  /// **'Microphone speech input is not available for this language yet. You can type your command below.'**
+  String get voiceUnsupportedLanguageNotice;
 }
 
 class _AppLocalizationsDelegate

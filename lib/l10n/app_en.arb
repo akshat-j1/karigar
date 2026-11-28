@@ -346,5 +346,6 @@
   },
   "itemUnavailableError": "This craft is currently unavailable or out of stock.",
   "signInRequiredError": "Please sign in to continue.",
-  "voiceMetricOrdersLabel": "Orders"
+  "voiceMetricOrdersLabel": "Orders",
+  "voiceUnsupportedLanguageNotice": "Microphone speech input is not available for this language yet. You can type your command below."
 }

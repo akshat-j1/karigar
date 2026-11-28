@@ -65,7 +65,7 @@ class MarketStore extends ChangeNotifier {
     _social =
         socialRepository ??
         LocalSocialRepository(preferences: prefs, sellers: _sellers);
-    hindi = _preferences.isHindi;
+    _languageCode = _preferences.languageCode;
     experience = _preferences.selectedExperience;
     _cart = _cartRepository.cachedCart;
     if (isDemo) {
@@ -128,15 +128,16 @@ class MarketStore extends ChangeNotifier {
   bool socialLoadFailed = false;
   bool isLoadingSocial = false;
   late Cart _cart;
-  late bool hindi;
+  late String _languageCode;
   Experience? experience;
   bool isSavingOrder = false;
   bool _openSaved = false;
   String? lastError;
 
-  String get languageCode => hindi ? 'hi' : 'en';
+  String get languageCode => _languageCode;
+  bool get hindi => _languageCode == 'hi';
   Locale get locale =>
-      LanguageCapabilities.resolveSupportedLocale(languageCode);
+      LanguageCapabilities.resolveSupportedLocale(_languageCode);
   LanguageOption get languageCapabilities =>
       LanguageCapabilities.optionFor(languageCode);
 
@@ -555,17 +556,20 @@ class MarketStore extends ChangeNotifier {
   int orderCountOn(DateTime date) =>
       ordersOn(date).map((line) => line.orderId).toSet().length;
 
-  Future<void> setLanguage(bool value) async {
-    hindi = value;
-    await _preferences.setHindi(value);
+  Future<void> setLanguageCode(String code) async {
+    final next = LanguageCapabilities.resolveSupportedLocale(code).languageCode;
+    _languageCode = next;
+    await _preferences.setLanguageCode(next);
     _notify();
     if (currentUser == null) return;
     try {
-      await _auth.updateLanguagePreference(languageCode);
+      await _auth.updateLanguagePreference(next);
     } catch (_) {
       // Device language can still be changed while offline.
     }
   }
+
+  Future<void> setLanguage(bool value) => setLanguageCode(value ? 'hi' : 'en');
 
   Future<void> switchTo(Experience value) async {
     experience = value;

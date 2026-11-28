@@ -180,7 +180,10 @@ class Welcome extends StatelessWidget {
                     style: Theme.of(context).textTheme.titleLarge,
                   ),
                 ),
-                LanguageMenu(hindi: store.hindi, onSelected: store.setLanguage),
+                LanguageMenu(
+                  languageCode: store.languageCode,
+                  onSelected: store.setLanguageCode,
+                ),
               ],
             ),
             const SizedBox(height: 24),
