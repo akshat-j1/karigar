@@ -16,6 +16,13 @@ class AppLocalizationsHi extends AppLocalizations {
   String get refreshError => 'साझा डेटा रीफ़्रेश नहीं हो सका। फिर कोशिश करें।';
 
   @override
+  String get buyerOrdersEmpty => 'आपके डेमो ऑर्डर यहाँ दिखेंगे।';
+
+  @override
+  String get sharedCheckoutError =>
+      'ऑर्डर की पुष्टि नहीं हो सकी। फिर कोशिश करने से पहले प्रोफ़ाइल रीफ़्रेश करके अपने ऑर्डर देखें।';
+
+  @override
   String get savedUpdateError =>
       'पसंदीदा सूची अपडेट नहीं हो सकी। फिर कोशिश करें।';
 

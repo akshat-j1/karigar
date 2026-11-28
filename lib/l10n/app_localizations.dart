@@ -110,6 +110,18 @@ abstract class AppLocalizations {
   /// **'Could not refresh shared data. Try again.'**
   String get refreshError;
 
+  /// No description provided for @buyerOrdersEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Your demo orders will appear here.'**
+  String get buyerOrdersEmpty;
+
+  /// No description provided for @sharedCheckoutError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not confirm your order. Refresh Profile to check your orders before trying again.'**
+  String get sharedCheckoutError;
+
   /// No description provided for @savedUpdateError.
   ///
   /// In en, this message translates to:

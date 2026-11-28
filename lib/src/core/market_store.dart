@@ -86,6 +86,7 @@ class MarketStore extends ChangeNotifier {
   SellerShop? _activeShop;
   List<Product> _publicCatalog = const [];
   List<Product> _sellerProducts = const [];
+  List<Order> _buyerOrders = const [];
   List<Order> _sellerOrders = const [];
   bool isRefreshing = false;
   bool loadFailed = false;
@@ -105,6 +106,8 @@ class MarketStore extends ChangeNotifier {
   SellerShop? get activeShop => _activeShop;
   List<Product> get publicCatalog =>
       isDemo ? _catalog.currentPublicCatalog : _publicCatalog;
+  List<Order> get buyerOrders =>
+      _snapshotUserId == currentUser?.id ? _buyerOrders : const [];
   Cart get cart => isDemo || _snapshotUserId == currentUser?.id
       ? _cart
       : const Cart(isDemo: false);
@@ -126,6 +129,7 @@ class MarketStore extends ChangeNotifier {
       _activeShop = null;
       _saved.clear();
       _sellerProducts = const [];
+      _buyerOrders = const [];
       _sellerOrders = const [];
       _cart = const Cart(isDemo: false);
     }
@@ -141,19 +145,24 @@ class MarketStore extends ChangeNotifier {
       ).wait;
       if (_refreshGeneration != generation || currentUser?.id != userId) return;
       _publicCatalog = List.unmodifiable(catalog);
-      final (products, orders, cart) = await (
+      final (products, shopOrders, accountOrders, cart) = await (
         shop == null
             ? Future.value(const <Product>[])
             : _catalog.listSellerProducts(shop.id),
         shop == null
             ? Future.value(const <Order>[])
             : _orders.listOrdersForShop(shop.id),
+        _orders.listOrdersForBuyer(userId),
         _cartRepository.loadCart(userId),
       ).wait;
       if (_refreshGeneration != generation || currentUser?.id != userId) return;
       _activeShop = shop;
       _sellerProducts = List.unmodifiable(products);
-      _sellerOrders = List.unmodifiable(orders);
+      _sellerOrders = List.unmodifiable(shopOrders);
+      _buyerOrders = List.unmodifiable(
+        accountOrders.toList()
+          ..sort((a, b) => b.placedAt.compareTo(a.placedAt)),
+      );
       _saved
         ..clear()
         ..addAll(saved);
@@ -311,7 +320,7 @@ class MarketStore extends ChangeNotifier {
   }
 
   Future<void> checkout(Product item, {DateTime? now}) async {
-    if (isSavingOrder) return;
+    if (isSavingOrder) throw StateError('Checkout already in progress');
     isSavingOrder = true;
     lastError = null;
     _notify();

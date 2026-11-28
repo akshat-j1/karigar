@@ -120,6 +120,28 @@ class _FakeOrders extends LocalOrderRepository {
   }
 }
 
+class _DelayedOrders extends LocalOrderRepository {
+  _DelayedOrders(super.prefs);
+
+  final release = Completer<void>();
+
+  @override
+  Future<Order> placeSingleProductOrder({
+    required String buyerUserId,
+    required Product product,
+    int quantity = 1,
+    DateTime? now,
+  }) async {
+    await release.future;
+    return super.placeSingleProductOrder(
+      buyerUserId: buyerUserId,
+      product: product,
+      quantity: quantity,
+      now: now,
+    );
+  }
+}
+
 Future<void> _tap(WidgetTester tester, String text) async {
   final finder = find.text(text).hitTestable();
   if (finder.evaluate().isEmpty) {
@@ -135,6 +157,25 @@ Future<void> _emailAndPassword(WidgetTester tester, String email) async {
 }
 
 void main() {
+  test(
+    'a second checkout cannot report success while the first is pending',
+    () async {
+      SharedPreferences.setMockInitialValues({});
+      final prefs = await SharedPreferences.getInstance();
+      final orders = _DelayedOrders(prefs);
+      final store = MarketStore(prefs, orderRepository: orders);
+      addTearDown(store.dispose);
+      final first = store.checkout(store.publicCatalog.first);
+      await expectLater(
+        store.checkout(store.publicCatalog.last),
+        throwsStateError,
+      );
+      orders.release.complete();
+      await first;
+      expect(orders.cachedOrders, hasLength(1));
+    },
+  );
+
   testWidgets('typed S1 with two fake sessions and independent approvals', (
     tester,
   ) async {
@@ -184,7 +225,8 @@ void main() {
     expect(find.text('Hello, Lakshmi.'), findsNothing);
     expect(seller.publicCatalog, isEmpty);
 
-    final buyer = makeStore(_FakeAuth());
+    final buyerAuth = _FakeAuth();
+    final buyer = makeStore(buyerAuth);
     await buyer.switchTo(Experience.buyer);
     await tester.pumpWidget(
       KarigarApp(key: const ValueKey('buyer'), store: buyer),
@@ -207,6 +249,15 @@ void main() {
     await _tap(tester, 'Place order');
     expect(find.text('Demo order placed'), findsOneWidget);
     expect(buyer.publicCatalog, isEmpty);
+    final restoredBuyer = makeStore(buyerAuth);
+    await tester.pumpWidget(
+      KarigarApp(key: const ValueKey('buyer-restored'), store: restoredBuyer),
+    );
+    await tester.pumpAndSettle();
+    await _tap(tester, 'Profile');
+    expect(find.text('River bowl'), findsOneWidget);
+    expect(restoredBuyer.buyerOrders.single.totalInr, 250);
+    expect(restoredBuyer.publicCatalog, isEmpty);
 
     await tester.pumpWidget(
       KarigarApp(key: const ValueKey('seller'), store: seller),

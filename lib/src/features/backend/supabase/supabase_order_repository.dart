@@ -92,9 +92,12 @@ class SupabaseOrderRepository implements OrderRepository {
         'checkout.$buyerUserId.${ids.map((id) => '$id=${lines[id]}').join(',')}';
     return _pending.putIfAbsent(
       entry,
-      () => _submitOrder(buyerUserId, entry, [
-        for (final id in ids) {'product_id': id, 'quantity': lines[id]},
-      ]).whenComplete(() => _pending.remove(entry)),
+      () =>
+          _submitOrder(buyerUserId, entry, [
+            for (final id in ids) {'product_id': id, 'quantity': lines[id]},
+          ]).whenComplete(() {
+            _pending.remove(entry);
+          }),
     );
   }
 
@@ -111,12 +114,19 @@ class SupabaseOrderRepository implements OrderRepository {
       }
     }
     _bindUser(buyerUserId);
-    final row = await _client
+    final placed = await _client
         .rpc(
           'place_order',
           params: {'p_idempotency_key': key, 'p_items': items},
         )
+        .select('id')
+        .single();
+    _bindUser(buyerUserId);
+    // The RPC statement's outer query cannot see newly inserted order items.
+    final row = await _client
+        .from('orders')
         .select(_selection)
+        .eq('id', placed['id'] as String)
         .single();
     final order = orderFromRow(row);
     await _preferences.remove(entry);

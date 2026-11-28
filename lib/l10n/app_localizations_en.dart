@@ -16,6 +16,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get refreshError => 'Could not refresh shared data. Try again.';
 
   @override
+  String get buyerOrdersEmpty => 'Your demo orders will appear here.';
+
+  @override
+  String get sharedCheckoutError =>
+      'Could not confirm your order. Refresh Profile to check your orders before trying again.';
+
+  @override
   String get savedUpdateError => 'Could not update saved items. Try again.';
 
   @override

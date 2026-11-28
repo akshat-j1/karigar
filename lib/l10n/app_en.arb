@@ -1,6 +1,8 @@
 {
   "refreshButton": "Refresh",
   "refreshError": "Could not refresh shared data. Try again.",
+  "buyerOrdersEmpty": "Your demo orders will appear here.",
+  "sharedCheckoutError": "Could not confirm your order. Refresh Profile to check your orders before trying again.",
   "savedUpdateError": "Could not update saved items. Try again.",
   "createShop": "Create shop",
   "createProduct": "Create product",

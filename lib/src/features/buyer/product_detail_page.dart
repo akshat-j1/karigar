@@ -52,8 +52,15 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
           .showSnackBar(SnackBar(content: Text(l10n.demoOrderPlaced)));
     } catch (_) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(l10n.orderSaveError)));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            widget.store.isDemo
+                ? l10n.orderSaveError
+                : l10n.sharedCheckoutError,
+          ),
+        ),
+      );
     } finally {
       if (mounted) setState(() => busy = false);
     }

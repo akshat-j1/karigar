@@ -130,6 +130,35 @@ class _BuyerHomeState extends State<BuyerHome> {
                               onPressed: () => _signOut(l10n),
                               child: Text(l10n.signOut),
                             ),
+                          if (!store.isDemo) ...[
+                            const SizedBox(height: 18),
+                            Text(
+                              l10n.demoOrdersHeading,
+                              style: Theme.of(context).textTheme.titleMedium,
+                            ),
+                            if (store.buyerOrders.isEmpty)
+                              Text(l10n.buyerOrdersEmpty),
+                            for (final order in store.buyerOrders)
+                              ListTile(
+                                contentPadding: EdgeInsets.zero,
+                                title: Text(
+                                  order.items
+                                      .map(
+                                        (item) => store.t(
+                                          item.productTitleEn,
+                                          item.productTitleHi,
+                                        ),
+                                      )
+                                      .join(', '),
+                                ),
+                                subtitle: Text(
+                                  store.formatOrderDate(order.placedAt),
+                                ),
+                                trailing: Text(
+                                  store.formatPrice(order.totalInr),
+                                ),
+                              ),
+                          ],
                           if (widget.onUseAccount != null)
                             TextButton(
                               onPressed: widget.onUseAccount,
