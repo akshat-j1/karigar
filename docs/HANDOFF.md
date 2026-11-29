@@ -1,5 +1,38 @@
 # Karigar Developer Handoff Log
 
+## Phase 7b — Wispr Flow dictation input · 2026-11-30
+
+- **State:** Phase 7b slices 1–4 implemented on branch `phase-7b-wispr-flow` (branched from `main` at `e463514`, which holds verified Phase 7 S1–S6 and branding fixes). Flutter format/analyze/test gate and local 25-migration PGlite SQL harness passed. `deno` is not installed in this Windows environment, so `deno test` / `deno check` and hosted deploy of migration `20261130000100` + updated Edge Functions remain pending.
+- **What changed:**
+  - Flutter contracts, store & UI: `VoiceSessionConfig` (`autoFocusTypedInput`, `autoSubmitOnPause`, `dictationPauseDuration`), `VoiceSheetResult` (`transcript`, `source`), `VoiceSheet` (`lib/src/core/widgets/voice_sheet.dart`) with equal visible paths (`🎙 Saathi mic (Sarvam)` and `⌨️ Dictate with Wispr Flow / keyboard`), large multiline IME-friendly field (`TextInputType.multiline`, `TextInputAction.send`, `autocorrect: false`, `enableSuggestions: false`, `textCapitalization: TextCapitalization.none`, `autofillHints: null`), configurable pause auto-submit toggle, `SellerHome` + `SupabaseVoiceAssistant` forwarding `inputPath` (`sarvam_mic` | `typed_or_flow`), `reviewVoiceAction` IME-friendly transcript field, EN/HI/MR ARB + generated localizations.
+  - Supabase backend: new migration `supabase/migrations/20261130000100_ai_usage_input_path.sql` (`ai_usage_events.input_path` check constraint + `ai_task_summary` `inputPath`), `provider_usage.ts`, `voice-transcribe/handler.ts`, `voice-interpret/handler.ts`, `handler_test.ts`, `supabase/tests/voice_daily_quota.sql`.
+  - Docs & tests: `docs/DECISIONS.md` (D8 verified vs assumed from Wispr Flow public docs), `docs/DEMO_GUIDE.md` (Step E 20-second Flow dictation beat), `README.md`, `docs/API_CONTRACTS.md`, `docs/DATA_MODELS.md`, `docs/VOICE_ARCHITECTURE.md`, and `test/wispr_flow_voice_input_test.dart` (+ label/source updates in `test/baseline_ui_test.dart`, `test/locale_architecture_test.dart`, `test/phase_two_voice_test.dart`, `test/phase_six_s3_and_fallbacks_test.dart`).
+- **Env / Supabase state:** Supabase CLI `3.4.0` installed globally and locally; `.env.dev.json` present (`karigar-dev` `qbascxzkjnnkxfmksliz`); local checkout unlinked; no secrets printed or committed.
+- **Next:** Run `deno test --allow-read=supabase/functions supabase/functions` and `deno check supabase/functions/*/*.ts` in an environment with Deno, apply `20261130000100_ai_usage_input_path.sql` and redeploy `voice-transcribe` / `voice-interpret` to `karigar-dev`, and run the 20-second Wispr Flow phone beat in `docs/DEMO_GUIDE.md`.
+
+### Phase 7b gate output
+
+```text
+dart format --output=none --set-exit-if-changed lib test
+Formatted 103 files (0 changed) in 0.90 seconds.
+
+flutter analyze --no-pub
+No issues found! (ran in 4.3s)
+
+flutter test --no-pub --reporter failures-only
++84: All tests passed!
+
+node scripts/verify_phase7_sql.mjs (local PGlite)
+Applied 25 migrations
+PASS rls.sql
+PASS seller_tools.sql
+PASS social_rls.sql
+PASS storage_rls.sql
+PASS voice_actions.sql
+PASS voice_daily_quota.sql
+PASS voice_price.sql
+```
+
 ## Phase 7 audit · 2026-11-30
 
 - **State:** local gate passed on `phase-7-saathi`. The independent review is recorded, and its reproducible defects are fixed. Phase 7 is deployed to `karigar-dev`. Hosted smoke checks and the Android run are pending. [Audit evidence](PHASE7_AUDIT.md)

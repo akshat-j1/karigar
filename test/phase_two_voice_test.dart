@@ -201,22 +201,26 @@ void main() {
           rawText: 'मेरी नई दुकान खोलनी है',
           scope: VoiceScope.seller,
           languageCode: 'hi',
+          source: VoiceInputSource.microphone,
         ),
       );
       expect(clarify.kind, VoiceResponseKind.clarify);
       expect(clarify.isSimpleMode, isFalse);
       expect(clarify.clarification?.field, 'artisan');
       expect(clarify.conversationToken, 'tok-1');
+      expect(transport.inputPaths, ['sarvam_mic']);
 
       final confirm = await assistant.processCommand(
         const VoiceCommand(
           rawText: 'आशा देवी',
           scope: VoiceScope.seller,
           languageCode: 'hi',
+          source: VoiceInputSource.typed,
           clarifyToken: 'tok-1',
           conversationToken: 'tok-1',
         ),
       );
+      expect(transport.inputPaths, ['sarvam_mic', 'typed_or_flow']);
       expect(confirm.kind, VoiceResponseKind.confirmation);
       expect(confirm.requiresConfirmation, isTrue);
       expect(confirm.confirmation?.pendingActionId, 'act-2');
@@ -251,6 +255,7 @@ class _ContractTransport implements SupabaseVoiceTransport {
   _ContractTransport(this.calls);
 
   final List<String> calls;
+  final List<String?> inputPaths = [];
 
   @override
   Future<bool> supports(String capability) async =>
@@ -278,6 +283,7 @@ class _ContractTransport implements SupabaseVoiceTransport {
       };
     }
     final payload = body as Map<String, dynamic>;
+    inputPaths.add(payload['inputPath'] as String?);
     if (payload.containsKey('conversationToken')) {
       return {
         'kind': 'confirmation',

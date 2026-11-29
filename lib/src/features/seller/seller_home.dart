@@ -95,21 +95,26 @@ class _SellerHomeState extends State<SellerHome> {
             idleTurns < limits.maxHandsFreeIdleTurns;
         if (automatic) automaticTurns++;
         final revision = edit;
-        final input =
-            revision?.transcript ??
-            await openVoiceSheet(
-              context,
-              speechService: store.speechCapture,
-              languageCode: store.languageCode,
-              hint: hint,
-              usesProviderCheck: !store.isDemo,
-              onCaptureFailure: () => failures++,
-              config: VoiceSessionConfig(handsFreeEnabled: automatic),
-            );
+        final sheetResult = revision != null
+            ? VoiceSheetResult(
+                transcript: revision.transcript,
+                source: VoiceInputSource.typed,
+              )
+            : await openVoiceInputSheet(
+                context,
+                speechService: store.speechCapture,
+                languageCode: store.languageCode,
+                hint: hint,
+                usesProviderCheck: !store.isDemo,
+                onCaptureFailure: () => failures++,
+                config: VoiceSessionConfig(handsFreeEnabled: automatic),
+              );
         edit = null;
-        if (!mounted || input == null) return;
+        if (!mounted || sheetResult == null) return;
+        final input = sheetResult.transcript;
         final response = await store.askSellerStudio(
           input,
+          source: sheetResult.source,
           clarifyToken: clarify,
           conversationToken: continuation,
           replaceTranscript: revision?.replaceTranscript ?? false,

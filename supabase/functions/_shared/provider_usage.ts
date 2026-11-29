@@ -1,5 +1,7 @@
 import { type VoiceContext, VoiceError } from "./guard.ts";
 
+export type VoiceInputPath = "sarvam_mic" | "typed_or_flow";
+
 type Usage = {
   stage: "stt" | "llm" | "tts";
   provider: string;
@@ -8,6 +10,7 @@ type Usage = {
   output_tokens?: number;
   audio_seconds?: number;
   chars?: number;
+  input_path?: VoiceInputPath;
 };
 
 export function speechProvider(

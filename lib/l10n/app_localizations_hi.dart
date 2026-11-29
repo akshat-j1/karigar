@@ -562,7 +562,17 @@ class AppLocalizationsHi extends AppLocalizations {
   String get stopListeningButton => 'सुनना बंद करें';
 
   @override
-  String get useMicrophoneButton => 'माइक्रोफ़ोन चालू करें';
+  String get useMicrophoneButton => '🎙 साथी माइक (Sarvam)';
+
+  @override
+  String get dictateKeyboardButton => '⌨️ Wispr Flow / कीबोर्ड से बोलकर लिखें';
+
+  @override
+  String get dictateInputHint =>
+      'Wispr Flow से बोलें या हिंदी, हिंग्लिश या अंग्रेज़ी लिखें';
+
+  @override
+  String get autoSendOnPauseLabel => 'रुकने पर अपने-आप भेजें';
 
   @override
   String get speechUnavailableError =>

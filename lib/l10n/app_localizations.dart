@@ -1141,8 +1141,26 @@ abstract class AppLocalizations {
   /// No description provided for @useMicrophoneButton.
   ///
   /// In en, this message translates to:
-  /// **'Use microphone'**
+  /// **'🎙 Saathi mic (Sarvam)'**
   String get useMicrophoneButton;
+
+  /// No description provided for @dictateKeyboardButton.
+  ///
+  /// In en, this message translates to:
+  /// **'⌨️ Dictate with Wispr Flow / keyboard'**
+  String get dictateKeyboardButton;
+
+  /// No description provided for @dictateInputHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Speak with Wispr Flow or type in Hindi, Hinglish, or English'**
+  String get dictateInputHint;
+
+  /// No description provided for @autoSendOnPauseLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto-send after dictation pause'**
+  String get autoSendOnPauseLabel;
 
   /// No description provided for @speechUnavailableError.
   ///

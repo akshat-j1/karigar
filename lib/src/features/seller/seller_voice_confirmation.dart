@@ -86,6 +86,12 @@ class _VoiceReviewState extends State<_VoiceReview> {
           children: [
             TextField(
               controller: _transcript,
+              keyboardType: TextInputType.multiline,
+              minLines: 1,
+              maxLines: 3,
+              autocorrect: false,
+              enableSuggestions: false,
+              textCapitalization: TextCapitalization.none,
               onChanged: (_) => setState(() {}),
               decoration: InputDecoration(labelText: l10n.voiceTranscript),
             ),

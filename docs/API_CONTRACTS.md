@@ -39,7 +39,7 @@ All voice calls require the signed-in user's Supabase JWT. Errors use `{error: {
 | --- | --- | --- |
 | `voice-capabilities` | Empty JSON object | Provider availability for transcription and spoken replies |
 | `voice-transcribe` | Raw `audio/wav`, canonical mono 16 kHz PCM16, up to 25 seconds | `{transcript, languageCode, latencyMs}` |
-| `voice-interpret` | `{transcript, scope, clarifyToken?, conversationToken?, replaceTranscript?}` | `{kind, intent, simpleMode}` with a missing `field` and continuation IDs, a `pendingActionId` and reviewable `slots`, or SQL-derived `summary` for seller reads |
+| `voice-interpret` | `{transcript, scope, inputPath?, clarifyToken?, conversationToken?, replaceTranscript?}` (`inputPath`: `'sarvam_mic'` \| `'typed_or_flow'`) | `{kind, intent, simpleMode}` with a missing `field` and continuation IDs, a `pendingActionId` and reviewable `slots`, or SQL-derived `summary` for seller reads |
 | `actions-execute` | `{pendingActionId, decision}`, with a boolean decision | `{kind, intent, entityId}`. Confirms pending creation, a stock edit, a receivable, or settlement of the specific outstanding entry bound to the proposal. Cancellation consumes the proposal. |
 | `voice-speak` | `{text, languageCode}`, up to 400 characters | `{audio, mimeType}` with base64 MP3 |
 

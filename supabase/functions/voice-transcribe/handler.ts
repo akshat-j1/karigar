@@ -47,6 +47,7 @@ export async function transcribe(request: Request, context: VoiceContext) {
     provider,
     model: "saaras:v4",
     audio_seconds: (clip.length - 44) / 32000,
+    input_path: "sarvam_mic",
   }, async () => {
     const apiKey = required(context.env, "SARVAM_API_KEY");
     const form = new FormData();

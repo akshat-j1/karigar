@@ -393,3 +393,74 @@ Deno.test("monthly orders, receipts, and unsupported historical sales use distin
     throw Error("wrong RPC selection");
   }
 });
+
+Deno.test("records sarvam_mic and typed_or_flow inputPath in ai_usage_events and rejects invalid values", async () => {
+  const events: Record<string, unknown>[] = [];
+  const context: VoiceContext = {
+    userId: "fixture",
+    token: "fixture",
+    env: (name) => name === "GROQ_API_KEY" ? "fixture" : undefined,
+    db: async (path, body) => {
+      if (path === "rpc/consume_voice_daily_quota") return true;
+      if (path === "ai_usage_events") {
+        events.push(body as Record<string, unknown>);
+        return null;
+      }
+      throw Error(`unexpected database path: ${path}`);
+    },
+    fetcher: async () =>
+      Response.json({
+        usage: { prompt_tokens: 10, completion_tokens: 5 },
+        choices: [{
+          message: {
+            content: JSON.stringify({
+              intent: "help",
+              name: null,
+              artisan: null,
+              product: null,
+              category: null,
+              price: null,
+              quantity: null,
+              description: null,
+              customer: null,
+              amount: null,
+            }),
+          },
+        }],
+      }),
+  };
+
+  await interpret(
+    request({ scope: "seller", transcript: "kya madad milegi", inputPath: "sarvam_mic" }),
+    context,
+  );
+  await interpret(
+    request({ scope: "seller", transcript: "kya madad milegi", inputPath: "typed_or_flow" }),
+    context,
+  );
+  await interpret(
+    request({ scope: "seller", transcript: "kya madad milegi" }),
+    context,
+  );
+
+  if (
+    events.length !== 3 ||
+    events[0].input_path !== "sarvam_mic" ||
+    events[1].input_path !== "typed_or_flow" ||
+    events[2].input_path !== "typed_or_flow"
+  ) {
+    throw Error(`unexpected input_path events: ${JSON.stringify(events)}`);
+  }
+
+  try {
+    await interpret(
+      request({ scope: "seller", transcript: "help", inputPath: "wispr_api" }),
+      context,
+    );
+    throw Error("invalid inputPath was accepted");
+  } catch (error) {
+    if (!(error instanceof VoiceError) || error.code !== "invalid_input_path") {
+      throw error;
+    }
+  }
+});

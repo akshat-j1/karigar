@@ -166,7 +166,7 @@ void main() {
     await tester.pumpAndSettle();
 
     await _tap(tester, find.byTooltip('Ask the studio').hitTestable().first);
-    await _tap(tester, find.text('Use microphone'));
+    await _tap(tester, find.text('🎙 Saathi mic (Sarvam)'));
     expect(
       find.text(
         'Speech is unavailable. Check your microphone permission and speech language, or type below.',
@@ -198,7 +198,7 @@ void main() {
     addTearDown(() => tester.binding.setSurfaceSize(null));
     await tester.pumpWidget(KarigarApp(store: store));
     await _tap(tester, find.byTooltip('Ask the studio').hitTestable().first);
-    await _tap(tester, find.text('Use microphone'));
+    await _tap(tester, find.text('🎙 Saathi mic (Sarvam)'));
     expect(
       find.text(
         'You’ve reached today’s voice limit. Use the Studio controls or try again tomorrow.',

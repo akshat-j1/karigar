@@ -32,6 +32,7 @@ class SupabaseVoiceAssistant implements VoiceAssistantService {
         body: {
           'transcript': command.rawText,
           'scope': command.scope.name,
+          'inputPath': inputPathForSource(command.source),
           if (command.clarifyToken != null)
             'clarifyToken': command.clarifyToken,
           if (command.conversationToken != null)
@@ -74,6 +75,11 @@ class SupabaseVoiceAssistant implements VoiceAssistantService {
     ),
   );
 }
+
+String inputPathForSource(VoiceInputSource source) => switch (source) {
+  VoiceInputSource.microphone => 'sarvam_mic',
+  VoiceInputSource.typed || VoiceInputSource.touchChoice => 'typed_or_flow',
+};
 
 VoiceResponse voiceResponseFromJson(Map<String, dynamic> row) {
   final kind = VoiceResponseKind.values.byName(row['kind'] as String);

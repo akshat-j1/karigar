@@ -62,6 +62,13 @@ Seeded `@demo.karigar.example.com` accounts (clearly labeled `Sample Studio` / `
    - **English**: `How many orders today?` -> **Expected response**: localized count for the active shop.
 3. Open **Orders** to inspect the buyer order and confirm stock decrement.
 
+### Step E — 20-second Wispr Flow phone dictation beat (Hindi / Hinglish)
+
+1. Prerequisite on Android 13+ phone: install Wispr Flow, grant Accessibility + overlay ("Display over other apps") + mic permissions, and choose **Hindi** (Devanagari) or **Hinglish** (Latin script) in Flow settings.
+2. Tap **Ask Studio** (`स्टूडियो से पूछें`) and tap **⌨️ Dictate with Wispr Flow / keyboard** (optionally toggle **Auto-send after dictation pause** on).
+3. Tap Wispr Flow’s floating bubble and speak one Hindi/Hinglish command — for example `naya product mitti ka diya 350 rupaye` or `आज कितने ऑर्डर आए?`.
+4. Watch the dictated text land in the multiline field and auto-submit on pause (or tap **Continue**). Confirm that mutating commands still open **Review voice action** with an editable transcript and **Confirm and save**, while `ai_usage_events` logs `input_path = typed_or_flow` without claiming which keyboard was used.
+
 ## 3. Offline, Local Demo & Typed Fallback Procedure
 
 - **No keys / offline Demo Mode**: On Welcome (or inside Profile/Shop), tap **Continue in demo mode** (`डेमो डेटा` badge appears on all sample orders, shops, and cards). Multi-shop cart, simulated checkout, Hindi/English/Marathi UI switching, and local studio order queries remain usable without internet.

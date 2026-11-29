@@ -1,4 +1,8 @@
-import { checkDailyQuota, trackProvider } from "../_shared/provider_usage.ts";
+import {
+  checkDailyQuota,
+  trackProvider,
+  type VoiceInputPath,
+} from "../_shared/provider_usage.ts";
 import { readJson, type VoiceContext, VoiceError } from "../_shared/guard.ts";
 import { actionMac } from "../_shared/action_signature.ts";
 import { loadPending } from "../_shared/pending.ts";
@@ -74,6 +78,7 @@ const schema = {
 async function classify(
   text: string,
   context: VoiceContext,
+  inputPath: VoiceInputPath,
 ): Promise<Record<string, unknown> | null> {
   const key = context.env("GROQ_API_KEY");
   if (!key) return null;
@@ -85,6 +90,7 @@ async function classify(
     chars: [...text].length,
     input_tokens: 0,
     output_tokens: 0,
+    input_path: inputPath,
   };
   return trackProvider(context, usage, async () => {
     try {
@@ -178,6 +184,13 @@ export async function interpret(
   if (input.scope !== "buyer" && input.scope !== "seller") {
     throw new VoiceError(400, "invalid_scope");
   }
+  const inputPath: VoiceInputPath = input.inputPath === undefined
+    ? "typed_or_flow"
+    : input.inputPath === "sarvam_mic" || input.inputPath === "typed_or_flow"
+    ? input.inputPath
+    : (() => {
+      throw new VoiceError(400, "invalid_input_path");
+    })();
   const continuation = input.clarifyToken ?? input.conversationToken;
   const previous = continuation === undefined || continuation === null
     ? null
@@ -242,7 +255,7 @@ export async function interpret(
   }
   const prediction = carried || readOnly
     ? null
-    : await classify(transcript, context);
+    : await classify(transcript, context, inputPath);
   const predicted = prediction?.intent as Intent | undefined;
   if (
     predicted &&

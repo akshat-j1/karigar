@@ -731,7 +731,7 @@ void main() {
 
         // Denied microphone still keeps typed input working, and 5xx enables Simple mode.
         await _tap(tester, find.byTooltip('स्टूडियो से पूछें').last);
-        await _tap(tester, find.text('माइक्रोफ़ोन चालू करें'));
+        await _tap(tester, find.text('🎙 साथी माइक (Sarvam)'));
         expect(find.byType(TextField), findsOneWidget);
         await tester.enterText(find.byType(TextField), 'आज कितने ऑर्डर आए?');
         await _tap(tester, find.text('आगे बढ़ें'));
