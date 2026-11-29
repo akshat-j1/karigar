@@ -1,10 +1,10 @@
 # Current Status
 
-Phase 7 repairs and current verification are recorded in [Phase 7 Audit](PHASE7_AUDIT.md). The [hosted rollout](HOSTED_APPLY_PHASE7.md) needs the dev project owner. The following sections retain the Phase 6 history.
+Phase 7 repairs and current verification are recorded in [Phase 7 Audit](PHASE7_AUDIT.md). The [hosted rollout](HOSTED_APPLY_PHASE7.md) applied four migrations and deployed five Edge Functions to `karigar-dev` on 2026-11-30. Live smoke checks and the Android run are pending. The following sections retain the Phase 6 history.
 
 Updated for Phase 6 Final Integration & Demo Prep (`phase-6-final-integration`). [Phase handoff](HANDOFF.md) · [Device test log](DEVICE_TEST_LOG.md)
 
-Phase 6.5 reran the Edge Function mocks and all five SQL suites locally. Hosted Chrome, live providers, Flutter analysis/widget tests, and Android hardware remain pending for the current branch. The seller's spoken order-count path now reads shop orders directly and surfaces a retry when the read fails. [Current gate and blockers](HANDOFF.md) · [Feature audit](FEATURE_AUDIT.md) · [Android run sheet](DEVICE_RUN_SHEET.md)
+Phase 6.5 reran the Edge Function mocks and all five SQL suites locally. Hosted Chrome, live providers, Flutter analysis/widget tests, and Android hardware were pending at that checkpoint. The seller's spoken order-count path now reads shop orders directly and surfaces a retry when the read fails. [Current gate and blockers](HANDOFF.md) · [Feature audit](FEATURE_AUDIT.md) · [Android run sheet](DEVICE_RUN_SHEET.md)
 
 ## 1. Fully implemented and tested
 

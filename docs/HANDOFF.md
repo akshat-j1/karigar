@@ -2,11 +2,11 @@
 
 ## Phase 7 audit · 2026-11-30
 
-- **State:** local gate passed on `phase-7-saathi`. The independent review is recorded, and its reproducible defects are fixed. The owner’s hosted dry run passed. [Audit evidence](PHASE7_AUDIT.md)
+- **State:** local gate passed on `phase-7-saathi`. The independent review is recorded, and its reproducible defects are fixed. Phase 7 is deployed to `karigar-dev`. Hosted smoke checks and the Android run are pending. [Audit evidence](PHASE7_AUDIT.md)
 - **Assumptions:** `e47d865` contains the owner’s Bol Dukaan UI. Adoption preserves the existing `com.karigar.teammate` app ID.
 - **Changed (`32b7b3b`, `b69d4f4`):** resolved committed markers, regenerated EN/HI/MR, restored refresh and accessibility, and added S4c, the signed pre-verification rename, SQL-backed answers, server refusals and provider usage/quota. The independent review also fixed price intent precedence, monthly read routing and khata settlement dates. Migration versions are 24 unique and ordered.
-- **Hosted apply:** Pending approval. The owner’s 2026-11-30 dry run targeted `karigar-dev` (`qbascxzkjnnkxfmksliz`), confirmed the 20 baseline migrations and all three required secret names, and previewed versions `20261129000100` through `20261129000400`. No migrations were applied. [Hosted runbook](HOSTED_APPLY_PHASE7.md)
-- **Needs owner:** approve the four-migration plan for `karigar-dev`, provide the previous deployed Edge Functions commit SHA for rollback, and confirm Bol Dukaan and `com.karigar.teammate`. Connected device and usage verification follow deployment.
+- **Hosted apply:** On 2026-11-30, the owner backed up the database, applied migrations `20261129000100` through `20261129000400`, and deployed all five voice Edge Functions to `karigar-dev` (`qbascxzkjnnkxfmksliz`). The Supabase CLI reported success for both operations. [Hosted runbook](HOSTED_APPLY_PHASE7.md)
+- **Next:** Complete the hosted smoke checks and Android run. Record the deployed function versions and previous release SHA for rollback, and confirm Bol Dukaan and `com.karigar.teammate`.
 
 ### Audit gate output
 
@@ -48,7 +48,7 @@ rg -n --hidden -g '!.git/**' -g '!build/**' -g '!node_modules/**' -g '!.dart_too
 No output (exit 1).
 ```
 
-Both connected-config client builds succeeded. A credential-pattern scan of tracked source and the web and debug APK artifacts found zero server-key candidates and zero bundled `.env` files. Both builds contained the expected Supabase URL and public key. Bash/Python dry-run checks passed against a CLI mock. PowerShell runtime and real hosted preflight remain pending.
+Both connected-config client builds succeeded. A credential-pattern scan of tracked source and the web and debug APK artifacts found zero server-key candidates and zero bundled `.env` files. Both builds contained the expected Supabase URL and public key. Bash/Python dry-run checks passed against a CLI mock. PowerShell runtime remains unverified.
 
 Independent review reproduced the initial gate on `32b7b3b` and found three blockers. Commit `b69d4f4` fixes all three and includes a new localized quota widget test. [Review record](PHASE7_AUDIT.md#independent-review)
 
@@ -321,4 +321,5 @@ For Phase 7 preparation, checked the current provider contracts. Groq Chat Compl
 - **Phase 7 Slice 0** — Verified that all 12 failures predated Phase 6.5, repaired the affected journeys and layout, and brought the gate to 79/79.
 - **Phase 7 S4c** — Verified signed price proposals and Hindi, Hinglish, English, and typed corrections with Deno. Local PostgreSQL checked seller ownership, bounds, cancellation, replay resistance, and audit visibility. Hosted and device verification remain pending.
 
-- **2026-11-30 · Phase 7 audit** — Repaired the committed export, restored local gate coverage and prepared hosted preflight. Owner credentials and deployment approval pending.
+- **2026-11-30 · Phase 7 audit** — Repaired the committed export and restored local gate coverage.
+- **2026-11-30 · Hosted Phase 7 rollout** — The owner completed both backups, applied the four migrations, and deployed all five Edge Functions. Hosted smoke checks and Android testing remain pending.

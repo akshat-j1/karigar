@@ -1,6 +1,6 @@
 # Apply Phase 7 to karigar-dev
 
-**Needs owner.** Target is the development project `karigar-dev` (`qbascxzkjnnkxfmksliz`). The app’s ignored `.env.dev.json` already points to this project and contains only the URL and public client key. The rollout leaves that file unchanged. The owner must confirm the project and the exact commit currently deployed before applying.
+**Deployed on 2026-11-30.** The owner’s Supabase CLI output confirms four database migrations and five Edge Functions deployed to `karigar-dev` (`qbascxzkjnnkxfmksliz`). The app’s ignored `.env.dev.json` points to this project. Continue with D3 for live verification.
 
 ## D0–D1 · Read-only preflight
 
@@ -76,8 +76,8 @@ Resolve database issues with a forward corrective migration. Restore a backup on
 | Stage | Status | Evidence |
 | --- | --- | --- |
 | D0 target and access | Verified in owner terminal | Supabase CLI linked `karigar-dev` at `qbascxzkjnnkxfmksliz`, matching the app host. |
-| D1 history, secret names, backup and dry run | Dry run passed | Owner verified 20 applied versions and names, four pending migrations, and all three required secret names. Backup is pending the apply step. |
-| D2 migrations, catalog verification and Edge deploy | Pending approval | Confirm the four-migration plan and previous deployment SHA. Record versions, function timestamps and release commit after apply. |
+| D1 history, secret names, backup and dry run | Complete | The owner verified 20 baseline migration versions and names, four pending migrations, and all three required secret names. The CLI wrote schema and data backups to `/tmp/karigar-phase7-backup.8rIMQQIZ/` before applying. |
+| D2 migrations and Edge deploy | Applied | The owner’s CLI reported migrations `20261129000100` through `20261129000400` applied and `voice-interpret`, `actions-execute`, `voice-transcribe`, `voice-speak`, and `voice-capabilities` deployed. Hosted catalog verification and exact function versions are pending. |
 | D3 auth, SQL, price, replay, telemetry and isolation | Pending | Record HTTP codes, SQL outcomes, latency p50/p95 and post-cleanup counts. |
 | D4 rollback | Documented | Previous deployment SHA requires the owner’s deployment records. |
 | D5 device and handoff | Pending | Record operator, date, ref and deployed commit in [HANDOFF.md](HANDOFF.md). |

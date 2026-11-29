@@ -1,6 +1,6 @@
 # Phase 7 Android run sheet
 
-**Pending hosted apply and physical run.** Deploy and complete the server checks in [Hosted Apply](HOSTED_APPLY_PHASE7.md) first. Record the deployed function versions and commit. Use fresh synthetic fixtures on `karigar-dev` and note the branch/commit, handset, Android version, network, and date in the [device log](DEVICE_TEST_LOG.md). Use a temporary demo password. [Fixture setup](DEMO_GUIDE.md#1-prepare-clean-demo-fixtures-karigar-dev-only)
+**Pending physical run.** Phase 7 is deployed to `karigar-dev`. Complete the hosted smoke checks in [Hosted Apply](HOSTED_APPLY_PHASE7.md) before the phone run. Record the deployed function versions and commit. Use fresh synthetic fixtures on `karigar-dev` and note the branch/commit, handset, Android version, network, and date in the [device log](DEVICE_TEST_LOG.md). Use a temporary demo password. [Fixture setup](DEMO_GUIDE.md#1-prepare-clean-demo-fixtures-karigar-dev-only)
 
 1. Enable USB debugging, connect the phone, and accept its authorization prompt. Build and install the connected debug APK from the repo root.
 
