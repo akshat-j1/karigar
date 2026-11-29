@@ -845,4 +845,141 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get voiceUnsupportedLanguageNotice =>
       'Microphone speech input is not available for this language yet. You can type your command below.';
+
+  @override
+  String get editProductTitle => 'Edit product';
+
+  @override
+  String get deleteDraftButton => 'Delete draft';
+
+  @override
+  String get deleteDraftConfirmTitle => 'Delete unpublished product?';
+
+  @override
+  String get deleteDraftConfirmBody =>
+      'This removes the draft listing. Published or ordered products cannot be deleted.';
+
+  @override
+  String get editShopTitle => 'Shop settings';
+
+  @override
+  String get shopDescriptionEnField => 'Shop description (English)';
+
+  @override
+  String get shopDescriptionHiField => 'Shop description (Hindi)';
+
+  @override
+  String get shopStateField => 'State';
+
+  @override
+  String get verificationLockedNote =>
+      'Shop name, artisan name, and city stay locked while verification is pending review or approved.';
+
+  @override
+  String get verificationNotSubmittedDetail =>
+      'Submit your shop city and craft category so an admin can review your studio.';
+
+  @override
+  String get verificationPendingDetail =>
+      'Your verification is waiting for admin review. Approved listings become public once both shop and product pass review.';
+
+  @override
+  String get verificationApprovedDetail =>
+      'Your studio is verified. Any approved product with stock is visible to buyers.';
+
+  @override
+  String get verificationRejectedDetail =>
+      'Verification needs changes. Review the reason below and resubmit your shop details.';
+
+  @override
+  String get verificationSuspendedDetail =>
+      'Your studio is currently paused from public listings. Contact support or review admin notes.';
+
+  @override
+  String khataReceivedTotal(String amount) {
+    return 'Received: $amount';
+  }
+
+  @override
+  String khataOutstandingTotal(String amount) {
+    return 'Outstanding: $amount';
+  }
+
+  @override
+  String khataCustomerFilter(String name) {
+    return 'Showing entries for $name';
+  }
+
+  @override
+  String get todayOrdersFilterActive => 'Showing today’s orders';
+
+  @override
+  String get showAllOrdersButton => 'Show all orders';
+
+  @override
+  String get productsEmptySaathi =>
+      'No products yet. Add your first craft or ask Saathi to create one.';
+
+  @override
+  String get ordersEmptySaathi =>
+      'No orders yet. Ask Saathi for today’s summary or check back after a buyer orders.';
+
+  @override
+  String get inventoryEmptySaathi =>
+      'Add a product first to manage stock here, or ask Saathi to add one.';
+
+  @override
+  String get saathiLabel => 'Saathi';
+
+  @override
+  String get saathiStateIdle => 'Ready';
+
+  @override
+  String get saathiStateListening => 'Listening';
+
+  @override
+  String get saathiStateThinking => 'Thinking';
+
+  @override
+  String get saathiStateSpeaking => 'Speaking';
+
+  @override
+  String get saathiTourTitle => 'Welcome to Saathi';
+
+  @override
+  String get saathiTourStep1 =>
+      '1. Tap Saathi on any seller screen to speak or type with Wispr Flow / keyboard.';
+
+  @override
+  String get saathiTourStep2 =>
+      '2. Every price, stock, khata, or order update asks you to review and confirm first.';
+
+  @override
+  String get saathiTourStep3 =>
+      '3. Say “help” or “go back” anytime if you feel lost.';
+
+  @override
+  String get skipTourButton => 'Skip';
+
+  @override
+  String get nextStepButton => 'Next';
+
+  @override
+  String get saathiHelpTitle => 'What Saathi can do here';
+
+  @override
+  String get saathiUnknownWithOptions =>
+      'I can’t do that yet, but here’s what I can help with on this screen:';
+
+  @override
+  String get saathiGoBackLabel => 'Go back';
+
+  @override
+  String get orderTransitionSaved => 'Order status updated.';
+
+  @override
+  String get voiceOrderRef => 'Order';
+
+  @override
+  String get voiceNextStatus => 'New status';
 }

@@ -87,6 +87,12 @@ begin
     where title_en = 'Bowl' and price_inr = 25 and stock_count = 2 and moderation_status = 'pending_review') then
     raise exception 'Pending product with corrected values not created';
   end if;
+  perform public.seller_delete_draft_product((
+    select id from public.products where title_en = 'Bowl' limit 1
+  ));
+  if exists (select 1 from public.products where title_en = 'Bowl') then
+    raise exception 'Pending draft product was not deleted';
+  end if;
 end;
 $$;
 rollback;

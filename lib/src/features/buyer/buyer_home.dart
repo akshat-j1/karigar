@@ -191,7 +191,7 @@ class _BuyerHomeState extends State<BuyerHome> {
               child: RefreshIndicator(
                 onRefresh: store.refresh,
                 child: CustomScrollView(
-                  key: PageStorageKey(tab),
+                  key: PageStorageKey('buyer_tab_$tab'),
                   physics: const AlwaysScrollableScrollPhysics(),
                   keyboardDismissBehavior:
                       ScrollViewKeyboardDismissBehavior.onDrag,

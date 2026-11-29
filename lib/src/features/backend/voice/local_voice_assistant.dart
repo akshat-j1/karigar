@@ -22,7 +22,16 @@ class LocalVoiceAssistant implements VoiceAssistantService {
   @override
   SellerIntent parseSellerIntent(String input) {
     final text = input.toLowerCase();
-    if (RegExp(r'verify|verification|approved|सत्यापन').hasMatch(text)) {
+    if (SellerDestinationRegistry.resolveOrderTransition(input) != null) {
+      return SellerIntent.transitionOrder;
+    }
+    if (RegExp(
+      r'hello|hi\b|namaste|नमस्ते|मदद|help|क्या कर सकते हो|what can you do',
+    ).hasMatch(text)) {
+      return SellerIntent.help;
+    }
+    if (RegExp(r'verify|verification|approved|सत्यापन').hasMatch(text) &&
+        SellerDestinationRegistry.resolvePhrase(input) == null) {
       return SellerIntent.verificationStatus;
     }
     if (RegExp(
@@ -36,12 +45,23 @@ class LocalVoiceAssistant implements VoiceAssistantService {
       return SellerIntent.createProduct;
     }
     if (RegExp(r'earnings|revenue|sales today|kamai|कमाई|बिक्री')
-        .hasMatch(text)) {
+            .hasMatch(text) &&
+        SellerDestinationRegistry.resolvePhrase(input) == null) {
       return SellerIntent.queryTodaySummary;
     }
-    if (RegExp(
-      r'saved|सेव|पसंदीदा|show products|open products|my products|products dikhao|उत्पाद दिखा',
-    ).hasMatch(text)) {
+    if (RegExp(r'order|ऑर्डर|आर्डर').hasMatch(text) &&
+        SellerDestinationRegistry.resolvePhrase(input)?.destination !=
+            SellerDestination.orderDetail &&
+        SellerDestinationRegistry.resolvePhrase(input)?.todayOnly != true) {
+      if (RegExp(r'today|aaj|आज|kitne|कितने|how many').hasMatch(text)) {
+        return SellerIntent.todayOrders;
+      }
+      return SellerIntent.showOrders;
+    }
+    if (SellerDestinationRegistry.resolvePhrase(input) != null ||
+        RegExp(
+          r'saved|सेव|पसंदीदा|show products|open products|my products|products dikhao|उत्पाद दिखा',
+        ).hasMatch(text)) {
       return SellerIntent.navigate;
     }
     if (RegExp(r'price|कीमत|भाव|दाम').hasMatch(text)) {
@@ -106,12 +126,21 @@ class LocalVoiceAssistant implements VoiceAssistantService {
 
     final intent = parseSellerIntent(command.rawText);
     if (SpokenAmountGuardrail.requiresExplicitConfirmation(intent)) {
+      final transition = intent == SellerIntent.transitionOrder
+          ? SellerDestinationRegistry.resolveOrderTransition(command.rawText)
+          : null;
       return VoiceResponse(
         messageEn: 'Please review and confirm this change before saving.',
         messageHi: 'सहेजने से पहले कृपया इस बदलाव की पुष्टि करें।',
         action: VoiceActionType.requestConfirmation,
         kind: VoiceResponseKind.confirmation,
         intentName: intent.name,
+        parameters: transition != null
+            ? {
+                'orderRef': transition.orderRef,
+                'nextStatus': transition.nextStatus.name,
+              }
+            : const {},
         languageCode: command.languageCode,
         sellerIntent: intent,
         requiresConfirmation: true,
@@ -120,24 +149,65 @@ class LocalVoiceAssistant implements VoiceAssistantService {
           pendingActionId: 'local_preview_${intent.name}',
           titleEn: 'Confirm action',
           titleHi: 'कार्रवाई की पुष्टि करें',
-          lines: [
-            VoiceConfirmationLine(label: 'transcript', value: command.rawText),
-          ],
+          lines: transition != null
+              ? [
+                  VoiceConfirmationLine(
+                    label: 'orderRef',
+                    value: transition.orderRef,
+                  ),
+                  VoiceConfirmationLine(
+                    label: 'nextStatus',
+                    value: transition.nextStatus.name,
+                  ),
+                ]
+              : [
+                  VoiceConfirmationLine(
+                    label: 'transcript',
+                    value: command.rawText,
+                  ),
+                ],
         ),
         isSimulated: true,
       );
     }
 
+    final navTarget = SellerDestinationRegistry.resolvePhrase(command.rawText);
     return switch (intent) {
       SellerIntent.navigate => VoiceResponse(
         messageEn: '',
         messageHi: '',
         kind: VoiceResponseKind.navigate,
         intentName: 'navigate',
+        sellerIntent: SellerIntent.navigate,
+        navigationTarget: navTarget,
         action:
             RegExp(r'saved|सेव|पसंदीदा').hasMatch(command.rawText.toLowerCase())
             ? VoiceActionType.navigateToSaved
+            : navTarget != null
+            ? VoiceActionType.navigateToDestination
             : VoiceActionType.openProductDraft,
+      ),
+      SellerIntent.help => VoiceResponse(
+        messageEn: '',
+        messageHi: '',
+        action: VoiceActionType.showHelp,
+        kind: VoiceResponseKind.answer,
+        intentName: 'help',
+        languageCode: command.languageCode,
+        sellerIntent: intent,
+        status: VoiceSessionState.completed,
+        isSimulated: true,
+      ),
+      SellerIntent.verificationStatus => VoiceResponse(
+        messageEn: '',
+        messageHi: '',
+        action: VoiceActionType.replyOnly,
+        kind: VoiceResponseKind.answer,
+        intentName: 'verificationStatus',
+        languageCode: command.languageCode,
+        sellerIntent: intent,
+        status: VoiceSessionState.completed,
+        isSimulated: true,
       ),
       SellerIntent.queryTodaySummary => const VoiceResponse(
         messageEn: '',
@@ -151,6 +221,9 @@ class LocalVoiceAssistant implements VoiceAssistantService {
         action: VoiceActionType.navigateToOrders,
         kind: VoiceResponseKind.navigate,
         intentName: 'showOrders',
+        navigationTarget: const SellerNavigationTarget(
+          destination: SellerDestination.orders,
+        ),
         languageCode: command.languageCode,
         sellerIntent: intent,
         status: VoiceSessionState.completed,
@@ -173,7 +246,7 @@ class LocalVoiceAssistant implements VoiceAssistantService {
       _ => VoiceResponse(
         messageEn: 'Try asking for today’s order count or say “show orders”.',
         messageHi: 'आज के ऑर्डर की संख्या पूछें या “ऑर्डर दिखाओ” कहें।',
-        action: VoiceActionType.showGuidance,
+        action: VoiceActionType.showHelp,
         kind: VoiceResponseKind.answer,
         intentName: intent.name,
         languageCode: command.languageCode,

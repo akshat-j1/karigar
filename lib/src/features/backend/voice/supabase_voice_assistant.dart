@@ -86,29 +86,60 @@ VoiceResponse voiceResponseFromJson(Map<String, dynamic> row) {
   final intent = row['intent'] as String;
   final token = row['conversationToken'] as String?;
   final slots = Map<String, Object?>.from(row['slots'] as Map? ?? {});
+  final destination = SellerDestinationRegistry.fromName(
+    row['destination'] as String?,
+  );
+  final navTarget = destination == null
+      ? null
+      : SellerNavigationTarget(
+          destination: destination,
+          productQuery: slots['product'] as String?,
+          orderRef: slots['orderRef'] as String?,
+          customerQuery: slots['customer'] as String?,
+          todayOnly: slots['period'] == 'today',
+          focusPrice: slots['name'] == 'focusPrice',
+        );
+  final resolvedIntent =
+      kind == VoiceResponseKind.navigate &&
+          intent == 'navigate' &&
+          navTarget == null
+      ? 'unknown'
+      : intent;
   return VoiceResponse(
     messageEn: '',
     messageHi: '',
     action: switch (kind) {
       VoiceResponseKind.clarify => VoiceActionType.requestClarification,
       VoiceResponseKind.confirmation => VoiceActionType.requestConfirmation,
-      VoiceResponseKind.navigate => switch (intent) {
-        'showOrders' => VoiceActionType.navigateToOrders,
+      VoiceResponseKind.navigate => switch (resolvedIntent) {
         'openSaved' => VoiceActionType.navigateToSaved,
-        'showProducts' => VoiceActionType.openProductDraft,
-        _ => VoiceActionType.showGuidance,
+        'showOrders' =>
+          navTarget != null
+              ? VoiceActionType.navigateToDestination
+              : VoiceActionType.navigateToOrders,
+        'showProducts' =>
+          navTarget != null
+              ? VoiceActionType.navigateToDestination
+              : VoiceActionType.openProductDraft,
+        _ =>
+          navTarget != null
+              ? VoiceActionType.navigateToDestination
+              : VoiceActionType.showHelp,
       },
+      _ when resolvedIntent == 'help' || resolvedIntent == 'unknown' =>
+        VoiceActionType.showHelp,
       _ => VoiceActionType.replyOnly,
     },
     kind: kind,
-    intentName: intent,
+    intentName: resolvedIntent,
+    navigationTarget: navTarget,
     parameters: Map.unmodifiable(
       kind == VoiceResponseKind.answer && row.containsKey('summary')
           ? {'summary': row['summary']}
           : slots,
     ),
     conversationToken: token,
-    sellerIntent: SellerIntent.values.asNameMap()[intent],
+    sellerIntent: SellerIntent.values.asNameMap()[resolvedIntent],
     requiresConfirmation: kind == VoiceResponseKind.confirmation,
     isSimulated: false,
     isSimpleMode: row['simpleMode'] == true,

@@ -71,6 +71,14 @@ class SupabaseCatalogRepository implements CatalogRepository {
   }
 
   @override
+  Future<void> deleteDraftProduct(String productId) async {
+    await _client.rpc<void>(
+      'seller_delete_draft_product',
+      params: {'p_product_id': productId},
+    );
+  }
+
+  @override
   Future<List<String>> listSavedProductIds(String userId) async {
     final rows = await _client
         .from('saved_items')

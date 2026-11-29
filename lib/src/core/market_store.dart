@@ -138,6 +138,7 @@ class MarketStore extends ChangeNotifier {
   String get languageCode => _languageCode;
   int get marketVersion => _marketVersion;
   bool get hindi => _languageCode == 'hi';
+  bool get saathiTourCompleted => _preferences.saathiTourCompleted;
   Locale get locale =>
       LanguageCapabilities.resolveSupportedLocale(_languageCode);
   LanguageOption get languageCapabilities =>
@@ -597,6 +598,11 @@ class MarketStore extends ChangeNotifier {
     }).length;
   }
 
+  Future<void> completeSaathiTour() async {
+    await _preferences.setSaathiTourCompleted(true);
+    _notify();
+  }
+
   Future<void> setLanguageCode(String code) async {
     final next = LanguageCapabilities.resolveSupportedLocale(code).languageCode;
     _languageCode = next;
@@ -664,6 +670,38 @@ class MarketStore extends ChangeNotifier {
     await refresh();
   }
 
+  Future<void> updateShopDetails({
+    required String shopName,
+    required String artisanName,
+    String? descriptionEn,
+    String? descriptionHi,
+    String? city,
+    String? state,
+  }) async {
+    final userId = _requireUser().id;
+    final current = activeShop ?? (throw StateError('Create a shop first'));
+    final locked =
+        current.approvalStatus == SellerApprovalStatus.approved ||
+        (current.approvalStatus == SellerApprovalStatus.pending &&
+            current.verificationSubmittedAt != null);
+    final updated = await _sellers.upsertShopProfile(
+      current.copyWith(
+        shopName: locked ? current.shopName : shopName.trim(),
+        artisanName: locked ? current.artisanName : artisanName.trim(),
+        city: locked ? current.city : city?.trim(),
+        state: state?.trim(),
+        descriptionEn: descriptionEn?.trim(),
+        descriptionHi: descriptionHi?.trim(),
+      ),
+    );
+    if (currentUser?.id != userId) return;
+    _activeShop = updated;
+    final catalog = _catalog;
+    if (catalog is LocalCatalogRepository) catalog.updateShop(updated);
+    _notify();
+    await refresh();
+  }
+
   Future<void> submitVerification({
     required String shopName,
     required String artisanName,
@@ -727,6 +765,69 @@ class MarketStore extends ChangeNotifier {
     );
     if (currentUser?.id != userId) return;
     _sellerProducts = [..._sellerProducts, product];
+    await refresh();
+  }
+
+  Future<void> updateProduct(
+    Product existing, {
+    required String titleEn,
+    required String titleHi,
+    required Category category,
+    required int price,
+    required int stock,
+    String? description,
+  }) async {
+    final userId = _requireUser().id;
+    final shop = activeShop ?? (throw StateError('Create a shop first'));
+    if (existing.shopId != shop.id) {
+      throw StateError('Product belongs to another shop');
+    }
+    final contentChanged =
+        existing.en != titleEn ||
+        existing.hi != titleHi ||
+        existing.category != category ||
+        (existing.descriptionEn ?? '') != (description ?? '');
+    final nextStatus =
+        contentChanged &&
+            (existing.moderationStatus == ProductModerationStatus.approved ||
+                existing.moderationStatus == ProductModerationStatus.rejected)
+        ? ProductModerationStatus.pendingReview
+        : existing.moderationStatus;
+    final saved = await _catalog.saveSellerProduct(
+      existing.copyWith(
+        en: titleEn,
+        hi: titleHi,
+        category: category,
+        price: price,
+        stockCount: stock,
+        descriptionEn: description,
+        descriptionHi: description,
+        moderationStatus: nextStatus,
+      ),
+    );
+    if (currentUser?.id != userId) return;
+    _sellerProducts = [
+      for (final item in _sellerProducts) item.id == saved.id ? saved : item,
+    ];
+    _notify();
+    await refresh();
+  }
+
+  Future<void> deleteDraftProduct(Product product) async {
+    final userId = _requireUser().id;
+    final shop = activeShop ?? (throw StateError('Create a shop first'));
+    if (product.shopId != shop.id) {
+      throw StateError('Product belongs to another shop');
+    }
+    if (product.moderationStatus == ProductModerationStatus.approved) {
+      throw StateError('Only unpublished listings can be deleted');
+    }
+    await _catalog.deleteDraftProduct(product.id);
+    if (currentUser?.id != userId) return;
+    _sellerProducts = _sellerProducts
+        .where((item) => item.id != product.id)
+        .toList(growable: false);
+    _notify();
     await refresh();
   }
 

@@ -1,8 +1,10 @@
 import 'package:karigar/l10n/app_localizations.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/contracts/contracts.dart';
 import '../../core/contracts/seller_tools.dart';
 import '../../core/market_store.dart';
+import 'saathi_chrome.dart';
 
 class SellerAdminPage extends StatefulWidget {
   const SellerAdminPage({super.key, required this.store});
@@ -69,6 +71,49 @@ class _SellerAdminPageState extends State<SellerAdminPage> {
               ),
           ],
         ),
+        bottomNavigationBar: !widget.store.canReview
+            ? null
+            : SaathiPersistentDock(
+                screen: SellerScreenContext.admin,
+                languageCode: widget.store.languageCode,
+                sessionState: VoiceSessionState.idle,
+                hasShop: widget.store.activeShop != null,
+                hasProducts: widget.store.sellerProducts.isNotEmpty,
+                onOpenSaathi: () => showSaathiHelpSheet(
+                  context,
+                  languageCode: widget.store.languageCode,
+                  screenContext: SellerScreenContext.admin,
+                  isUnknownCommand: false,
+                  hasShop: widget.store.activeShop != null,
+                  hasProducts: widget.store.sellerProducts.isNotEmpty,
+                  onSelectChip: (chip) {
+                    if (chip.destination == SellerDestination.back) {
+                      Navigator.of(context).maybePop();
+                    }
+                  },
+                  onGoBack: () => Navigator.of(context).maybePop(),
+                ),
+                onSelectChip: (chip) {
+                  if (chip.destination == SellerDestination.back) {
+                    Navigator.of(context).maybePop();
+                    return;
+                  }
+                  showSaathiHelpSheet(
+                    context,
+                    languageCode: widget.store.languageCode,
+                    screenContext: SellerScreenContext.admin,
+                    isUnknownCommand: false,
+                    hasShop: widget.store.activeShop != null,
+                    hasProducts: widget.store.sellerProducts.isNotEmpty,
+                    onSelectChip: (selected) {
+                      if (selected.destination == SellerDestination.back) {
+                        Navigator.of(context).maybePop();
+                      }
+                    },
+                    onGoBack: () => Navigator.of(context).maybePop(),
+                  );
+                },
+              ),
         body: !widget.store.canReview
             ? Center(child: Text(l10n.reviewError))
             : Column(

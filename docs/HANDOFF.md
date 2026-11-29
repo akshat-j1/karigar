@@ -1,5 +1,39 @@
 # Karigar Developer Handoff Log
 
+## Phase 7c — Complete Seller Studio & voice navigation · 2026-11-30
+
+- **State:** Phase 7c slices N1–N7 implemented on branch `phase-7c-seller-voice-nav` (branched from `phase-7b-wispr-flow` at `d151c01`). Flutter format/analyze/test gate (`+89`) and local 26-migration PGlite SQL harness (7/7 suites) passed. `deno` CLI is not installed in this Windows environment, so `deno test` / `deno check`, hosted push of migration `20261130000200` + updated `voice-interpret`, and physical device traversal in [SELLER_VOICE_DEVICE_SCRIPT.md](SELLER_VOICE_DEVICE_SCRIPT.md) remain Pending.
+- **What changed:**
+  - **Inventory & docs (N1, N7):** [SELLER_COMPLETENESS.md](SELLER_COMPLETENESS.md) (full seller surface/action matrix; zero remaining placeholder or dead buttons), [SELLER_VOICE_DEVICE_SCRIPT.md](SELLER_VOICE_DEVICE_SCRIPT.md) (21-step traversal script, results `Pending`), plus updates to `API_CONTRACTS.md`, `DATA_MODELS.md`, `CURRENT_STATUS.md`, and `VOICE_ARCHITECTURE.md`.
+  - **Allowlisted voice navigation & deep actions (N2, N3):** New `SellerDestination` allowlist (`home`, `orders`, `orderDetail`, `products`, `productEditor`, `stock`, `earnings`, `khata`, `verification`, `shopSettings`, `photoCoach`, `help`, `language`, `back`, `close`), `SellerScreenContext`, `SellerNavigationTarget`, `SellerPromptChip`, and `SellerDestinationRegistry` in `lib/src/core/contracts/seller_destination.dart`. Server `supabase/functions/_shared/intents.ts` and `supabase/functions/voice-interpret/handler.ts` validate `navigate` strictly against the allowlist (dropping unknown/admin routes to `unknown` -> `showHelp`) and bind `transitionOrder` to owned non-terminal orders. Deterministic offline fallback in `LocalVoiceAssistant` & `SellerDestinationRegistry.resolvePhrase` supports Hindi/Hinglish/English aliases (`"आज के ऑर्डर दिखाओ"`, `"इस कटोरे की कीमत बदलो"`, `"रमेश का खाता खोलो"`, `"ऑर्डर 12 भेज दिया"`, `"वापस जाओ"`).
+  - **Confirmed mutations & draft delete RPC (N3, N6):** Added `supabase/migrations/20261130000200_seller_voice_nav_and_draft_delete.sql` (`'transitionOrder'` in `pending_actions_intent_check` + `execute_voice_action` -> `public.seller_transition_order`, plus `public.seller_delete_draft_product(p_product_id)` `SECURITY DEFINER` with `search_path = ''`, owner + unpublished + zero-`order_items` checks), `CatalogRepository.deleteDraftProduct`, `MarketStore.updateProduct` / `deleteDraftProduct` / `updateShopDetails` / `saathiTourCompleted`.
+  - **Persistent Saathi, "I'm lost" help, & completed Seller screens (N4, N5, N6):** Added `lib/src/features/seller/saathi_chrome.dart` (`SaathiPersistentDock` 48dp+ touch target + state indicator on every seller screen including `SellerBusinessPage` and admin-only `SellerAdminPage`, `SaathiSuggestionChips`, 3-step skippable `SaathiTourCard` persisted via `PreferencesRepository`, `showSaathiHelpSheet`, and plain-language `verificationExplanation`). Completed `seller_editor.dart` (edit product + `focusPrice`, delete draft with confirmation, shop edit respecting verification lock), `seller_business_page.dart` (`initialSection`, `highlightCustomer`, empty inventory Saathi prompt, Khata Received/Outstanding summary with zero `"profit"` labels, enabled in Demo Mode too), `seller_home.dart` (today filter, tappable order & product cards, consistent earnings access, unique `'seller_tab_$tab'` `PageStorageKey` alongside `'buyer_tab_$tab'`), EN/HI/MR ARB + generated localizations.
+  - **Tests & fixtures (N7):** Added `test/seller_voice_navigation_test.dart` (5 unit + widget tests covering allowlist/admin block, depth traversal & back, tour persistence, Khata filter + Received/Outstanding labels, `"I'm lost"` help options, price-edit deep open, draft delete, confirmed `transitionOrder`, shop settings, and admin dock visibility) and 33 navigation/transition utterances in `supabase/functions/_shared/fixtures/saathi_utterances.json` (total 110; updated `fixtures_test.ts` + `handler_test.ts` + `supabase/tests/voice_actions.sql`).
+- **Next:** Run `deno test --allow-read=supabase/functions supabase/functions` and `deno check supabase/functions/*/*.ts` in an environment with Deno installed, push `20261130000100` + `20261130000200` and redeploy `voice-transcribe` / `voice-interpret` to `karigar-dev`, and execute [SELLER_VOICE_DEVICE_SCRIPT.md](SELLER_VOICE_DEVICE_SCRIPT.md) on a physical Android phone.
+
+### Phase 7c gate output
+
+```text
+dart format --output=none --set-exit-if-changed lib test
+Formatted 106 files (0 changed) in 0.95 seconds.
+
+flutter analyze --no-pub
+No issues found! (ran in 4.1s)
+
+flutter test --no-pub --reporter failures-only
++89: All tests passed!
+
+node scripts/verify_phase7_sql.mjs (local PGlite)
+Applied 26 migrations
+PASS rls.sql
+PASS seller_tools.sql
+PASS social_rls.sql
+PASS storage_rls.sql
+PASS voice_actions.sql
+PASS voice_daily_quota.sql
+PASS voice_price.sql
+```
+
 ## Phase 7b — Wispr Flow dictation input · 2026-11-30
 
 - **State:** Phase 7b slices 1–4 implemented on branch `phase-7b-wispr-flow` (branched from `main` at `e463514`, which holds verified Phase 7 S1–S6 and branding fixes). Flutter format/analyze/test gate and local 25-migration PGlite SQL harness passed. `deno` is not installed in this Windows environment, so `deno test` / `deno check` and hosted deploy of migration `20261130000100` + updated Edge Functions remain pending.

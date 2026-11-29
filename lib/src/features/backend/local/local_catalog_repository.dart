@@ -95,6 +95,17 @@ class LocalCatalogRepository implements CatalogRepository {
   }
 
   @override
+  Future<void> deleteDraftProduct(String productId) async {
+    final index = _products.indexWhere((existing) => existing.id == productId);
+    if (index < 0) throw StateError('Product not found');
+    final existing = _products[index];
+    if (existing.moderationStatus == ProductModerationStatus.approved) {
+      throw StateError('Only unpublished listings can be deleted');
+    }
+    _products.removeAt(index);
+  }
+
+  @override
   Future<List<String>> listSavedProductIds(String userId) async {
     final prefs = preferences;
     if (prefs != null) return prefs.savedProductIds;

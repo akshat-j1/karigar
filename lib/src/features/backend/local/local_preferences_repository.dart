@@ -14,6 +14,7 @@ class LocalPreferencesRepository implements PreferencesRepository {
   static const _hindiKey = 'hindi';
   static const _modeKey = 'mode';
   static const _savedKey = 'saved';
+  static const _tourKey = 'saathi_tour_completed';
 
   @override
   String get languageCode {
@@ -54,5 +55,13 @@ class LocalPreferencesRepository implements PreferencesRepository {
   @override
   Future<void> setSavedProductIds(List<String> ids) async {
     await _prefs.setStringList(_savedKey, ids);
+  }
+
+  @override
+  bool get saathiTourCompleted => _prefs.getBool(_tourKey) ?? false;
+
+  @override
+  Future<void> setSaathiTourCompleted(bool completed) async {
+    await _prefs.setBool(_tourKey, completed);
   }
 }

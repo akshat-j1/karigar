@@ -11,7 +11,8 @@ Karigar's Flutter contracts support these voice patterns:
 2. **State machine (`VoiceSessionState`)**:
    `idle` -> `listening` -> `transcribing` -> `interpreting` -> (`clarifying` | `confirming`) -> `executing` -> `speaking` -> `completed` | `cancelled` | `failed` | `manual`.
 3. **Mandatory safeguards & editable transcripts**:
-   - All mutating `SellerIntent`s (`createShop`, `createProduct`, `publishProduct`, `updateProductPrice`, `updateStock`, `recordPurchase`, `recordPayment`, `recordReceivable`) set `requiresConfirmation == true`.
+   - All mutating `SellerIntent`s (`createShop`, `createProduct`, `publishProduct`, `updateProductPrice`, `updateStock`, `transitionOrder`, `recordPurchase`, `recordPayment`, `recordReceivable`) set `requiresConfirmation == true`.
+   - Read-only navigation (`navigate`) uses an allowlisted `SellerDestination` enum (`SellerDestinationRegistry`) on both server and client — never free-form routes and never admin routes — while `help` and unknown commands open screen-aware tappable help options plus `back`.
    - `SpokenAmountGuardrail` enforces production bounds (`maxRupees = 10,000,000`, `maxQuantity = 100,000`). Spoken prices, quantities, and partial payments must be reconciled server-side against the raw transcript and executed via single-use HMAC-signed confirmation tokens (`pending_actions`).
    - Touch controls, editable transcripts (`isTranscriptEditable == true`), and typed commands remain permanently available (`openVoiceSheet`).
 

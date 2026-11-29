@@ -36,6 +36,9 @@ class _FakeCatalogRepo implements CatalogRepository {
   Future<Product> saveSellerProduct(Product product) async => product;
 
   @override
+  Future<void> deleteDraftProduct(String productId) async {}
+
+  @override
   Future<bool> toggleSavedProduct(String userId, String productId) async =>
       true;
 }

@@ -1,4 +1,5 @@
 import 'product.dart';
+import 'seller_destination.dart';
 
 class DailyVoiceQuotaExceeded implements Exception {
   const DailyVoiceQuotaExceeded();
@@ -56,10 +57,12 @@ enum SellerIntent {
   addProductDraft,
   verificationStatus,
   createShop,
+  editShopName,
   createProduct,
   publishProduct,
   updateProductPrice,
   updateStock,
+  transitionOrder,
   recordPurchase,
   recordPayment,
   recordReceivable,
@@ -79,10 +82,12 @@ enum SellerIntent {
   /// and therefore requires explicit user confirmation before execution.
   bool get isMutating => const {
     SellerIntent.createShop,
+    SellerIntent.editShopName,
     SellerIntent.createProduct,
     SellerIntent.publishProduct,
     SellerIntent.updateProductPrice,
     SellerIntent.updateStock,
+    SellerIntent.transitionOrder,
     SellerIntent.recordPurchase,
     SellerIntent.recordPayment,
     SellerIntent.recordReceivable,
@@ -99,9 +104,11 @@ enum VoiceActionType {
   filterCatalog,
   navigateToOrders,
   navigateToSaved,
+  navigateToDestination,
   openProductDraft,
   requestClarification,
   requestConfirmation,
+  showHelp,
   showGuidance,
 }
 
@@ -306,6 +313,7 @@ class VoiceResponse {
     this.categoryFilter,
     this.sellerIntent,
     this.buyerIntent,
+    this.navigationTarget,
     this.clarification,
     this.confirmation,
     this.followUp,
@@ -331,6 +339,7 @@ class VoiceResponse {
   final Category? categoryFilter;
   final SellerIntent? sellerIntent;
   final BuyerIntent? buyerIntent;
+  final SellerNavigationTarget? navigationTarget;
   final VoiceClarification? clarification;
   final VoiceConfirmation? confirmation;
   final VoiceFollowUp? followUp;

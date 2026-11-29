@@ -10,11 +10,11 @@ function fixtures<T>(name: string): T {
   );
 }
 
-Deno.test("77 historical Saathi utterances reproduce their intent labels", () => {
+Deno.test("110 Saathi utterances reproduce their intent labels", () => {
   const cases = fixtures<{ text: string; expected_intent: string }[]>(
     "saathi_utterances",
   );
-  if (cases.length !== 77) throw Error("historical fixture count changed");
+  if (cases.length !== 110) throw Error(`historical fixture count changed: ${cases.length}`);
   const misses = cases.filter(({ text, expected_intent }) =>
     fallbackIntent(text) !== expected_intent
   );

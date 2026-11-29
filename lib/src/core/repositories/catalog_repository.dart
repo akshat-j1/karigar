@@ -16,6 +16,9 @@ abstract class CatalogRepository {
   /// Creates or updates a seller listing (defaults to draft/pending in production).
   Future<Product> saveSellerProduct(Product product);
 
+  /// Deletes an unpublished listing owned by the seller.
+  Future<void> deleteDraftProduct(String productId);
+
   Future<List<String>> listSavedProductIds(String userId);
   Future<bool> toggleSavedProduct(String userId, String productId);
 }

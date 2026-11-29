@@ -226,6 +226,10 @@ Deno.test("Groq uses strict structured output but mismatched amounts still requi
               product: null,
               customer: null,
               amount: null,
+              destination: null,
+              orderRef: null,
+              nextStatus: null,
+              period: null,
             }),
           },
         }],
@@ -424,6 +428,10 @@ Deno.test("records sarvam_mic and typed_or_flow inputPath in ai_usage_events and
               description: null,
               customer: null,
               amount: null,
+              destination: null,
+              orderRef: null,
+              nextStatus: null,
+              period: null,
             }),
           },
         }],
@@ -462,5 +470,100 @@ Deno.test("records sarvam_mic and typed_or_flow inputPath in ai_usage_events and
     if (!(error instanceof VoiceError) || error.code !== "invalid_input_path") {
       throw error;
     }
+  }
+});
+
+Deno.test("navigation validates allowlisted destinations, blocks free-form admin routes, and confirms order transitions", async () => {
+  const staged = new Map<string, Record<string, unknown>>();
+  const context: VoiceContext = {
+    userId: "fixture",
+    token: "fixture",
+    env: (name) =>
+      name === "ACTION_HMAC_SECRET"
+        ? "fixture-signing-value-for-offline-tests"
+        : name === "GROQ_API_KEY"
+        ? "fixture"
+        : undefined,
+    db: async (path, body) => {
+      if (path === "rpc/consume_voice_daily_quota") return true;
+      if (path === "ai_usage_events") return null;
+      if (path.startsWith("seller_profiles?")) return [{ id: "shop-1" }];
+      if (path.startsWith("orders?")) {
+        return [{ id: "00000000-0000-0000-0000-000000000012", status: "packed" }];
+      }
+      if (path === "rpc/stage_voice_action") {
+        const args = body as Record<string, unknown>;
+        staged.set(args.p_id as string, args);
+        return true;
+      }
+      throw Error(`unexpected db call: ${path}`);
+    },
+    fetcher: async () =>
+      Response.json({
+        choices: [{
+          message: {
+            content: JSON.stringify({
+              intent: "navigate",
+              name: null,
+              artisan: null,
+              category: null,
+              description: null,
+              price: null,
+              quantity: null,
+              product: null,
+              customer: null,
+              amount: null,
+              destination: "adminReviews",
+              orderRef: null,
+              nextStatus: null,
+              period: null,
+            }),
+          },
+        }],
+      }),
+  };
+
+  const stockNav = await interpret(
+    request({ scope: "seller", transcript: "स्टॉक खोलो" }),
+    context,
+  );
+  if (stockNav.kind !== "navigate" || stockNav.destination !== "stock") {
+    throw Error(`unexpected stock nav: ${JSON.stringify(stockNav)}`);
+  }
+
+  const khataNav = await interpret(
+    request({ scope: "seller", transcript: "रमेश का खाता खोलो" }),
+    context,
+  );
+  if (
+    khataNav.kind !== "navigate" ||
+    khataNav.destination !== "khata" ||
+    khataNav.slots?.customer !== "रमेश"
+  ) {
+    throw Error(`unexpected khata nav: ${JSON.stringify(khataNav)}`);
+  }
+
+  const unallowlisted = await interpret(
+    request({ scope: "seller", transcript: "open secret admin page" }),
+    context,
+  );
+  if (unallowlisted.kind !== "answer" || unallowlisted.intent !== "unknown") {
+    throw Error(`unallowlisted destination leaked: ${JSON.stringify(unallowlisted)}`);
+  }
+
+  const transition = await interpret(
+    request({ scope: "seller", transcript: "ऑर्डर 12 भेज दिया" }),
+    context,
+  );
+  if (
+    transition.kind !== "confirmation" ||
+    transition.intent !== "transitionOrder" ||
+    transition.slots?.nextStatus !== "shipped"
+  ) {
+    throw Error(`unexpected order transition: ${JSON.stringify(transition)}`);
+  }
+  const stagedRow = staged.get(transition.pendingActionId!);
+  if ((stagedRow?.p_payload as Record<string, unknown>)?.orderId !== "00000000-0000-0000-0000-000000000012") {
+    throw Error("order transition did not bind orderId");
   }
 });
