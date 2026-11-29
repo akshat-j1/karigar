@@ -66,7 +66,7 @@ PostgREST can return an empty 201 for a successful minimal insert. The gateway n
 | --- | --- | --- | --- |
 | tell me a joke | `unknown` | `help` | English · off-topic |
 
-The Groq prompt now distinguishes Studio help from unrelated requests and explains the boundary between metrics, navigation and changes. The strict schema and runtime validation share the allowed category, destination, status and period values.
+The Groq prompt now distinguishes Studio help from unrelated requests and explains the boundary between metrics, navigation and changes. The strict schema and runtime validation share the allowed category, destination, status and period values. [Groq structured outputs](https://console.groq.com/docs/structured-outputs)
 
 ### Fixture intent versus unsupported date response
 
@@ -78,3 +78,10 @@ The Groq prompt now distinguishes Studio help from unrelated requests and explai
 The deterministic intent remains monthly sales. The endpoint correctly declines unsupported historical periods. Both count as misses in the unchanged tuning score.
 
 The [40-item holdout](../supabase/functions/_shared/fixtures/saathi_followup_holdout.json) was frozen and run before parser tuning. Its individual results were withheld during tuning. It includes Devanagari Hindi, Romanized Hinglish, English, mixed scripts, speech-recognition-style variants, numbers, ambiguity and fillers. Hosted scoring checks intent plus explicitly labeled destination and cancellation, with final non-200 responses counted as misses. It does not score slot-filling or confirmation.
+
+| Set | Version 6 before | Version 7 after |
+| --- | ---: | ---: |
+| Tuning corpus (150 utterances) | 142/150 (94.7%) | 148/150 (98.7%) |
+| Frozen follow-up holdout (40 utterances) | 30/40 (75.0%) | 39/40 (97.5%) |
+
+The tuning run had five final non-200 responses before the fix and zero after. One transient minute-rate throttle was retried in each tuning run. The 40-case holdout had no final non-200 responses. The remaining holdout miss was a Hindi STT-style reference spoken as separate letters and a number. It opened the order list instead of navigating to an individual order. The deployment used the same candidate throughout the after run.

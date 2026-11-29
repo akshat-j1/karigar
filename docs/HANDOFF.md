@@ -1,5 +1,14 @@
 # Karigar Developer Handoff Log
 
+## Phase 7 follow-up · 2026-11-30
+
+- **Candidate:** `5c9f1050977e0927ee9592df481e1cacae0258b6`. The five version 7 functions are live on karigar-dev and 15/15 downloaded sources match the candidate. The previous version 6 sources matched 14/14. [Rollout and rollback](HOSTED_APPLY_PHASE7.md)
+- **Repairs:** The gateway handles empty success responses from minimal audit/usage inserts. Authenticated confirmation refusals are audited, including input validation, lookup, signature and downstream failures. The intent parser separates reads, navigation and writes in common mixed-language phrasing. The Groq schema constrains recognized categories, destinations, statuses and periods.
+- **Draft cleanup:** The migration preserves an owner-scoped cleanup job after draft deletion. The catalog uses the Storage API, verifies completion, and retries jobs during subsequent seller catalog refreshes. The hosted dry run found one pending migration. [Supabase Storage API deletion](https://supabase.com/docs/guides/storage/management/delete-objects)
+- **Hosted evaluation:** Version 6 to version 7 moved tuning from 142/150 to 148/150 and the frozen holdout from 30/40 to 39/40. The earlier 130/150 run only saved aggregate counts. The new failure table and historical-period scoring discrepancy are documented. [Evaluation](SAATHI_EVAL.md)
+- **Remaining:** Hosted photo migration approval and physical Storage smoke. Seller-dialog voice coverage was deferred. The two hosted evaluation runs and live refusal smoke used temporary accounts, which were removed afterward.
+- **Gate output:** `Formatted 106 files (0 changed)`. Flutter analyze `No issues found! (ran in 4.4s)`. Flutter test `+89: All tests passed!`. Deno test `22 passed | 0 failed`. Deno check exit 0 for 22 TypeScript files. SQL harness `Applied 28 migrations` with PASS for `rls.sql`, `seller_tools.sql`, `social_rls.sql`, `storage_rls.sql`, `voice_actions.sql`, `voice_daily_quota.sql` and `voice_price.sql`.
+
 ## Full Phase 7 audit · 2026-11-30
 
 - **Checkout:** `phase-7-integrate` contains the repaired main baseline followed by 7b and 7c. The audit preserved the working Seller Studio refinements found at start. See [Decisions](DECISIONS.md).
