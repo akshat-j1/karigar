@@ -2,6 +2,8 @@
 
 Updated for Phase 6 Final Integration & Demo Prep (`phase-6-final-integration`). [Phase handoff](HANDOFF.md) · [Device test log](DEVICE_TEST_LOG.md)
 
+Phase 6.5 reran the Edge Function mocks and all five SQL suites locally. Hosted Chrome, live providers, Flutter analysis/widget tests, and Android hardware remain pending for the current branch. The seller's spoken order-count path now reads shop orders directly and surfaces a retry when the read fails. [Current gate and blockers](HANDOFF.md) · [Feature audit](FEATURE_AUDIT.md) · [Android run sheet](DEVICE_RUN_SHEET.md)
+
 ## 1. Fully implemented and tested
 
 - **Onboarding, mode & explicit locale persistence**: Welcome screen (`English` / `हिन्दी` / `मराठी` Beta), persistent mode selection (`Experience.buyer` / `Experience.seller`), safe fallback on invalid persisted mode, explicit `'language_code'` persistence (migrating legacy `'hindi'` boolean preferences), and `profiles.preferred_language` (`'en'`, `'hi'`, `'mr'`) sync.

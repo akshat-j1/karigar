@@ -558,6 +558,25 @@ class MarketStore extends ChangeNotifier {
   int orderCountOn(DateTime date) =>
       ordersOn(date).map((line) => line.orderId).toSet().length;
 
+  Future<int> voiceOrderCountToday() async {
+    if (isDemo) return orderCountOn(DateTime.now());
+    final userId = currentUser?.id;
+    if (userId == null) throw StateError('Sign in required');
+    final shop = await _sellers.getShopForOwner(userId);
+    if (currentUser?.id != userId) throw StateError('Sign in required');
+    if (shop == null) return 0;
+    final orders = await _orders.listOrdersForShop(shop.id);
+    if (currentUser?.id != userId) throw StateError('Sign in required');
+
+    final today = DateTime.now();
+    return orders.where((order) {
+      final placed = order.placedAt.toLocal();
+      return placed.year == today.year &&
+          placed.month == today.month &&
+          placed.day == today.day;
+    }).length;
+  }
+
   Future<void> setLanguageCode(String code) async {
     final next = LanguageCapabilities.resolveSupportedLocale(code).languageCode;
     _languageCode = next;

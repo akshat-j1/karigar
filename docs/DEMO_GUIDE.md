@@ -50,15 +50,15 @@ Seeded `@demo.karigar.example.com` accounts (clearly labeled `Sample Studio` / `
 
 1. Sign in as `demo-buyer@demo.karigar.example.com` and open **Buyer Mode**.
 2. Browse **For You**, **Following**, and **Studio** stories; search by title/craft (`diya`, `kota`, or Hindi search) and open **Sample Studio — Meera Terracotta** via **Visit shop**.
-3. Add crafts from two separate shops (**Terracotta Diya Set** + **Kota Doria Handloom Stole**). Confirm the cart icon badge updates live.
-4. Open **Cart** (`CartPage`), adjust quantities, verify separate shop order groups and **Demo checkout — no real payment collected**, and complete checkout.
-5. Open **Profile -> Order history** to view separate shop **Order receipts** and verify approved listing stock decremented accurately.
+3. Search for the exact listing created in Step A (**मिट्टी का दीया**) and add one to the cart. For a multi-shop check, also add the seeded **Kota Doria Handloom Stole**. Confirm the cart badge updates.
+4. Open **Cart** and check **Demo checkout — no real payment collected**. Complete checkout. If you added the optional stole, verify the two shop order groups.
+5. Open **Profile → Order history** and verify the receipt for **कला कुंभ**. Refresh the listing and verify its stock decremented from 5 to 4.
 
 ### Step D — Seller Order Verification (`आज कितने ऑर्डर आए?`)
 
-1. Sign back in as the seller account (`demo-seller-pottery@...` or `demo-seller-fresh@...`).
+1. Sign back in as `demo-seller-fresh@demo.karigar.example.com`, the seller who created the listing in Step A.
 2. Tap the Studio mic and say or type:
-   - **Hindi**: `आज कितने ऑर्डर आए?` -> **Expected response**: reads today's shop order count from live shop orders.
+   - **Hindi**: `आज कितने ऑर्डर आए?` → **Expected response**: one demo order today for the fresh shop on a clean run.
    - **English**: `How many orders today?` -> **Expected response**: localized count for the active shop.
 3. Open **Orders** to inspect the buyer order and confirm stock decrement.
 

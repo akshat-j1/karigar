@@ -1,6 +1,6 @@
 # Roadmap
 
-Six phases, built as thin vertical slices. Launch prompts live in `prompts/`; live status lives in `docs/HANDOFF.md`.
+Build in thin vertical slices. Launch prompts live in `prompts/`. Current verification lives in [HANDOFF.md](HANDOFF.md).
 
 ## Demonstration goal (spine S3)
 
@@ -22,6 +22,12 @@ Seller speaks in Hindi → AI creates shop and product → seller confirms → a
 | 4 Pinterest-style buyer marketplace | Masonry feed polish, artisan storefronts/image stories, search/categories/saves/follows, multi-shop cart and simulated checkout with buyer receipts | 1, 3 |
 | 5 Multilingual expansion and polish | Complete Hindi/English, Marathi then others as verified, animations, accessibility, performance, real-device voice tests | 2–4 |
 | 6 Integration, testing, hackathon demo | Seller-to-buyer journey, permissions/security/error handling, fallbacks, signed release APK, recorded demo | all |
+| 6.5 Verify and fix | Audit implemented capabilities, rerun the gates and connected spine, and fix only release blockers | 6 |
+| 7 Saathi | Hindi-first conversation, editable transcript, safe confirmations, typed fallback and answers grounded in shop data | 6.5 |
+| 8 AI Product Photo Studio | Camera/gallery, bounded photo processing and editable photo-based listing suggestions | 6.5, 7 for Saathi integration |
+| 9H Hackathon ship | Freeze scope, verify the phone and web spine, prepare APK and recording, submit | 6.5, 7, 8 |
+| 9 Authentication, seller verification and moderation | Post-hackathon identity and moderation work | 9H |
+| 10 Production readiness and scaling | Post-hackathon production hardening and operations | 9 |
 
 Phases 3 and 4 can overlap after Phase 1 if two developers are working: seller side and buyer side share only the repositories.
 
@@ -35,6 +41,11 @@ Detailed slices with acceptance checks are in:
 - `prompts/04-phase4-buyer-marketplace.md`
 - `prompts/05-phase5-multilingual-polish.md`
 - `prompts/06-phase6-integration-demo.md`
+- Phase 6.5 [verification handoff](HANDOFF.md) and [feature audit](FEATURE_AUDIT.md)
+- [07-saathi.md](../prompts/07-saathi.md)
+- [08-photo-studio.md](../prompts/08-photo-studio.md)
+- [09-hackathon-ship.md](../prompts/09-hackathon-ship.md)
+- [10-post-hackathon-phase9-10.md](../prompts/10-post-hackathon-phase9-10.md)
 
 ## Cut line if time runs out
 
