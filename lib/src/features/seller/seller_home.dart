@@ -387,6 +387,7 @@ class _SellerHomeState extends State<SellerHome> {
     final sales = store.cachedEarningsToday(DateTime.now());
     final shop = store.activeShop;
     final products = store.sellerProducts;
+    final textScaler = MediaQuery.textScalerOf(context);
     final addLabel = store.languageCode == 'hi'
         ? 'उत्पाद जोड़ें'
         : 'Add Product';
@@ -633,7 +634,7 @@ class _SellerHomeState extends State<SellerHome> {
             ),
             const SizedBox(height: 7),
             SizedBox(
-              height: 170,
+              height: 170 + 1.5 * (textScaler.scale(25) - 25),
               child: ListView.separated(
                 scrollDirection: Axis.horizontal,
                 itemCount: products.length,

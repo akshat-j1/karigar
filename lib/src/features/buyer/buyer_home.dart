@@ -534,11 +534,9 @@ class _BuyerHomeState extends State<BuyerHome> {
         ),
         CartIconButton(store: store, onTap: openCart),
         IconButton(
-          onPressed: () =>
-              ScaffoldMessenger.of(context)
-                  .showSnackBar(SnackBar(content: Text(l10n.refreshButton))),
+          onPressed: store.isRefreshing ? null : store.refresh,
           tooltip: l10n.refreshButton,
-          icon: const Icon(Icons.notifications_none_rounded),
+          icon: const Icon(Icons.refresh),
         ),
       ],
     ),
@@ -609,8 +607,9 @@ class _BuyerHomeState extends State<BuyerHome> {
       ),
       const SizedBox(height: 12),
       SizedBox(
-        height: 102,
+        height: 102 + 2.4 * (MediaQuery.textScalerOf(context).scale(11) - 11),
         child: ListView(
+          key: const ValueKey('buyer-category-filters'),
           scrollDirection: Axis.horizontal,
           children: [
             _CraftCategoryCard(
@@ -818,6 +817,7 @@ class _CraftCategoryCard extends StatelessWidget {
           children: [
             Text(
               symbol,
+              textScaler: TextScaler.noScaling,
               style: TextStyle(
                 fontSize: symbol == '▦' ? 32 : 30,
                 color: rustDark,

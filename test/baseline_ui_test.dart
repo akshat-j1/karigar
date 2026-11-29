@@ -113,7 +113,10 @@ void main() {
     expect(find.text('Woven sari'), findsOneWidget);
     expect(find.text('Clay diya set'), findsNothing);
 
-    await _tap(tester, find.text('All crafts'));
+    final categoryRow = find.byKey(const ValueKey('buyer-category-filters'));
+    await tester.drag(categoryRow, const Offset(360, 0));
+    await tester.pumpAndSettle();
+    await _tap(tester, find.text('All crafts').hitTestable());
     await tester.enterText(find.byType(TextField), 'diya');
     await tester.pumpAndSettle();
     expect(find.text('Clay diya set'), findsOneWidget);
@@ -161,7 +164,7 @@ void main() {
     await tester.pumpWidget(KarigarApp(store: store));
     await tester.pumpAndSettle();
 
-    await _tap(tester, find.byTooltip('Ask the studio'));
+    await _tap(tester, find.byTooltip('Ask the studio').last);
     await _tap(tester, find.text('Use microphone'));
     expect(
       find.text(

@@ -208,13 +208,13 @@ void main() {
     await _tap(tester, 'Sign up');
     await _tap(tester, 'Profile');
     await _tap(tester, 'Open Seller Studio');
-    await _tap(tester, 'Create shop');
+    await _tap(tester, 'Add Product');
     await tester.enterText(find.byType(TextFormField).at(0), 'River Studio');
     await tester.enterText(find.byType(TextFormField).at(1), 'Ravi');
     await _tap(tester, 'Save');
     final shop = seller.activeShop!;
     expect(shop.approvalStatus, SellerApprovalStatus.pending);
-    await _tap(tester, 'Create product');
+    await _tap(tester, 'Add Product');
     await tester.enterText(find.byType(TextFormField).at(0), 'River bowl');
     await tester.enterText(find.byType(TextFormField).at(1), 'नदी का कटोरा');
     await tester.enterText(find.byType(TextFormField).at(2), '250');
@@ -226,6 +226,8 @@ void main() {
     await _tap(tester, 'Save');
     final product = seller.sellerProducts.single;
     expect(product.descriptionEn, 'Wheel-thrown clay');
+    expect(product.moderationStatus, ProductModerationStatus.pendingReview);
+    await _tap(tester, 'Profile');
     expect(find.text('Pending review'), findsOneWidget);
     expect(find.text('Hello, Lakshmi.'), findsNothing);
     expect(seller.publicCatalog, isEmpty);
@@ -268,6 +270,7 @@ void main() {
       KarigarApp(key: const ValueKey('seller'), store: seller),
     );
     await tester.pumpAndSettle();
+    await _tap(tester, 'Profile');
     await tester.tap(find.byTooltip('Refresh'));
     await tester.pumpAndSettle();
     await _tap(tester, 'Orders');
@@ -321,7 +324,7 @@ void main() {
     expect(restored.languageCode, 'hi');
     expect(restored.homeExperience, Experience.seller);
     expect(restored.currentUser?.email, 'user@example.test');
-    await _tap(tester, 'दुकान');
+    await _tap(tester, 'प्रोफ़ाइल');
     await _tap(tester, 'साइन आउट करें');
     expect(find.text('साइन इन करें'), findsOneWidget);
     expect(restored.currentUser, isNull);

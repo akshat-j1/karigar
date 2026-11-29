@@ -86,10 +86,10 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(store.languageCode, 'mr');
-      expect(find.text('हस्तकला बाजार'), findsOneWidget);
+      expect(find.text('सर्व कलाकृती'), findsOneWidget);
       expect(find.text('बाजार पहा'), findsOneWidget);
 
-      await tester.tap(find.byTooltip('आवाजाने शोधा'));
+      await tester.tap(find.byTooltip('आवाजाने शोधा').last);
       await tester.pumpAndSettle();
       expect(
         find.text(

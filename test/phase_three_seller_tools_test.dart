@@ -79,7 +79,7 @@ void main() {
         KarigarApp(key: const ValueKey('seller'), store: seller),
       );
       await tester.pumpAndSettle();
-      await tap(tester, find.widgetWithText(NavigationDestination, 'Shop'));
+      await tap(tester, find.byTooltip('Profile'));
       expect(find.text('Admin review'), findsNothing);
       await tap(tester, find.text('Seller verification'));
       for (final field in ['Clay Studio', 'Ravi', 'Jaipur']) {
@@ -127,7 +127,7 @@ void main() {
         KarigarApp(key: const ValueKey('admin'), store: admin),
       );
       await tester.pumpAndSettle();
-      await tap(tester, find.widgetWithText(NavigationDestination, 'Shop'));
+      await tap(tester, find.byTooltip('Profile'));
       await tap(tester, find.text('Admin review'));
       await tap(tester, find.widgetWithText(FilledButton, 'Approve'));
       await tap(tester, find.widgetWithText(FilledButton, 'Approve').last);
@@ -173,7 +173,7 @@ void main() {
     await tester.pumpWidget(KarigarApp(store: store));
     await tester.pumpAndSettle();
     await store.addKhata('Private sample', 50, KhataDirection.theyOwe, null);
-    await tap(tester, find.widgetWithText(NavigationDestination, 'Shop'));
+    await tap(tester, find.byTooltip('Profile'));
     await tap(tester, find.text('Seller tools'));
     expect(find.textContaining('Private sample'), findsOneWidget);
     await store.signOut();

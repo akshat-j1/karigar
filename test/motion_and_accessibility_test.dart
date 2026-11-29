@@ -192,10 +192,12 @@ void main() {
       expect(saveSize.width, greaterThanOrEqualTo(kMinInteractiveDimension));
       expect(saveSize.height, greaterThanOrEqualTo(kMinInteractiveDimension));
 
-      final shopLinkFinder = find.bySemanticsLabel(
-        RegExp(r'Open artisan shop'),
+      final shopLinkFinder = find.descendant(
+        of: find.byType(ProductTile).first,
+        matching: find.byTooltip('Visit shop'),
       );
-      expect(shopLinkFinder, findsWidgets);
+      expect(shopLinkFinder, findsOneWidget);
+      expect(tester.getSemantics(shopLinkFinder).tooltip, 'Visit shop');
       expect(
         tester.getSize(shopLinkFinder.first).height,
         greaterThanOrEqualTo(kMinInteractiveDimension),

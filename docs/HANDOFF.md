@@ -1,5 +1,20 @@
 # Karigar Developer Handoff Log
 
+## Phase 7 — Slice 0 complete
+
+Phase 6.5 merged into `main` at `ea59155`. Branch `phase-7-saathi` started from that merge. The task prompt puts Slice 0 ahead of the feature slices.
+
+- **Before:** Flutter 3.50.1 reported 67 passed, 12 failed at the Phase 7 branch point. Pre-merge `main` at `e47d865` reported 65 passed, 14 failed. It reproduced all 12 and also failed two S3 cases fixed in Phase 6.5.
+- **Root causes:** Buyer tests reached into a lazily built horizontal filter row, several tests targeted controls or copy changed by the UI redesign, and seller voice exposes two valid microphone controls. The real app defects were a Refresh button that showed a message and fixed-height buyer category and seller product cards that overflowed at large text sizes. Slice 0 fixes those app defects and preserves the original test coverage.
+- **After:** `dart format --output=none --set-exit-if-changed lib test` reported `Formatted 102 files (0 changed) in 0.87 seconds.` `flutter analyze --no-pub` reported `No issues found! (ran in 5.0s)`. `flutter test --no-pub --reporter failures-only` reported `+79: All tests passed!`. No tests were skipped or deleted.
+- **Needs human gate run:** Hosted Supabase CLI status and physical Android interaction remain pending. `adb devices -l` showed no connected device. Direct Supabase Auth health previously returned HTTP 200.
+
+### In progress — S4c voice price edits
+
+Reuse the existing seller product lookup, clarification, and signed confirmation pipeline.
+Run the change through an ownership-checked, price-bounded RPC and log the confirmed result.
+Exercise typed and spoken transcript paths with Deno fakes and SQL assertions before hosted verification.
+
 ## Phase 6.5 — 2026-11-29
 
 **Release verification remains open.** [Feature audit](FEATURE_AUDIT.md), [Android run sheet](DEVICE_RUN_SHEET.md), and [roadmap](ROADMAP.md) are complete. Device results remain **Pending** in [DEVICE_TEST_LOG.md](DEVICE_TEST_LOG.md).
@@ -236,3 +251,4 @@ For Phase 7 preparation, checked the current provider contracts. Groq Chat Compl
 - **2026-11-29 · Phase 6.5 gate rerun** — Published the separate formatting baseline. Format passed, analysis stopped at an unused buyer import, and authenticated CLI status requires a Supabase access token. Added the requested Phase 7 startup note.
 - **Phase 6.5 import fix** — Removed the unused import on the Git branch. Format and analysis passed. The full Flutter run finished with 67 passing and 12 failing tests. First failure was the missing buyer filter widget at `test/baseline_ui_test.dart:116`. Phase 7 has not started.
 - **Phase 6.5 release decision** — Approved commit and merge with 12 pre-existing baseline test failures, under triage. Phase 7 starts with Slice 0 before the feature work.
+- **Phase 7 Slice 0** — Verified that all 12 failures predated Phase 6.5, repaired the affected journeys and layout, and brought the gate to 79/79.

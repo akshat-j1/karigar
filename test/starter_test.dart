@@ -29,10 +29,10 @@ void main() {
 
     await tester.pageBack();
     await tester.pumpAndSettle();
-    await tap(tester, find.text('Profile'));
-    await tap(tester, find.text('Open Seller Studio'));
+    await tap(tester, find.byTooltip('Creator Hub'));
     expect(find.text('Bol Dukaan'), findsOneWidget);
 
+    await tap(tester, find.byTooltip('Profile'));
     await tap(tester, find.byTooltip('Language'));
     await tap(tester, find.text('हिन्दी'));
     expect(find.text('Bol Dukaan'), findsOneWidget);
@@ -40,7 +40,7 @@ void main() {
       tester.widget<MaterialApp>(find.byType(MaterialApp)).title,
       'Bol Dukaan',
     );
-    await tap(tester, find.byTooltip('स्टूडियो से पूछें'));
+    await tap(tester, find.byTooltip('स्टूडियो से पूछें').last);
     await tester.enterText(find.byType(TextField), 'आज कितने ऑर्डर आए?');
     await tap(tester, find.text('आगे बढ़ें'));
     expect(find.text('आज आपको 1 डेमो ऑर्डर मिले।'), findsOneWidget);

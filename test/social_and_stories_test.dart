@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:karigar/l10n/app_localizations.dart';
 import 'package:karigar/main.dart';
+import 'package:karigar/src/features/buyer/product_tile.dart';
 import 'package:karigar/src/features/backend/local/local_auth_repository.dart';
 import 'package:karigar/src/features/backend/local/local_seller_repository.dart';
 import 'package:karigar/src/features/backend/local/local_social_repository.dart';
@@ -103,8 +104,15 @@ void main() {
       await tester.pumpWidget(KarigarApp(store: store));
       await tester.pumpAndSettle();
 
+      final filters = find.descendant(
+        of: find.byKey(const ValueKey('buyer-category-filters')),
+        matching: find.byType(Scrollable),
+      );
+      final following = find.widgetWithText(FilterChip, 'Following');
+
       // Empty state when Following filter is enabled before following any artisan.
-      await _tap(tester, find.text('Following'));
+      await tester.scrollUntilVisible(following, 160, scrollable: filters);
+      await _tap(tester, following);
       expect(
         find.text('Follow artisan shops to see their stories and crafts here.'),
         findsOneWidget,
@@ -112,7 +120,14 @@ void main() {
       await _tap(tester, find.text('Clear filters'));
 
       // Visit Lakshmi Pottery and follow the shop.
-      await _tap(tester, find.text('Lakshmi Pottery').first);
+      final diyaTile = find.ancestor(
+        of: find.text('Clay diya set'),
+        matching: find.byType(ProductTile),
+      );
+      await _tap(
+        tester,
+        find.descendant(of: diyaTile, matching: find.byTooltip('Visit shop')),
+      );
       expect(find.byType(ArtisanShopPage), findsOneWidget);
       expect(find.text('28 followers'), findsOneWidget);
 
@@ -167,11 +182,14 @@ void main() {
       // Recreate store from the same SharedPreferences to confirm persistence.
       final restartedStore = MarketStore(prefs);
       addTearDown(restartedStore.dispose);
-      await tester.pumpWidget(KarigarApp(store: restartedStore));
+      await tester.pumpWidget(
+        KarigarApp(key: const ValueKey('restarted'), store: restartedStore),
+      );
       await tester.pumpAndSettle();
 
       expect(restartedStore.isFollowingShop(demoSellerShopId), isTrue);
-      await _tap(tester, find.text('Following'));
+      await tester.scrollUntilVisible(following, 160, scrollable: filters);
+      await _tap(tester, following);
       expect(find.text('Clay diya set'), findsOneWidget);
       expect(find.text('Studio ceramic vase'), findsOneWidget);
       expect(find.text('Woven sari'), findsNothing);
@@ -180,6 +198,13 @@ void main() {
         findsOneWidget,
       );
       expect(find.textContaining('Varanasi weaving pit-loom'), findsNothing);
+      await _tap(
+        tester,
+        find.descendant(of: diyaTile, matching: find.byTooltip('Visit shop')),
+      );
+      await _tap(tester, find.widgetWithText(FilledButton, 'Following'));
+      expect(find.text('28 followers'), findsOneWidget);
+      expect(restartedStore.isFollowingShop(demoSellerShopId), isFalse);
     },
   );
 
