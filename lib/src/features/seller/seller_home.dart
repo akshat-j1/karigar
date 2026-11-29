@@ -82,14 +82,30 @@ class _SellerHomeState extends State<SellerHome> {
     super.dispose();
   }
 
-  Future<void> askStudio([String? prefilledCommand]) async {
+  void _setSaathiState(
+    VoiceSessionState state, [
+    ValueChanged<VoiceSessionState>? onStateChanged,
+  ]) {
+    if (mounted) setState(() => _saathiState = state);
+    onStateChanged?.call(state);
+  }
+
+  void _finishVoiceTurn(ValueChanged<VoiceSessionState>? onStateChanged) {
+    if (mounted) setState(() => _voiceBusy = false);
+    _setSaathiState(VoiceSessionState.idle, onStateChanged);
+  }
+
+  Future<void> askStudio({
+    String? prefilledCommand,
+    SellerScreenContext? screenContext,
+    ValueChanged<VoiceSessionState>? onStateChanged,
+    Future<bool> Function(SellerNavigationTarget target)? onLocalNavigate,
+  }) async {
     if (_voiceBusy) return;
     final l10n = AppLocalizations.of(context)!;
     const limits = VoiceSessionConfig();
-    setState(() {
-      _voiceBusy = true;
-      _saathiState = VoiceSessionState.listening;
-    });
+    if (mounted) setState(() => _voiceBusy = true);
+    _setSaathiState(VoiceSessionState.listening, onStateChanged);
     var failures = 0;
     var idleTurns = 0;
     String? clarify;
@@ -133,7 +149,7 @@ class _SellerHomeState extends State<SellerHome> {
               );
         edit = null;
         if (!mounted || sheetResult == null) return;
-        setState(() => _saathiState = VoiceSessionState.interpreting);
+        _setSaathiState(VoiceSessionState.interpreting, onStateChanged);
         final input = sheetResult.transcript;
         final response = await store.askSellerStudio(
           input,
@@ -161,7 +177,7 @@ class _SellerHomeState extends State<SellerHome> {
           continuation = response.conversationToken;
           clarify = null;
           if (continuation != null) {
-            await _speak(hint);
+            await _speak(hint, onStateChanged: onStateChanged);
             continue;
           }
           await _reply(hint);
@@ -175,13 +191,24 @@ class _SellerHomeState extends State<SellerHome> {
           clarify = question.clarifyToken;
           continuation = response.conversationToken;
           hint = l10n.voiceClarify(voiceFieldLabel(l10n, question.field));
-          await _speak(hint);
+          await _speak(hint, onStateChanged: onStateChanged);
           continue;
         }
         if (response.confirmation case final confirmation?
             when !response.isSimulated ||
                 (store.isDemo &&
                     response.sellerIntent == SellerIntent.transitionOrder)) {
+          final demoTransition =
+              store.isDemo &&
+              response.sellerIntent == SellerIntent.transitionOrder;
+          final orderRef = response.parameters['orderRef'] as String?;
+          final demoOrder = demoTransition && orderRef != null
+              ? _matchOrder(orderRef)
+              : null;
+          if (demoTransition && demoOrder == null) {
+            await _reply(l10n.voiceToolNotFound);
+            return;
+          }
           final decision = await reviewVoiceAction(context, response, input);
           if (!mounted) return;
           if (decision is VoiceRevision || decision == VoiceEdit.speak) {
@@ -191,13 +218,12 @@ class _SellerHomeState extends State<SellerHome> {
             hint = l10n.voiceSpeakCorrection;
             continue;
           }
-          if (store.isDemo &&
-              response.sellerIntent == SellerIntent.transitionOrder &&
-              decision == true) {
-            final ref = response.parameters['orderRef'] as String?;
+          if (demoTransition && decision == true) {
             final statusName = response.parameters['nextStatus'] as String?;
             final nextStatus = OrderStatus.values.asNameMap()[statusName];
-            final order = ref != null ? _matchOrder(ref) : null;
+            final order = store.sellerOrderRecords
+                .where((candidate) => candidate.id == demoOrder!.id)
+                .firstOrNull;
             if (order != null &&
                 nextStatus != null &&
                 nextSellerOrderStatuses(order.status).contains(nextStatus)) {
@@ -226,28 +252,57 @@ class _SellerHomeState extends State<SellerHome> {
         }
         switch (response.action) {
           case VoiceActionType.navigateToDestination:
+            _finishVoiceTurn(onStateChanged);
             final target = response.navigationTarget;
             if (target != null) {
+              if (onLocalNavigate != null && await onLocalNavigate(target)) {
+                return;
+              }
               await _handleNavigationTarget(target);
               return;
             }
-            await _openHelpSheet(isUnknownCommand: true);
+            await _openHelpSheet(
+              isUnknownCommand: true,
+              screenContext: screenContext,
+              onLocalNavigate: onLocalNavigate,
+              onStateChanged: onStateChanged,
+            );
             return;
           case VoiceActionType.navigateToOrders:
+            _finishVoiceTurn(onStateChanged);
+            const target = SellerNavigationTarget(
+              destination: SellerDestination.orders,
+            );
+            if (onLocalNavigate != null && await onLocalNavigate(target)) {
+              return;
+            }
+            if (onLocalNavigate != null && !mounted) return;
             setState(() {
               tab = 1;
               _ordersTodayOnly = false;
             });
             return;
           case VoiceActionType.navigateToSaved:
+            _finishVoiceTurn(onStateChanged);
             await store.openSavedListings();
             return;
           case VoiceActionType.openProductDraft:
+            _finishVoiceTurn(onStateChanged);
+            const target = SellerNavigationTarget(
+              destination: SellerDestination.products,
+            );
+            if (onLocalNavigate != null && await onLocalNavigate(target)) {
+              return;
+            }
             _scrollToProducts();
             return;
           case VoiceActionType.showHelp:
+            _finishVoiceTurn(onStateChanged);
             await _openHelpSheet(
               isUnknownCommand: response.intentName != 'help',
+              screenContext: screenContext,
+              onLocalNavigate: onLocalNavigate,
+              onStateChanged: onStateChanged,
             );
             return;
           default:
@@ -325,11 +380,9 @@ class _SellerHomeState extends State<SellerHome> {
       }
     } finally {
       if (mounted) {
-        setState(() {
-          _voiceBusy = false;
-          _saathiState = VoiceSessionState.idle;
-        });
+        setState(() => _voiceBusy = false);
       }
+      _setSaathiState(VoiceSessionState.idle, onStateChanged);
     }
   }
 
@@ -365,35 +418,35 @@ class _SellerHomeState extends State<SellerHome> {
     if (products.isEmpty) return null;
     if (query == null || query.trim().isEmpty) return null;
     final needle = query.trim().toLowerCase();
-    for (final p in products) {
-      if (p.en.toLowerCase() == needle || p.hi.toLowerCase() == needle) {
-        return p;
-      }
-    }
-    for (final p in products) {
-      if (p.en.toLowerCase().contains(needle) ||
-          p.hi.toLowerCase().contains(needle)) {
-        return p;
-      }
-    }
-    return null;
+    final exact = products.where(
+      (p) => p.en.toLowerCase() == needle || p.hi.toLowerCase() == needle,
+    );
+    if (exact.isNotEmpty) return exact.length == 1 ? exact.single : null;
+    final partial = products.where(
+      (p) =>
+          p.en.toLowerCase().contains(needle) ||
+          p.hi.toLowerCase().contains(needle),
+    );
+    return partial.length == 1 ? partial.single : null;
   }
 
   Order? _matchOrder(String ref) {
     final orders = store.sellerOrderRecords;
-    if (orders.isEmpty) return null;
     final needle = ref.trim().toLowerCase();
-    for (final order in orders) {
+    if (needle.isEmpty || orders.isEmpty) return null;
+    final matching = orders.where((order) {
       final id = order.id.toLowerCase();
-      if (id == needle ||
+      return id == needle ||
+          order.shortReference.toLowerCase() == needle ||
           (needle.length >= 2 &&
-              (id.startsWith(needle) || id.endsWith(needle)))) {
-        return order;
+              (id.startsWith(needle) || id.endsWith(needle)));
+    });
+    if (matching.length == 1) return matching.single;
+    if (matching.isEmpty) {
+      final index = int.tryParse(needle);
+      if (index != null && index >= 1 && index <= orders.length) {
+        return orders[index - 1];
       }
-    }
-    final ordinal = int.tryParse(needle);
-    if (ordinal != null && ordinal >= 1 && ordinal <= orders.length) {
-      return orders[ordinal - 1];
     }
     return null;
   }
@@ -413,23 +466,58 @@ class _SellerHomeState extends State<SellerHome> {
           store: store,
           initialSection: section,
           highlightCustomer: highlightCustomer,
-          onAskSaathi: (cmd) => askStudio(cmd),
+          onAskSaathi: askStudio,
         ),
       ),
     );
   }
 
-  Future<void> _openHelpSheet({required bool isUnknownCommand}) =>
-      showSaathiHelpSheet(
-        context,
-        languageCode: store.languageCode,
-        screenContext: _currentScreenContext,
-        isUnknownCommand: isUnknownCommand,
-        hasShop: store.activeShop != null,
-        hasProducts: store.sellerProducts.isNotEmpty,
-        onSelectChip: _runChip,
-        onGoBack: _goBack,
+  Future<void> _openHelpSheet({
+    required bool isUnknownCommand,
+    SellerScreenContext? screenContext,
+    Future<bool> Function(SellerNavigationTarget target)? onLocalNavigate,
+    ValueChanged<VoiceSessionState>? onStateChanged,
+  }) => showSaathiHelpSheet(
+    context,
+    languageCode: store.languageCode,
+    screenContext: screenContext ?? _currentScreenContext,
+    isUnknownCommand: isUnknownCommand,
+    hasShop: store.activeShop != null,
+    hasProducts: store.sellerProducts.isNotEmpty,
+    onSelectChip: (chip) {
+      if (chip.destination != null) {
+        final target = SellerNavigationTarget(
+          destination: chip.destination!,
+          todayOnly: chip.commandEn.contains('today'),
+        );
+        unawaited(() async {
+          if (onLocalNavigate != null && await onLocalNavigate(target)) return;
+          if (!mounted) return;
+          await _handleNavigationTarget(target);
+        }());
+        return;
+      }
+      unawaited(
+        askStudio(
+          prefilledCommand: chip.command(store.languageCode),
+          screenContext: screenContext,
+          onStateChanged: onStateChanged,
+          onLocalNavigate: onLocalNavigate,
+        ),
       );
+    },
+    onGoBack: () {
+      if (onLocalNavigate != null) {
+        unawaited(
+          onLocalNavigate(
+            const SellerNavigationTarget(destination: SellerDestination.back),
+          ),
+        );
+        return;
+      }
+      _goBack();
+    },
+  );
 
   void _runChip(SellerPromptChip chip) {
     if (chip.destination != null) {
@@ -443,7 +531,7 @@ class _SellerHomeState extends State<SellerHome> {
       );
       return;
     }
-    unawaited(askStudio(chip.command(store.languageCode)));
+    unawaited(askStudio(prefilledCommand: chip.command(store.languageCode)));
   }
 
   void _goBack() {
@@ -501,7 +589,9 @@ class _SellerHomeState extends State<SellerHome> {
         if (matched != null) {
           await showSellerOrder(context, store, matched);
         } else {
-          await _reply(l10n.ordersEmptySaathi);
+          await _reply(
+            orders.isEmpty ? l10n.ordersEmptySaathi : l10n.voiceToolNotFound,
+          );
         }
       case SellerDestination.products:
         _scrollToProducts();
@@ -511,6 +601,11 @@ class _SellerHomeState extends State<SellerHome> {
           return;
         }
         final matched = _matchProduct(target.productQuery);
+        if (target.productQuery != null && matched == null) {
+          _scrollToProducts();
+          await _reply(l10n.voiceToolNotFound);
+          return;
+        }
         await showSellerEditor(
           context,
           store,
@@ -552,11 +647,14 @@ class _SellerHomeState extends State<SellerHome> {
           await showSellerShopEditor(context, store);
         }
       case SellerDestination.photoCoach:
-        final matched =
-            _matchProduct(target.productQuery) ??
-            store.sellerProducts.firstOrNull;
+        final matched = target.productQuery == null
+            ? store.sellerProducts.firstOrNull
+            : _matchProduct(target.productQuery);
         if (matched != null) {
           await showSellerPhoto(context, store, matched);
+        } else if (target.productQuery != null) {
+          _scrollToProducts();
+          await _reply(l10n.voiceToolNotFound);
         } else {
           await showSellerEditor(
             context,
@@ -574,13 +672,16 @@ class _SellerHomeState extends State<SellerHome> {
     }
   }
 
-  Future<void> _speak(String message) async {
+  Future<void> _speak(
+    String message, {
+    ValueChanged<VoiceSessionState>? onStateChanged,
+  }) async {
     if (!_speakReplies ||
         !LanguageCapabilities.supportsTextToSpeech(store.languageCode)) {
       return;
     }
     final generation = ++_replyGeneration;
-    setState(() => _saathiState = VoiceSessionState.speaking);
+    _setSaathiState(VoiceSessionState.speaking, onStateChanged);
     try {
       await store.speechCapture.cancel();
       if (!mounted || generation != _replyGeneration) return;
@@ -597,10 +698,9 @@ class _SellerHomeState extends State<SellerHome> {
     } catch (_) {
       // The exact same response stays available as text.
     } finally {
-      if (mounted &&
-          generation == _replyGeneration &&
+      if (generation == _replyGeneration &&
           _saathiState == VoiceSessionState.speaking) {
-        setState(() => _saathiState = VoiceSessionState.idle);
+        _setSaathiState(VoiceSessionState.idle, onStateChanged);
       }
     }
   }
@@ -807,17 +907,7 @@ class _SellerHomeState extends State<SellerHome> {
         ),
         child: Column(
           children: [
-            Chip(
-              avatar: const Icon(Icons.graphic_eq_rounded, size: 16),
-              label: Text(
-                '${l10n.saathiLabel} · ${switch (_saathiState) {
-                  VoiceSessionState.listening => l10n.saathiStateListening,
-                  VoiceSessionState.transcribing || VoiceSessionState.interpreting || VoiceSessionState.processing || VoiceSessionState.executing => l10n.saathiStateThinking,
-                  VoiceSessionState.speaking => l10n.saathiStateSpeaking,
-                  _ => l10n.saathiStateIdle,
-                }}',
-              ),
-            ),
+            SaathiStateBadge(state: _saathiState),
             SizedBox(
               height: 148,
               child: Stack(
@@ -1056,7 +1146,7 @@ class _SellerHomeState extends State<SellerHome> {
                           ),
                           OutlinedButton.icon(
                             onPressed: () => askStudio(
-                              store.hindi
+                              prefilledCommand: store.hindi
                                   ? 'नया उत्पाद जोड़ो'
                                   : 'add a new product',
                             ),
@@ -1437,6 +1527,11 @@ class _SellerHomeState extends State<SellerHome> {
         style: Theme.of(context).textTheme.headlineMedium,
       ),
       const SizedBox(height: 8),
+      Align(
+        alignment: AlignmentDirectional.centerStart,
+        child: SaathiStateBadge(state: _saathiState),
+      ),
+      const SizedBox(height: 8),
       SaathiSuggestionChips(
         screen: SellerScreenContext.orders,
         languageCode: store.languageCode,
@@ -1468,28 +1563,40 @@ class _SellerHomeState extends State<SellerHome> {
         const SizedBox(height: 8),
         OutlinedButton.icon(
           onPressed: () => askStudio(
-            store.hindi ? 'आज कितने ऑर्डर आए?' : 'How many orders today?',
+            prefilledCommand: store.hindi
+                ? 'आज कितने ऑर्डर आए?'
+                : 'How many orders today?',
           ),
           icon: const Icon(Icons.graphic_eq_rounded),
           label: Text(l10n.askStudioTooltip),
         ),
       ],
-      for (final order in orders)
+      for (var i = 0; i < orders.length; i++)
         Card(
           child: ListTile(
             leading: const Icon(Icons.shopping_bag_outlined),
             title: Text(
-              order.items
+              orders[i].items
                   .map(
                     (item) => store.t(item.productTitleEn, item.productTitleHi),
                   )
                   .join(', '),
             ),
             subtitle: Text(
-              '${sellerOrderStatus(l10n, order.status)} · ${MaterialLocalizations.of(context).formatShortDate(order.placedAt.toLocal())}',
+              '${sellerOrderStatus(l10n, orders[i].status)} · ${MaterialLocalizations.of(context).formatShortDate(orders[i].placedAt.toLocal())}',
             ),
-            trailing: Text(store.formatPrice(order.totalInr)),
-            onTap: () => showSellerOrder(context, store, order),
+            trailing: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                Text(store.formatPrice(orders[i].totalInr)),
+                Text(
+                  '#${orders[i].shortReference}',
+                  style: Theme.of(context).textTheme.labelSmall,
+                ),
+              ],
+            ),
+            onTap: () => showSellerOrder(context, store, orders[i]),
           ),
         ),
     ];
@@ -1499,6 +1606,11 @@ class _SellerHomeState extends State<SellerHome> {
     Text(
       store.activeShop?.shopName ?? l10n.navShop,
       style: Theme.of(context).textTheme.headlineMedium,
+    ),
+    const SizedBox(height: 8),
+    Align(
+      alignment: AlignmentDirectional.centerStart,
+      child: SaathiStateBadge(state: _saathiState),
     ),
     const SizedBox(height: 8),
     SaathiSuggestionChips(

@@ -24,8 +24,7 @@ do $$ begin
   end if;
 end $$;
 insert into public.ai_usage_events (user_id, task_id, stage, provider, model, input_path, latency_ms, ok)
-values ('72000000-0000-0000-0000-000000000001','72000000-0000-0000-0000-000000000003','stt','fixture','fixture','sarvam_mic',1,true)
-returning id;
+values ('72000000-0000-0000-0000-000000000001','72000000-0000-0000-0000-000000000003','stt','fixture','fixture','sarvam_mic',1,true);
 do $$ begin
   begin
     insert into public.ai_usage_events (user_id, task_id, stage, provider, model, input_path, latency_ms, ok)
@@ -56,6 +55,11 @@ declare
   summary jsonb := public.ai_task_summary('72000000-0000-0000-0000-000000000003');
 begin
   if jsonb_array_length(summary->'events') <> 1
+    or summary->>'taskId' <> '72000000-0000-0000-0000-000000000003'
+    or not ((summary->'events'->0) ?& array[
+      'stage','provider','model','inputTokens','outputTokens','audioSeconds',
+      'chars','latencyMs','ok','createdAt','inputPath'
+    ])
     or summary->'events'->0->>'inputPath' <> 'sarvam_mic' then
     raise exception 'Admin summary did not read the fixture usage event inputPath';
   end if;

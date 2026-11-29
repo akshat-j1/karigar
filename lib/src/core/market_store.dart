@@ -782,17 +782,6 @@ class MarketStore extends ChangeNotifier {
     if (existing.shopId != shop.id) {
       throw StateError('Product belongs to another shop');
     }
-    final contentChanged =
-        existing.en != titleEn ||
-        existing.hi != titleHi ||
-        existing.category != category ||
-        (existing.descriptionEn ?? '') != (description ?? '');
-    final nextStatus =
-        contentChanged &&
-            (existing.moderationStatus == ProductModerationStatus.approved ||
-                existing.moderationStatus == ProductModerationStatus.rejected)
-        ? ProductModerationStatus.pendingReview
-        : existing.moderationStatus;
     final saved = await _catalog.saveSellerProduct(
       existing.copyWith(
         en: titleEn,
@@ -800,10 +789,11 @@ class MarketStore extends ChangeNotifier {
         category: category,
         price: price,
         stockCount: stock,
-        descriptionEn: description,
-        descriptionHi: description,
-        moderationStatus: nextStatus,
+        descriptionEn: (description ?? '') == (existing.descriptionEn ?? '')
+            ? null
+            : description ?? '',
       ),
+      original: existing,
     );
     if (currentUser?.id != userId) return;
     _sellerProducts = [
@@ -819,8 +809,12 @@ class MarketStore extends ChangeNotifier {
     if (product.shopId != shop.id) {
       throw StateError('Product belongs to another shop');
     }
-    if (product.moderationStatus == ProductModerationStatus.approved) {
-      throw StateError('Only unpublished listings can be deleted');
+    if (product.moderationStatus != ProductModerationStatus.draft &&
+        product.moderationStatus != ProductModerationStatus.pendingReview &&
+        product.moderationStatus != ProductModerationStatus.rejected) {
+      throw StateError(
+        'Only unpublished draft/pending/rejected listings can be deleted',
+      );
     }
     await _catalog.deleteDraftProduct(product.id);
     if (currentUser?.id != userId) return;

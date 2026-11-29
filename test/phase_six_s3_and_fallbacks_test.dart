@@ -108,7 +108,10 @@ class _SharedCatalog extends LocalCatalogRepository {
       _products.values.where((p) => p.shopId == shopId).toList();
 
   @override
-  Future<Product> saveSellerProduct(Product product) async {
+  Future<Product> saveSellerProduct(
+    Product product, {
+    Product? original,
+  }) async {
     final id = product.id.isEmpty ? 'prod_${_products.length + 1}' : product.id;
     return _products[id] = product.copyWith(id: id);
   }

@@ -249,12 +249,17 @@ Deno.test("Groq uses strict structured output but mismatched amounts still requi
 });
 
 Deno.test("restricted commands and JSON-in-text never reach Groq or the staging RPC", async () => {
+  const refusals: unknown[] = [];
   const context: VoiceContext = {
     userId: "fixture",
     token: "fixture",
     env: () => "fixture",
-    db: () => {
-      throw Error("restricted command reached the database");
+    db: async (path, body) => {
+      if (path !== "saathi_audit_log") {
+        throw Error("restricted command reached a business RPC");
+      }
+      refusals.push(body);
+      return null;
     },
     fetcher: () => {
       throw Error("restricted command reached the provider");
@@ -276,6 +281,16 @@ Deno.test("restricted commands and JSON-in-text never reach Groq or the staging 
     if (result.kind !== "answer" || result.intent !== "actionRefused") {
       throw Error("restricted command was not refused");
     }
+  }
+  const verification = await interpret(
+    request({ scope: "seller", transcript: "verify my shop" }),
+    context,
+  );
+  if (verification.intent !== "verifyInStudio" || refusals.length !== 6 ||
+    !refusals.every((event) =>
+      (event as Record<string, unknown>).outcome === "refused"
+    )) {
+    throw Error("restricted requests must be audited");
   }
 });
 
@@ -488,8 +503,10 @@ Deno.test("navigation validates allowlisted destinations, blocks free-form admin
       if (path === "rpc/consume_voice_daily_quota") return true;
       if (path === "ai_usage_events") return null;
       if (path.startsWith("seller_profiles?")) return [{ id: "shop-1" }];
-      if (path.startsWith("orders?")) {
-        return [{ id: "00000000-0000-0000-0000-000000000012", status: "packed" }];
+      if (path === "rpc/seller_voice_order_reference") {
+        return (body as { p_reference: string }).p_reference === "abcd1212"
+          ? [{ id: "89ab0000-0000-0000-0000-0000abcd1212", status: "packed" }]
+          : [];
       }
       if (path === "rpc/stage_voice_action") {
         const args = body as Record<string, unknown>;
@@ -552,18 +569,47 @@ Deno.test("navigation validates allowlisted destinations, blocks free-form admin
   }
 
   const transition = await interpret(
-    request({ scope: "seller", transcript: "ऑर्डर 12 भेज दिया" }),
+    request({ scope: "seller", transcript: "ऑर्डर abcd1212 भेज दिया" }),
     context,
   );
   if (
     transition.kind !== "confirmation" ||
     transition.intent !== "transitionOrder" ||
-    transition.slots?.nextStatus !== "shipped"
+    transition.slots?.nextStatus !== "shipped" ||
+    transition.slots.orderRef !== "abcd1212"
   ) {
     throw Error(`unexpected order transition: ${JSON.stringify(transition)}`);
   }
   const stagedRow = staged.get(transition.pendingActionId!);
-  if ((stagedRow?.p_payload as Record<string, unknown>)?.orderId !== "00000000-0000-0000-0000-000000000012") {
+  if ((stagedRow?.p_payload as Record<string, unknown>)?.orderId !== "89ab0000-0000-0000-0000-0000abcd1212") {
     throw Error("order transition did not bind orderId");
+  }
+  const position = await interpret(
+    request({ scope: "seller", transcript: "ऑर्डर 1 भेज दिया" }),
+    context,
+  );
+  if (position.kind !== "clarify" || position.field !== "orderRef") {
+    throw Error("order transitions must use a stable reference");
+  }
+
+  const priceEditNav = await interpret(
+    request({ scope: "seller", transcript: "इस कटोरे की कीमत बदलो" }),
+    context,
+  );
+  if (
+    priceEditNav.kind !== "navigate" ||
+    priceEditNav.destination !== "productEditor" ||
+    priceEditNav.slots?.product !== "कटोरा" ||
+    priceEditNav.slots?.name !== "focusPrice"
+  ) {
+    throw Error(`unexpected bowl price nav: ${JSON.stringify(priceEditNav)}`);
+  }
+
+  const cancelledFilter = await interpret(
+    request({ scope: "seller", transcript: "cancelled order" }),
+    context,
+  );
+  if (cancelledFilter.kind !== "navigate" || cancelledFilter.intent !== "showOrders") {
+    throw Error(`unexpected cancelled order intent: ${JSON.stringify(cancelledFilter)}`);
   }
 });

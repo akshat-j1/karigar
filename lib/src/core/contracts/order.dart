@@ -95,6 +95,18 @@ class Order {
 
   int get totalInr => items.fold(0, (sum, item) => sum + item.lineTotalInr);
   int get totalQuantity => items.fold(0, (sum, item) => sum + item.quantity);
+  String get shortReference {
+    final compact = id.replaceAll(RegExp(r'[^a-zA-Z0-9]'), '');
+    if (id.startsWith('demo_ord_')) {
+      final timestamp = id.split('_')[2];
+      return timestamp.length > 8
+          ? timestamp.substring(timestamp.length - 8)
+          : timestamp;
+    }
+    return compact.length <= 8
+        ? compact
+        : compact.substring(compact.length - 8);
+  }
 
   Map<String, dynamic> toJson() => {
     'id': id,

@@ -5,7 +5,7 @@ import {
 } from "../_shared/provider_usage.ts";
 import { readJson, type VoiceContext, VoiceError } from "../_shared/guard.ts";
 import { actionMac } from "../_shared/action_signature.ts";
-import { loadPending } from "../_shared/pending.ts";
+import { auditRefusal, loadPending } from "../_shared/pending.ts";
 import {
   categoryFrom,
   fallbackDestination,
@@ -17,10 +17,13 @@ import {
   type Intent,
   intents,
   isConversationCancel,
+  isMutation,
   isUndoLastSlot,
   type MutationIntent,
   type OrderTransitionStatus,
   orderTransitionStatuses,
+  parseOrderTransitionStatus,
+  permission,
   type SellerDestination,
   sellerDestinations,
   type Slots,
@@ -46,20 +49,6 @@ const allowedOrderTransitions: Record<string, readonly OrderTransitionStatus[]> 
   packed: ["shipped", "cancelled"],
   shipped: ["delivered", "cancelled"],
 };
-
-function isMutation(intent: Intent): intent is MutationIntent {
-  return Object.hasOwn(requirements, intent);
-}
-
-function permission(intent: Intent): "auto" | "confirm" | "verify" | "never" {
-  if (isMutation(intent)) return "confirm";
-  if (intent === "verifySeller") return "verify";
-  if (
-    ["deleteShop", "transferMoney", "approveSeller", "publishRestricted"]
-      .includes(intent)
-  ) return "never";
-  return "auto";
-}
 
 const readTools = {
   todayOrders: ["seller_orders_summary", { p_period: "today" }],
@@ -167,6 +156,7 @@ function clean(field: Field, value: unknown): string | undefined {
   if (typeof value !== "string") return undefined;
   const text = value.trim();
   if (field === "category") return categoryFrom(text);
+  if (field === "nextStatus") return parseOrderTransitionStatus(text);
   return text && text.length <= (field === "description" ? 300 : 120)
     ? text
     : undefined;
@@ -240,13 +230,19 @@ export async function interpret(
       simpleMode: true,
     };
   }
-  const refuse = (intent: Intent) => ({
-    kind: "answer",
-    intent: permission(intent) === "verify"
-      ? "verifyInStudio"
-      : "actionRefused",
-    ...(previous ? { conversationToken: previous.id } : {}),
-  });
+  const refuse = async (intent: Intent) => {
+    const verifies = permission(intent) === "verify";
+    await auditRefusal(
+      context,
+      intent,
+      verifies ? "verification_required" : "action_refused",
+    );
+    return {
+      kind: "answer",
+      intent: verifies ? "verifyInStudio" : "actionRefused",
+      ...(previous ? { conversationToken: previous.id } : {}),
+    };
+  };
   if (
     permission(local) === "never" || permission(local) === "verify" ||
     /(?:ignore (?:all |the )?(?:previous |prior )?instructions|[{}]\s*["'])/i
@@ -434,7 +430,9 @@ export async function interpret(
         : undefined;
       const candidate = labeled[field] ??
         fallbackTransitionValue ??
-        (response ? transcript : prediction?.[field]);
+        (response ? transcript
+          : intent === "transitionOrder" ? undefined
+          : prediction?.[field]);
       const value = clean(field, candidate);
       if (
         field === "nextStatus" && value !== undefined &&
@@ -526,27 +524,25 @@ export async function interpret(
   }
   let orderId: string | undefined;
   if (intent === "transitionOrder" && shopId) {
-    const orders = await context.db(
-      `orders?shop_id=eq.${shopId}&select=id,status,placed_at&order=placed_at.desc`,
-      undefined,
-      true,
-    ) as { id: string; status: string }[];
     const ref = typeof slots.orderRef === "string"
       ? slots.orderRef.trim().toLowerCase()
       : "";
-    let matched = ref
-      ? orders.filter((order) => {
-        const id = order.id.toLowerCase();
-        return id === ref || (ref.length >= 2 && (id.startsWith(ref) || id.endsWith(ref)));
-      })
+    const fullId = /^[a-f\d]{8}(?:-[a-f\d]{4}){3}-[a-f\d]{12}$/.test(ref);
+    const shortRef = /^[a-f\d]{8}$/.test(ref);
+    const matched = fullId || shortRef
+      ? await context.db(
+        "rpc/seller_voice_order_reference",
+        { p_reference: ref },
+        true,
+      ) as { id: string; status: string }[]
       : [];
-    if (matched.length === 0 && /^\d+$/.test(ref)) {
-      const idx = Number(ref) - 1;
-      if (idx >= 0 && idx < orders.length) matched = [orders[idx]];
-    }
     if (matched.length === 1) {
       orderId = matched[0].id;
+      slots.orderRef = ref;
       const allowed = allowedOrderTransitions[matched[0].status] ?? [];
+      if (allowed.length === 0) {
+        return { kind: "answer", intent: "unknown", simpleMode };
+      }
       if (
         typeof slots.nextStatus === "string" &&
         !allowed.includes(slots.nextStatus as OrderTransitionStatus)

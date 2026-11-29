@@ -78,17 +78,52 @@ class LocalCatalogRepository implements CatalogRepository {
       .firstOrNull;
 
   @override
-  Future<Product> saveSellerProduct(Product product) async {
+  Future<Product> saveSellerProduct(
+    Product product, {
+    Product? original,
+  }) async {
     if (product.id.isEmpty) {
       product = product.copyWith(id: 'local_product_${++_nextProduct}');
     }
     final index = _products.indexWhere((existing) => existing.id == product.id);
     if (index >= 0) {
       final sold = demoUnitsSold?.call(product.id) ?? 0;
+      if (original != null) {
+        final current = _withAvailableStock(_products[index]);
+        final stockChanged = product.stockCount != original.stockCount;
+        if (stockChanged && current.stockCount != original.stockCount) {
+          throw StateError('Stock changed while editing this product');
+        }
+        final contentChanged =
+            product.en != original.en ||
+            product.hi != original.hi ||
+            product.category != original.category ||
+            product.descriptionEn != original.descriptionEn;
+        final requeue =
+            contentChanged &&
+            (current.moderationStatus == ProductModerationStatus.approved ||
+                current.moderationStatus == ProductModerationStatus.rejected);
+        product = current.copyWith(
+          en: product.en == original.en ? null : product.en,
+          hi: product.hi == original.hi ? null : product.hi,
+          category: product.category == original.category
+              ? null
+              : product.category,
+          price: product.price == original.price ? null : product.price,
+          stockCount: stockChanged ? product.stockCount : null,
+          descriptionEn: product.descriptionEn == original.descriptionEn
+              ? null
+              : product.descriptionEn,
+          moderationStatus: requeue
+              ? ProductModerationStatus.pendingReview
+              : null,
+        );
+      }
       _products[index] = product.copyWith(
         stockCount: product.stockCount + sold,
       );
     } else {
+      if (original != null) throw StateError('Product not found');
       _products.add(product);
     }
     return product;

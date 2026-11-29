@@ -87,6 +87,18 @@ void main() {
     expect(priceEdit?.destination, SellerDestination.productEditor);
     expect(priceEdit?.focusPrice, isTrue);
     expect(priceEdit?.productQuery, 'कटोरा');
+
+    final hiTransition = SellerDestinationRegistry.resolveOrderTransition(
+      'ऑर्डर 1 कन्फर्म करो',
+    );
+    expect(hiTransition?.orderRef, '1');
+    expect(hiTransition?.nextStatus, OrderStatus.confirmed);
+
+    final hiShipped = SellerDestinationRegistry.resolveOrderTransition(
+      'ऑर्डर 12 भेज दिया',
+    );
+    expect(hiShipped?.orderRef, '12');
+    expect(hiShipped?.nextStatus, OrderStatus.shipped);
   });
 
   test(
@@ -170,20 +182,50 @@ void main() {
       expect(find.textContaining('Profit'), findsNothing);
       expect(find.text('Saathi · Ready'), findsOneWidget);
 
-      // Go back from SellerBusinessPage via persistent Saathi chip.
-      await tester.ensureVisible(find.text('Go back'));
+      // Inside SellerBusinessPage, help opens tools-scoped options and nav to Orders pops tools cleanly.
+      final sheetGoBack = find
+          .descendant(
+            of: find.byType(BottomSheet).last,
+            matching: find.text('Go back'),
+          )
+          .last;
+      await tester.tap(find.text('Saathi · Ready').hitTestable().first);
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Go back'));
+      await tester.enterText(find.byType(TextField).last, 'what can you do?');
+      await tester.tap(find.text('Continue'));
+      await tester.pumpAndSettle();
+      expect(find.text('What Saathi can do here'), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byType(BottomSheet),
+          matching: find.text('Received & owed'),
+        ),
+        findsOneWidget,
+      );
+      await tester.ensureVisible(sheetGoBack);
+      await tester.pumpAndSettle();
+      await tester.tap(sheetGoBack);
       await tester.pumpAndSettle();
       expect(find.byType(SellerBusinessPage), findsNothing);
+
+      // Go into Stock directly, then speak "ऑर्डर दिखाओ" from tools to verify clean pop + Orders tab + state badge.
+      await _sendSaathiCommand(tester, 'open stock');
+      expect(find.byType(SellerBusinessPage), findsOneWidget);
+      await tester.tap(find.text('Saathi · Ready').hitTestable().first);
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField).last, 'ऑर्डर दिखाओ');
+      await tester.tap(find.text('Continue'));
+      await tester.pumpAndSettle();
+      expect(find.byType(SellerBusinessPage), findsNothing);
+      expect(find.text('Saathi · Ready'), findsOneWidget);
 
       // Non-admin asking for admin queue sees help options and never opens SellerAdminPage.
       await _sendSaathiCommand(tester, 'open admin reviews');
       expect(find.byType(SellerAdminPage), findsNothing);
       expect(find.text('What Saathi can do here'), findsOneWidget);
-      await tester.ensureVisible(find.text('Go back'));
+      await tester.ensureVisible(sheetGoBack);
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Go back'));
+      await tester.tap(sheetGoBack);
       await tester.pumpAndSettle();
 
       // Unknown command opens helpful options instead of a dead end.
@@ -195,9 +237,9 @@ void main() {
         ),
         findsOneWidget,
       );
-      await tester.ensureVisible(find.text('Go back'));
+      await tester.ensureVisible(sheetGoBack);
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Go back'));
+      await tester.tap(sheetGoBack);
       await tester.pumpAndSettle();
     },
   );
@@ -248,12 +290,20 @@ void main() {
         find.widgetWithText(TextFormField, 'Price (₹)'),
         '275',
       );
+      final unchanged = store.sellerProducts
+          .where((p) => p.en == 'Clay Bowl')
+          .single;
+      await catalog.saveSellerProduct(
+        unchanged.copyWith(stockCount: 2, descriptionHi: 'अलग विवरण'),
+      );
       await tester.tap(find.text('Save'));
       await tester.pumpAndSettle();
-      expect(
-        store.sellerProducts.where((p) => p.en == 'Clay Bowl').single.price,
-        275,
-      );
+      final edited = store.sellerProducts
+          .where((p) => p.en == 'Clay Bowl')
+          .single;
+      expect(edited.price, 275);
+      expect(edited.stockCount, 2);
+      expect(edited.descriptionHi, 'अलग विवरण');
 
       // Open editor again and delete the pending draft product.
       await _sendSaathiCommand(tester, 'edit product Clay Bowl');
@@ -266,7 +316,8 @@ void main() {
       expect(store.sellerProducts.where((p) => p.en == 'Clay Bowl'), isEmpty);
 
       // Order transition by voice requires confirmation and updates order status.
-      await _sendSaathiCommand(tester, 'confirm order 1');
+      final orderReference = store.sellerOrderRecords.single.shortReference;
+      await _sendSaathiCommand(tester, 'confirm order $orderReference');
       expect(find.text('Review voice action'), findsOneWidget);
       await tester.tap(find.text('Confirm and save'));
       await tester.pumpAndSettle();
@@ -274,6 +325,16 @@ void main() {
       await tester.tap(find.text('Done'));
       await tester.pumpAndSettle();
       expect(store.sellerOrderRecords.single.status, OrderStatus.confirmed);
+
+      // Hindi transition using 1-based index matches the order cleanly too.
+      await _sendSaathiCommand(tester, 'ऑर्डर 1 पैक करो');
+      expect(find.text('Review voice action'), findsOneWidget);
+      await tester.tap(find.text('Confirm and save'));
+      await tester.pumpAndSettle();
+      expect(find.text('Order status updated.'), findsOneWidget);
+      await tester.tap(find.text('Done'));
+      await tester.pumpAndSettle();
+      expect(store.sellerOrderRecords.single.status, OrderStatus.packed);
 
       // Open shop settings by voice.
       await _sendSaathiCommand(tester, 'दुकान सेटिंग्स खोलो');

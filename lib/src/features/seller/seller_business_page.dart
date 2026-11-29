@@ -21,7 +21,7 @@ class SellerBusinessPage extends StatefulWidget {
   final MarketStore store;
   final SellerToolsSection? initialSection;
   final String? highlightCustomer;
-  final Future<void> Function(String? prefilledCommand)? onAskSaathi;
+  final SellerSaathiRunner? onAskSaathi;
 
   @override
   State<SellerBusinessPage> createState() => _SellerBusinessPageState();
@@ -113,9 +113,56 @@ class _SellerBusinessPageState extends State<SellerBusinessPage> {
     );
   }
 
+  Future<bool> _handleToolsNavigation(SellerNavigationTarget target) async {
+    switch (target.destination) {
+      case SellerDestination.stock:
+        _scrollToSection(SellerToolsSection.inventory);
+        return true;
+      case SellerDestination.earnings:
+        _scrollToSection(SellerToolsSection.earnings);
+        return true;
+      case SellerDestination.khata:
+        setState(() => _customerFilter = target.customerQuery);
+        _scrollToSection(SellerToolsSection.khata);
+        return true;
+      case SellerDestination.back:
+      case SellerDestination.close:
+        if (mounted) await Navigator.of(context).maybePop();
+        return true;
+      case SellerDestination.home:
+      case SellerDestination.orders:
+      case SellerDestination.products:
+      case SellerDestination.verification:
+        if (mounted) await Navigator.of(context).maybePop();
+        return false;
+      default:
+        return false;
+    }
+  }
+
+  void _scrollToSection(SellerToolsSection section) {
+    final key = switch (section) {
+      SellerToolsSection.inventory => _inventoryKey,
+      SellerToolsSection.earnings => _earningsKey,
+      SellerToolsSection.khata => _khataKey,
+    };
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final ctx = key.currentContext;
+      if (ctx != null) unawaited(Scrollable.ensureVisible(ctx));
+    });
+  }
+
   Future<void> _handleSaathi([String? command]) async {
     if (widget.onAskSaathi != null) {
-      await widget.onAskSaathi!(command);
+      await widget.onAskSaathi!(
+        prefilledCommand: command,
+        screenContext: SellerScreenContext.tools,
+        onStateChanged: (state) {
+          if (mounted) setState(() => _saathiState = state);
+        },
+        onLocalNavigate: _handleToolsNavigation,
+      );
       if (mounted && _sameShop) setState(_load);
       return;
     }

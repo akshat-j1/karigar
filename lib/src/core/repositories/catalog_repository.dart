@@ -14,7 +14,8 @@ abstract class CatalogRepository {
   Future<Product?> getProductById(String productId);
 
   /// Creates or updates a seller listing (defaults to draft/pending in production).
-  Future<Product> saveSellerProduct(Product product);
+  /// When [original] is supplied, save only fields changed since that snapshot.
+  Future<Product> saveSellerProduct(Product product, {Product? original});
 
   /// Deletes an unpublished listing owned by the seller.
   Future<void> deleteDraftProduct(String productId);

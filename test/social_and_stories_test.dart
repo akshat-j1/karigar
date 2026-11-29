@@ -167,7 +167,9 @@ void main() {
       // Recreate store from the same SharedPreferences to confirm persistence.
       final restartedStore = MarketStore(prefs);
       addTearDown(restartedStore.dispose);
-      await tester.pumpWidget(KarigarApp(store: restartedStore));
+      await tester.pumpWidget(
+        KarigarApp(key: const ValueKey('restarted'), store: restartedStore),
+      );
       await tester.pumpAndSettle();
 
       expect(restartedStore.isFollowingShop(demoSellerShopId), isTrue);
@@ -180,6 +182,10 @@ void main() {
         findsOneWidget,
       );
       expect(find.textContaining('Varanasi weaving pit-loom'), findsNothing);
+      await _tap(tester, find.text('Lakshmi Pottery').first);
+      await _tap(tester, find.widgetWithText(FilledButton, 'Following'));
+      expect(find.text('28 followers'), findsOneWidget);
+      expect(restartedStore.isFollowingShop(demoSellerShopId), isFalse);
     },
   );
 

@@ -167,7 +167,10 @@ class _SellerEditorState extends State<_SellerEditor> {
     final maxLength = widget.shop ? 120 : 160;
     final canDeleteDraft =
         existing != null &&
-        existing.moderationStatus != ProductModerationStatus.approved;
+        (existing.moderationStatus == ProductModerationStatus.draft ||
+            existing.moderationStatus ==
+                ProductModerationStatus.pendingReview ||
+            existing.moderationStatus == ProductModerationStatus.rejected);
     return PopScope(
       canPop: !_busy,
       child: AlertDialog(

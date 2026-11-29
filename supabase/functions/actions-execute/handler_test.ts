@@ -19,6 +19,7 @@ Deno.test("tampered stored price cannot reach the business RPC", async () => {
       throw Error("network disabled");
     },
     db: async (path) => {
+      if (path === "saathi_audit_log") return null;
       if (!path.startsWith("pending_actions?")) {
         throw Error("tampered action reached the RPC");
       }

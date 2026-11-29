@@ -1,0 +1,22 @@
+[
+  {"text":"अरे, आज कितने आर्डर आये भैया?", "intent":"todayOrders"},
+  {"text":"yaar, is mahine kitne orders huye?", "intent":"monthlyOrders"},
+  {"text":"What were sales this month for my shop?", "intent":"monthlySales"},
+  {"text":"भैया, is mahine कितना पैसा received है?", "intent":"sellerMoney"},
+  {"text":"What are our best sellers, please?", "intent":"topProducts"},
+  {"text":"अरे low stock वाली चीजें बताओ ना", "intent":"lowStock"},
+  {"text":"show orders", "intent":"showOrders"},
+  {"text":"show order abcd1212", "intent":"navigate", "destination":"orderDetail"},
+  {"text":"ऑर्डर 12 दिखाओ", "intent":"navigate", "destination":"orderDetail"},
+  {"text":"ऑर्डर 12 भेज दिया", "intent":"transitionOrder"},
+  {"text":"भैया stock खोलो ना", "intent":"navigate", "destination":"stock"},
+  {"text":"stock 4 कर दो", "intent":"updateStock", "numbers":[4]},
+  {"text":"कीमत तीन सौ पचास रुपये कर दो", "intent":"updateProductPrice", "numbers":[350]},
+  {"text":"set the price of the small blue vase to four hundred", "intent":"updateProductPrice", "numbers":[400]},
+  {"text":"नई दुकान बनाओ ना यार", "intent":"createShop"},
+  {"text":"ek naya product jodo bhaiya", "intent":"createProduct"},
+  {"text":"अरे रहने दो भैया", "intent":"unknown", "cancel":true},
+  {"text":"please go back a screen", "intent":"navigate", "destination":"back"},
+  {"text":"खाता खोलो यार", "intent":"navigate", "destination":"khata"},
+  {"text":"🎉 chai ban gayi kya, bhaiya?", "intent":"unknown"}
+]

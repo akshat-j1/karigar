@@ -27,7 +27,8 @@
 | `is_market_admin()` | Reads the signed-in profile's admin capability. Admins can list pending shops and products and view attached draft photos. |
 | `admin_review_seller(p_shop_id, p_status, p_reason, p_expected_submission)` and `admin_review_product(p_product_id, p_status, p_reason, p_expected_revision)` | Apply independent decisions to the reviewed versions. Rejection requires a reason. Refresh the queue when a version has changed. |
 | `seller_transition_order(p_order_id, p_status)` | The seller can progress pending orders through confirmed, packed, shipped, and delivered. Cancelling a nonterminal order restores its quantities once. |
-| `seller_delete_draft_product(p_product_id)` | Owner (`auth.uid()`) deletes an owned non-approved (`draft`, `pending_review`, `rejected`) listing that has zero `order_items` (`SECURITY DEFINER`, `search_path = ''`). |
+| `seller_voice_order_reference(p_reference)` | Resolves an owned order by full UUID or unambiguous 8-hex-character short reference (`SECURITY INVOKER`, `search_path = ''`, `authenticated` execute). |
+| `seller_delete_draft_product(p_product_id)` | Owner (`auth.uid()`) deletes an owned non-approved (`draft`, `pending_review`, `rejected`) listing that has zero `order_items` (`SECURITY DEFINER`, `search_path = ''`) and logs to `saathi_audit_log`. |
 | `seller_set_stock(p_product_id, p_stock)` | Owner sets an integer from 0 to 100,000. Zero inventory hides an otherwise eligible listing. |
 | `seller_earnings(p_shop_id)` | Returns integer INR fields `today`, `seven_days`, and `thirty_days` from order snapshots, excluding cancellations. Windows include the current day in Asia/Kolkata. |
 | `khata_entries`, `seller_mark_khata_paid` | Owners can list and add entries for their shop, and settle an outstanding entry by ID. |

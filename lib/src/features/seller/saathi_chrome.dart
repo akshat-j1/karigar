@@ -45,6 +45,30 @@ IconData _saathiStateIcon(VoiceSessionState state) => switch (state) {
   _ => Icons.graphic_eq_rounded,
 };
 
+/// Callback signature used by secondary seller pages delegating voice turns to [SellerHomeState].
+typedef SellerSaathiRunner = Future<void> Function({
+  String? prefilledCommand,
+  SellerScreenContext? screenContext,
+  ValueChanged<VoiceSessionState>? onStateChanged,
+  Future<bool> Function(SellerNavigationTarget target)? onLocalNavigate,
+});
+
+/// Compact state badge showing live Saathi activity (`Ready` / `Listening` / `Thinking` / `Speaking`).
+class SaathiStateBadge extends StatelessWidget {
+  const SaathiStateBadge({super.key, required this.state});
+
+  final VoiceSessionState state;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    return Chip(
+      avatar: Icon(_saathiStateIcon(state), size: 16),
+      label: Text('${l10n.saathiLabel} · ${_saathiStateLabel(l10n, state)}'),
+    );
+  }
+}
+
 /// Horizontal context-aware suggestion chips for the active seller screen.
 class SaathiSuggestionChips extends StatelessWidget {
   const SaathiSuggestionChips({

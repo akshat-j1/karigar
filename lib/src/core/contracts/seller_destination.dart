@@ -244,7 +244,7 @@ abstract final class SellerDestinationRegistry {
     String input,
   ) {
     final text = input.trim().toLowerCase();
-    if (!RegExp(r'(?:ऑर्डर|आर्डर|order)\b').hasMatch(text)) return null;
+    if (!RegExp(r'(?:ऑर्डर|आर्डर|\border\b)').hasMatch(text)) return null;
     OrderStatus? next;
     if (RegExp(r'भेज\s*दिया|भेज\s*दो|shipped|\bship\b|dispatch')
         .hasMatch(text)) {

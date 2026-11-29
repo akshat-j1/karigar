@@ -148,7 +148,9 @@ export function guard(
               ? { authorization: asUser ? authorization : `Bearer ${key}` }
               : {}),
             "content-type": "application/json",
-            prefer: "return=representation",
+            prefer: path === "saathi_audit_log" || path === "ai_usage_events"
+              ? "return=minimal"
+              : "return=representation",
           },
           body: body === undefined ? undefined : JSON.stringify(body),
           signal: AbortSignal.timeout(6000),
