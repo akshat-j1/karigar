@@ -44,6 +44,7 @@ function permission(intent: Intent): "auto" | "confirm" | "verify" | "never" {
 
 const readTools = {
   todayOrders: ["seller_orders_summary", { p_period: "today" }],
+  monthlyOrders: ["seller_orders_summary", { p_period: "month" }],
   todayEarnings: ["seller_sales_summary", { p_period: "today" }],
   monthlySales: ["seller_sales_summary", { p_period: "month" }],
   sellerMoney: ["seller_money_summary", { p_period: "month" }],
@@ -252,6 +253,12 @@ export async function interpret(
   const simpleMode = prediction === null && !carried && !readOnly;
   if (!isMutation(intent)) {
     if (Object.hasOwn(readTools, intent)) {
+      if (
+        /last (?:month|week)|yesterday|पिछले? (?:महीन|हफ्त)|बीते (?:महीन|हफ्त)|सितंबर|september|\b(?:in|for) (?:january|february|march|april|may|june|july|august|october|november|december)\b/i
+          .test(transcript)
+      ) {
+        return { kind: "answer", intent: "periodUnavailable" };
+      }
       const [rpc, args] = readTools[intent as keyof typeof readTools];
       const summary = await context.db(`rpc/${rpc}`, args, true);
       return { kind: "answer", intent, summary, simpleMode };

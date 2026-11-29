@@ -9,6 +9,7 @@ export type Environment = (name: string) => string | undefined;
 export type VoiceContext = {
   userId: string;
   token: string;
+  taskId?: string;
   env: Environment;
   fetcher: Fetch;
   db: (path: string, body?: unknown, asUser?: boolean) => Promise<unknown>;
@@ -18,7 +19,8 @@ const cors = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
   "Access-Control-Allow-Headers":
-    "authorization, apikey, content-type, x-client-info, x-language-code",
+    "authorization, apikey, content-type, x-client-info, x-language-code, x-voice-task-id",
+  "Access-Control-Expose-Headers": "x-voice-task-id",
 };
 
 export function required(env: Environment, name: string): string {
@@ -126,6 +128,14 @@ export function guard(
       ) {
         throw new VoiceError(401, "unauthorized");
       }
+      const suppliedTaskId = request.headers.get("x-voice-task-id");
+      if (
+        suppliedTaskId !== null &&
+        !/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(suppliedTaskId)
+      ) {
+        throw new VoiceError(400, "invalid_voice_task");
+      }
+      const taskId = suppliedTaskId ?? crypto.randomUUID();
       const db: VoiceContext["db"] = async (path, body, asUser = false) => {
         const key = asUser ? anonKey : env("SUPABASE_SERVICE_ROLE_KEY") ??
           JSON.parse(env("SUPABASE_SECRET_KEYS") ?? "{}").default;
@@ -161,9 +171,20 @@ export function guard(
         throw new VoiceError(429, "rate_limited");
       }
       return Response.json(
-        await handler(request, { userId: user.id, token, env, fetcher, db }),
+        await handler(request, {
+          userId: user.id,
+          token,
+          taskId,
+          env,
+          fetcher,
+          db,
+        }),
         {
-          headers: { ...cors, "Cache-Control": "no-store" },
+          headers: {
+            ...cors,
+            "Cache-Control": "no-store",
+            "x-voice-task-id": taskId,
+          },
         },
       );
     } catch (error) {

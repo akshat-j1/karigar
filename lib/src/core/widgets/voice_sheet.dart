@@ -144,7 +144,7 @@ class _VoiceSheetState extends State<_VoiceSheet> {
             submit();
           }
         },
-        onError: (_) => showError(),
+        onError: showError,
       );
     } catch (_) {
       showError();
@@ -153,7 +153,7 @@ class _VoiceSheetState extends State<_VoiceSheet> {
     }
   }
 
-  void showError() {
+  void showError([String? reason]) {
     if (!mounted) return;
     autoListen = false;
     _handsFreeStop?.cancel();
@@ -164,7 +164,9 @@ class _VoiceSheetState extends State<_VoiceSheet> {
       sessionState = failedAttempts >= widget.config.maxFailuresBeforeManual
           ? VoiceSessionState.manual
           : VoiceSessionState.failed;
-      error = l10n.speechUnavailableError;
+      error = reason == DailyVoiceQuotaExceeded.code
+          ? l10n.voiceDailyQuota
+          : l10n.speechUnavailableError;
     });
   }
 

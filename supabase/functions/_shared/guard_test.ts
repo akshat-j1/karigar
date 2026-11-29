@@ -37,3 +37,38 @@ Deno.test("auth precedes rate limiting and oversize bodies never reach a vendor"
     throw Error("guard order");
   }
 });
+
+Deno.test("voice task correlation accepts a UUID and rejects malformed IDs", async () => {
+  const task = "11000000-0000-0000-0000-000000000001";
+  const guarded = guard(
+    "voice-speak",
+    async (_request, { taskId }) => ({ taskId }),
+    (name) =>
+      ({
+        SUPABASE_URL: "https://project.example.test",
+        SUPABASE_ANON_KEY: "fixture",
+        SUPABASE_SERVICE_ROLE_KEY: "fixture",
+      })[name],
+    async (input) =>
+      Response.json(
+        String(input).endsWith("/user") ? { id: task } : true,
+      ),
+  );
+  const request = (taskId: string) =>
+    new Request("https://fixture.example.test", {
+      method: "POST",
+      headers: {
+        authorization: "Bearer mock.jwt.value",
+        "x-voice-task-id": taskId,
+      },
+    });
+  const result = await guarded(request(task));
+  if (
+    result.headers.get("x-voice-task-id") !== task ||
+    (await result.json()).taskId !== task ||
+    (await guarded(request("garbage"))).status !== 400 ||
+    (await guarded(request(""))).status !== 400
+  ) {
+    throw Error("invalid voice task correlation");
+  }
+});

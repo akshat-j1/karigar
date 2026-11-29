@@ -10,6 +10,15 @@ class AppLocalizationsEn extends AppLocalizations {
   AppLocalizationsEn([String locale = 'en']) : super(locale);
 
   @override
+  String voiceMonthlyOrders(int count) {
+    return 'You received $count demo orders this month.';
+  }
+
+  @override
+  String get voicePeriodUnavailable =>
+      'I can show current sales and order totals. Ask for today or this month.';
+
+  @override
   String get voiceActionRefused =>
       'Saathi can’t delete shops, send money, approve sellers, or publish restricted listings.';
 

@@ -6,6 +6,7 @@ export const intents = [
   "createProduct",
   "showOrders",
   "todayOrders",
+  "monthlyOrders",
   "monthlySales",
   "sellerMoney",
   "lowStock",
@@ -246,6 +247,12 @@ export function fallbackIntent(input: string): Intent {
     /new product|add.*product|create.*product|product (banao|jodo|add)|naya product|नया उत्पाद|उत्पाद जोड़|प्रोडक्ट जोड़/
       .test(text)
   ) return "createProduct";
+  const explicitPrice = /\b(?:change|set|update)\b[^\n]*\bprice\b|कीमत|भाव|दाम/
+    .test(text);
+  const labeledProduct = /(?:^|[,;\n।])\s*(?:product|उत्पाद)\s*[:：]/.test(text);
+  if (explicitPrice || (labeledProduct && /price\s*[:：]/.test(text))) {
+    return "updateProductPrice";
+  }
   if (
     /name\s*:|नाम\s*:|category\s*:|श्रेणी\s*:|desi bags|paintings|traditional crafts|handloom|decor item|pottery bowl/
       .test(text)
@@ -262,16 +269,15 @@ export function fallbackIntent(input: string): Intent {
   if (/top product|best seller|सबसे.*(?:बेच|बिक)|top selling/.test(text)) {
     return "topProducts";
   }
-  if (/monthly|this month|is mahine|इस महीने|month|सितंबर|september/.test(text)) {
-    return "monthlySales";
-  }
-  if (/low stock|kam stock|कम स्टॉक|running low/.test(text)) return "lowStock";
+  const monthly = /monthly|this month|is mahine|इस महीने|month|सितंबर|september/
+    .test(text);
   if (/outstanding|received|money|paise|पैसा|baki|बकाया|udhaar/.test(text)) {
     return "sellerMoney";
   }
-  if (/low stock|kam stock|कम स्टॉक|running low/.test(text)) {
-    return "lowStock";
+  if (monthly && /sales|revenue|earnings|बिक्री|कमाई/.test(text)) {
+    return "monthlySales";
   }
+  if (monthly && /order|ऑर्डर|आर्डर/.test(text)) return "monthlyOrders";
   if (/amount\s*:|राशि\s*:/.test(text)) return "recordPayment";
   if (
     /earnings|revenue|sales today|sales हुई|sales|kamai|कमाई|बिक्री/.test(text)

@@ -1,5 +1,11 @@
 import 'product.dart';
 
+class DailyVoiceQuotaExceeded implements Exception {
+  const DailyVoiceQuotaExceeded();
+
+  static const code = 'daily_voice_quota';
+}
+
 /// Supported progressive capability levels for Karigar voice interactions.
 enum VoiceCapabilityLevel {
   /// Level 1: Single-turn command/search with typed fallback.

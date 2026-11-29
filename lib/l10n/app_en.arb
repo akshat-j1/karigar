@@ -1,4 +1,7 @@
 {
+  "voiceMonthlyOrders": "You received {count} demo orders this month.",
+  "voicePeriodUnavailable": "I can show current sales and order totals. Ask for today or this month.",
+  "@voiceMonthlyOrders": {"placeholders": {"count": {"type": "int"}}},
   "voiceActionRefused": "Saathi can’t delete shops, send money, approve sellers, or publish restricted listings.",
   "voiceVerifyInStudio": "Open Seller verification in your Studio profile to review and submit details.",
   "voiceTopicSwitch": "You have an open draft. Say “cancel” to discard it before starting another request.",

@@ -356,3 +356,40 @@ Deno.test("provider timeout and malformed schema use deterministic fallback, wit
   }
   throw Error("daily quota bypassed");
 });
+
+Deno.test("monthly orders, receipts, and unsupported historical sales use distinct paths", async () => {
+  const paths: string[] = [];
+  const context: VoiceContext = {
+    userId: "fixture",
+    token: "fixture",
+    env: () => undefined,
+    fetcher: () => {
+      throw Error("unnecessary model call");
+    },
+    db: async (path, args, asUser) => {
+      if (!asUser || (args as { p_period: string }).p_period !== "month") {
+        throw Error("incorrect read scope");
+      }
+      paths.push(path);
+      return {};
+    },
+  };
+  for (
+    const [transcript, intent] of [
+      ["How much money did I receive this month?", "sellerMoney"],
+      ["How many orders arrived this month?", "monthlyOrders"],
+      ["Show last month sales", "periodUnavailable"],
+    ]
+  ) {
+    const result = await interpret(
+      request({ scope: "seller", transcript }),
+      context,
+    );
+    if (result.intent !== intent) {
+      throw Error("wrong business metric or period");
+    }
+  }
+  if (paths.join() !== "rpc/seller_money_summary,rpc/seller_orders_summary") {
+    throw Error("wrong RPC selection");
+  }
+});

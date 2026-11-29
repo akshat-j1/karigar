@@ -10,6 +10,15 @@ class AppLocalizationsMr extends AppLocalizations {
   AppLocalizationsMr([String locale = 'mr']) : super(locale);
 
   @override
+  String voiceMonthlyOrders(int count) {
+    return 'या महिन्यात तुम्हाला $count डेमो ऑर्डर मिळाल्या.';
+  }
+
+  @override
+  String get voicePeriodUnavailable =>
+      'मी सध्याची विक्री आणि ऑर्डर दाखवू शकतो. आज किंवा या महिन्याबद्दल विचारा.';
+
+  @override
   String get voiceActionRefused =>
       'साथी दुकान हटवू शकत नाही, पैसे पाठवू शकत नाही, विक्रेत्याला मंजुरी देऊ शकत नाही किंवा प्रतिबंधित वस्तू प्रकाशित करू शकत नाही.';
 

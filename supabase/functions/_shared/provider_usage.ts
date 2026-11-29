@@ -34,6 +34,7 @@ export async function trackProvider<T>(
   } finally {
     await context.db("ai_usage_events", {
       user_id: context.userId,
+      task_id: context.taskId ?? crypto.randomUUID(),
       ...usage,
       latency_ms: Math.round(performance.now() - started),
       ok,

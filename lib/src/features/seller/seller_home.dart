@@ -243,6 +243,7 @@ class _SellerHomeState extends State<SellerHome> {
               'monthlySales' => l10n.voiceMonthlySales(
                 store.formatPrice(sales),
               ),
+              'periodUnavailable' => l10n.voicePeriodUnavailable,
               'createShopFirst' => l10n.voiceCreateShopFirst,
               'businessTargetMissing' => l10n.voiceToolNotFound,
               _ when response.requiresConfirmation => l10n.voiceTryTyped,
@@ -289,6 +290,12 @@ class _SellerHomeState extends State<SellerHome> {
       if (_handsFree && store.ttsService.isAvailable) {
         await Future<void>.delayed(const VoiceSessionConfig().echoTailDelay);
       }
+    } on DailyVoiceQuotaExceeded {
+      if (mounted && generation == _replyGeneration) {
+        final l10n = AppLocalizations.of(context)!;
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(l10n.voiceDailyQuota)));
+      }
     } catch (_) {
       // The exact same response stays available as text.
     }
@@ -303,6 +310,7 @@ class _SellerHomeState extends State<SellerHome> {
       final outstanding = data['outstanding'];
       return switch (response.intentName) {
         'todayOrders' when orders is int => l10n.sellerTodayOrdersReply(orders),
+        'monthlyOrders' when orders is int => l10n.voiceMonthlyOrders(orders),
         'todayEarnings' when sales is int => l10n.voiceEarnings(
           store.formatPrice(sales),
         ),

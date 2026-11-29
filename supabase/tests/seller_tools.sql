@@ -287,6 +287,25 @@ begin
 end;
 $$;
 reset role;
+insert into public.khata_entries(id,shop_id,customer_name,amount_inr,direction,created_at)
+values ('40000000-0000-0000-0000-000000000047','40000000-0000-0000-0000-000000000010',
+  'Last month sample', 200, 'they_owe', now() - interval '40 days');
+set local role authenticated;
+select set_config('request.jwt.claim.sub','40000000-0000-0000-0000-000000000001',true);
+do $$
+declare before_summary jsonb := public.seller_money_summary('month'); after_summary jsonb;
+begin
+  perform public.seller_mark_khata_paid('40000000-0000-0000-0000-000000000047',
+    '40000000-0000-0000-0000-000000000010');
+  after_summary := public.seller_money_summary('month');
+  if (after_summary->>'received')::int - (before_summary->>'received')::int <> 200
+    or (before_summary->>'outstanding')::int - (after_summary->>'outstanding')::int <> 200 then
+    raise exception 'Current receipt omitted a settlement of an older receivable';
+  end if;
+end;
+$$;
+
+reset role;
 select set_config('request.jwt.claim.sub','',true);
 insert into auth.users (id,email) values
  ('40000000-0000-0000-0000-000000000005','other-tools-seller@example.test');

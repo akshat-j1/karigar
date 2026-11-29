@@ -108,6 +108,28 @@ Deno.test("price proposals bind a unique seller listing and use the spoken amoun
   ) {
     throw Error("price did not stage with the bound listing and spoken amount");
   }
+  titles = [
+    { id: "blue", title_en: "Green bowl", title_hi: "नीला कटोरा" },
+    { id: "pottery", title_en: "Pottery bowl", title_hi: "मिट्टी का कटोरा" },
+  ];
+  for (
+    const [command, expected] of [
+      ["नीला कटोरा की कीमत 300 कर दो", "blue"],
+      ["change price of green bowl to 300", "blue"],
+      ["change price of pottery bowl to 300", "pottery"],
+      ["product: Green bowl\nprice: 300", "blue"],
+    ]
+  ) {
+    const priced = await turn(command);
+    if (
+      priced.intent !== "updateProductPrice" ||
+      priced.kind !== "confirmation" ||
+      (payload as Record<string, unknown> | undefined)?.productId !== expected
+    ) {
+      throw Error("product name keywords overrode the explicit price action");
+    }
+  }
+  titles = [{ id: "bowl", title_en: "Bowl", title_hi: "कटोरा" }];
   const invalid = await turn("product: Bowl\nprice: 0");
   if (invalid.kind !== "clarify" || invalid.field !== "price") {
     throw Error("accepted zero");

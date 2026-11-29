@@ -100,6 +100,18 @@ abstract class AppLocalizations {
     Locale('mr'),
   ];
 
+  /// No description provided for @voiceMonthlyOrders.
+  ///
+  /// In en, this message translates to:
+  /// **'You received {count} demo orders this month.'**
+  String voiceMonthlyOrders(int count);
+
+  /// No description provided for @voicePeriodUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'I can show current sales and order totals. Ask for today or this month.'**
+  String get voicePeriodUnavailable;
+
   /// No description provided for @voiceActionRefused.
   ///
   /// In en, this message translates to:

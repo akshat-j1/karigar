@@ -190,6 +190,10 @@ class RecordedSpeechService
         languageCode: callbacks.languageCode,
       );
       if (generation == _generation) callbacks.onTranscript(result.transcript);
+    } on DailyVoiceQuotaExceeded {
+      if (generation == _generation) {
+        callbacks.onError(DailyVoiceQuotaExceeded.code);
+      }
     } catch (_) {
       if (generation == _generation) callbacks.onError('transcription_failed');
     } finally {

@@ -1,5 +1,3 @@
-import 'package:supabase_flutter/supabase_flutter.dart';
-
 import '../../../core/contracts/contracts.dart';
 import '../../../core/repositories/repositories.dart';
 import 'local_voice_assistant.dart';
@@ -42,17 +40,13 @@ class SupabaseVoiceAssistant implements VoiceAssistantService {
         },
       );
       return voiceResponseFromJson(row);
-    } on FunctionException catch (error) {
-      final details = error.details;
-      final body = details is Map ? details['error'] : null;
-      if (body is Map && body['code'] == 'daily_voice_quota') {
-        return const VoiceResponse(
-          messageEn: '',
-          messageHi: '',
-          action: VoiceActionType.replyOnly,
-          intentName: 'dailyVoiceQuota',
-        );
-      }
+    } on DailyVoiceQuotaExceeded {
+      return const VoiceResponse(
+        messageEn: '',
+        messageHi: '',
+        action: VoiceActionType.replyOnly,
+        intentName: 'dailyVoiceQuota',
+      );
     } catch (_) {
       // Use the existing safe local fallback below.
     }

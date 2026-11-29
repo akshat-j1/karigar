@@ -5,6 +5,10 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class _FailingSpeechService implements SpeechCaptureService {
+  _FailingSpeechService({this.failure = 'permission_denied'});
+
+  final String failure;
+
   @override
   SpeechProviderId get providerId => SpeechProviderId.device;
 
@@ -31,7 +35,7 @@ class _FailingSpeechService implements SpeechCaptureService {
     required void Function(bool listening) onListeningChanged,
     required void Function(String? reason) onError,
   }) async {
-    onError('permission_denied');
+    onError(failure);
   }
 
   @override
@@ -178,5 +182,31 @@ void main() {
     await _tap(tester, find.text('Profile'));
     await _tap(tester, find.text('Open the marketplace'));
     expect(find.text('Explore the market'), findsOneWidget);
+  });
+  testWidgets('daily microphone quota leaves a localized typed path', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({'mode': 'seller'});
+    final store = MarketStore(
+      await SharedPreferences.getInstance(),
+      speechCapture: _FailingSpeechService(
+        failure: DailyVoiceQuotaExceeded.code,
+      ),
+    );
+    addTearDown(store.dispose);
+    await tester.binding.setSurfaceSize(const Size(430, 960));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await tester.pumpWidget(KarigarApp(store: store));
+    await _tap(tester, find.byTooltip('Ask the studio').hitTestable().first);
+    await _tap(tester, find.text('Use microphone'));
+    expect(
+      find.text(
+        'You’ve reached today’s voice limit. Use the Studio controls or try again tomorrow.',
+      ),
+      findsOneWidget,
+    );
+    await tester.enterText(find.byType(TextField), 'show orders');
+    await _tap(tester, find.text('Continue'));
+    expect(find.text('Demo orders'), findsOneWidget);
   });
 }
