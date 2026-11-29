@@ -9,7 +9,7 @@ This document records the chronological engineering progression of **Karigar** f
 When the previous handoff was received at commit `75bde12` (`docs(config): keep the client configuration example in setup`):
 
 - **Completed locally (offline / mock harness):**
-  - **PR #1 (`b335d82`)** rebranded the prototype into Karigar while preserving `applicationId = "com.boldukaan.bol_dukaan"`.
+  - **PR #1 (`b335d82`)** rebranded the prototype into Karigar.
   - **Phase 1–3 application code** existed across Buyer Mode, Seller Studio, 17 SQL migrations, 5 Edge Function skeletons/handlers, simulated seller verification, isolated JPEG draft photo coaching (`product-media` bucket), admin queues, seller order transitions, inventory edits, earnings, and private khata.
   - **Offline Windows gate passed:** `81` formatted files, `0` analyzer issues, `34` unit/widget tests, `8` mocked Deno tests, and `4` SQL suites run only against disposable local PostgreSQL fixtures.
 - **Unverified at handoff (`75bde12`):**
@@ -24,7 +24,7 @@ When the previous handoff was received at commit `75bde12` (`docs(config): keep 
 
 To unblock real multi-session and AI verification without touching unrelated production databases:
 
-- Created the dedicated development Supabase project **`karigar-dev`** (`qbascxzkjnnkxfmksliz`, region `ap-south-1` Mumbai), kept strictly separate from unrelated production **Bol Dukaan** (`hvbxaktgknwbmwcrinvi`) and **Memora**.
+- Created the dedicated development Supabase project **`karigar-dev`** (`qbascxzkjnnkxfmksliz`, region `ap-south-1` Mumbai).
 - Pushed all migrations remotely, configured server-side Edge Function secrets (`ACTION_HMAC_SECRET`, `SARVAM_API_KEY`, `GROQ_API_KEY`—never bundled in Flutter assets or Git), and deployed all five Edge Functions:
   - `voice-capabilities`
   - `voice-transcribe` (`POST https://api.sarvam.ai/speech-to-text`, `saaras:v4`, `codemix`, canonical 16 kHz mono PCM16 WAV capped at 25s)
@@ -74,7 +74,7 @@ Branch `phase-6-final-integration` (`44f960f`..`7fed9f3`, 5 commits) ran under f
 3. **`b6836a9` (M3 — Repeatable Dev Demo & Guide):**
    - Added idempotent `karigar-dev`-only fixture scripts ([scripts/demo_karigar_dev.sh](../scripts/demo_karigar_dev.sh), [scripts/demo_seed.sql](../scripts/demo_seed.sql), [scripts/demo_reset.sql](../scripts/demo_reset.sql)) scoped exclusively to `@demo.karigar.example.com` with runtime password input (no hardcoded secrets) and expanded [DEMO_GUIDE.md](DEMO_GUIDE.md).
 4. **`4b3ef10` (M4 — Android Release Signing Prep):**
-   - Updated [android/app/build.gradle.kts](../android/app/build.gradle.kts) to preserve `com.boldukaan.bol_dukaan` and debug builds while loading optional external gitignored `android/key.properties` for `release` and failing explicitly if release signing is missing (never silently signing release artifacts with debug keys). Expanded [SETUP.md](SETUP.md#L147) with keystore backup steps and strict `karigar-dev` vs. future production separation.
+   - Updated [android/app/build.gradle.kts](../android/app/build.gradle.kts) to support debug builds while loading optional external gitignored `android/key.properties` for `release` and failing explicitly if release signing is missing (never silently signing release artifacts with debug keys). Expanded [SETUP.md](SETUP.md#L147) with keystore backup steps and strict `karigar-dev` vs. future production separation.
 5. **`7fed9f3` (M5 Preparation & Final Verification):**
    - Authored the 10-item handset verification checklist in [DEVICE_TEST_LOG.md](DEVICE_TEST_LOG.md), completed consolidated Chrome E2E on `http://127.0.0.1:4173` against `karigar-dev` (`0` leftover demo rows after reset), verified `102` formatted files, `0` analyzer issues, and **79/79** Flutter tests, and merged via **PR #4** (`cd5fed8`). Created branch `phase-6-device-testing` for physical Android hardware testing.
 

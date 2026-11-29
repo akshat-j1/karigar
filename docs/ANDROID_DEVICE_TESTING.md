@@ -9,10 +9,8 @@ Use this step-by-step guide on `phase-6-device-testing` to install and test **Ka
 ## 1. What You Need Before Starting
 
 - **Hardware:** At least **1 Android phone** (Android 9+ recommended; **2 Android phones** are optional for side-by-side Seller + Admin/Buyer testing) and a **USB data cable** (make sure it transfers data, not charge-only).
-- **Computer:** This Mac with the already-installed toolchain in `~/Developer/bol-dukaan-toolchain`:
-  - Flutter `3.50.1` (`~/Developer/bol-dukaan-toolchain/flutter/bin/flutter`)
-  - Android SDK (`~/Developer/bol-dukaan-toolchain/android`) and `adb` (`~/Developer/bol-dukaan-toolchain/android/platform-tools/adb`)
-- **Configuration file:** `.env.dev.json` in the repo root (`/Users/akshatjain/Documents/karigar/.env.dev.json`).
+- **Computer:** Install Flutter 3.50.1 or compatible and the Android SDK. Put `flutter` and `adb` on PATH.
+- **Configuration file:** `.env.dev.json` in the extracted project root.
   - It points ONLY to the development project **`karigar-dev`** (`https://qbascxzkjnnkxfmksliz.supabase.co`).
   - It is gitignored — **never commit `.env.dev.json`** or share keys in screenshots.
 - **No release keystore needed:** During hardware QA we install the **debug APK** (`flutter run` / `flutter build apk --debug`). The external `android/key.properties` keystore is only needed later for final Store release builds ([SETUP.md §7](SETUP.md#L147)).
@@ -35,12 +33,11 @@ Use this step-by-step guide on `phase-6-device-testing` to install and test **Ka
 
 1. Plug the Android phone into the Mac using your USB data cable.
 2. Unlock the phone screen. When **"Allow USB debugging?"** pops up, check **"Always allow from this computer"** and tap **Allow**.
-3. Open **Terminal** on the Mac inside `/Users/akshatjain/Documents/karigar` and verify your phone shows up as `device` (not `unauthorized` or `offline`):
+3. Open **Terminal** in the extracted `karigar` folder and verify your phone shows up as `device` (not `unauthorized` or `offline`):
 
 ```sh
-cd /Users/akshatjain/Documents/karigar
-~/Developer/bol-dukaan-toolchain/android/platform-tools/adb devices
-~/Developer/bol-dukaan-toolchain/flutter/bin/flutter devices
+adb devices
+flutter devices
 ```
 
 Expected output: your phone model/serial appears under both commands. If `adb` prints `unauthorized`, unplug/replug the cable and accept the phone prompt.
@@ -49,9 +46,9 @@ Expected output: your phone model/serial appears under both commands. If `adb` p
 
 ## 4. Seed Clean Demo Accounts & Install Karigar (`karigar-dev`)
 
-### Optional (recommended): Seed ready-made demo accounts on `karigar-dev`
+### Optional for maintainers: Seed demo accounts on `karigar-dev`
 
-Run the dev demo script using a temporary password of your choice (8+ chars, never committed):
+If you maintain the shared development database and have CLI access, run the fixture script with a temporary password. For ordinary app testing, use your own Karigar test account.
 
 ```sh
 ./scripts/demo_karigar_dev.sh seed
@@ -66,8 +63,7 @@ This creates labeled accounts ending in `@demo.karigar.example.com` (see [DEMO_G
 ### Option A — Build and run attached (`flutter run`)
 
 ```sh
-ANDROID_HOME="$HOME/Developer/bol-dukaan-toolchain/android" \
-  ~/Developer/bol-dukaan-toolchain/flutter/bin/flutter run --dart-define-from-file=.env.dev.json
+flutter run --dart-define-from-file=.env.dev.json
 ```
 
 Keep this terminal open while testing (`r` hot-reloads, `R` hot-restarts, **`q` quits**).
@@ -75,10 +71,9 @@ Keep this terminal open while testing (`r` hot-reloads, `R` hot-restarts, **`q` 
 ### Option B — Install standalone Debug APK (stays usable unplugged)
 
 ```sh
-ANDROID_HOME="$HOME/Developer/bol-dukaan-toolchain/android" \
-  ~/Developer/bol-dukaan-toolchain/flutter/bin/flutter build apk --debug --dart-define-from-file=.env.dev.json
+flutter build apk --debug --dart-define-from-file=.env.dev.json
 
-~/Developer/bol-dukaan-toolchain/android/platform-tools/adb install -r build/app/outputs/flutter-apk/app-debug.apk
+adb install -r build/app/outputs/flutter-apk/app-debug.apk
 ```
 
 ### How to Stop & Cold-Restart the App
@@ -86,8 +81,8 @@ ANDROID_HOME="$HOME/Developer/bol-dukaan-toolchain/android" \
 - **If running via `flutter run`:** Press **`q`** in Terminal to stop, then tap the **Karigar** app icon on the phone (or swipe Karigar away from the Android recent-apps switcher and reopen it to test cold-start persistence).
 - **Via ADB:**
   ```sh
-  ~/Developer/bol-dukaan-toolchain/android/platform-tools/adb shell am force-stop com.boldukaan.bol_dukaan
-  ~/Developer/bol-dukaan-toolchain/android/platform-tools/adb shell monkey -p com.boldukaan.bol_dukaan -c android.intent.category.LAUNCHER 1
+  adb shell am force-stop com.karigar.teammate
+  adb shell monkey -p com.karigar.teammate -c android.intent.category.LAUNCHER 1
   ```
 
 ---
@@ -97,7 +92,7 @@ ANDROID_HOME="$HOME/Developer/bol-dukaan-toolchain/android" \
 Check off each step on the phone (using **1 phone** by signing out between roles, or **2 phones** side-by-side if available) and record results in [DEVICE_TEST_LOG.md](DEVICE_TEST_LOG.md).
 
 ### A. Cold Start, Language Persistence & Email Auth
-1. Uninstall previous install if testing clean install (`adb uninstall com.boldukaan.bol_dukaan`), reinstall `app-debug.apk`, and time cold start to the Welcome screen.
+1. Uninstall previous install if testing clean install (`adb uninstall com.karigar.teammate`), reinstall `app-debug.apk`, and time cold start to the Welcome screen.
 2. Switch language (`English` -> `हिन्दी`), force-stop and reopen the app: confirm **हिन्दी** remains selected.
 3. Choose **Sign in / Create account** (`Use a Karigar account`): create a new test email or sign in as `demo-seller-fresh@demo.karigar.example.com`. Verify authenticated session persists across an app restart.
 
@@ -150,8 +145,8 @@ Check off each step on the phone (using **1 phone** by signing out between roles
 Keep a separate Terminal window running filtered logs while reproducing a bug:
 
 ```sh
-~/Developer/bol-dukaan-toolchain/android/platform-tools/adb logcat -c
-~/Developer/bol-dukaan-toolchain/android/platform-tools/adb logcat flutter:V AndroidRuntime:E *:S | tee /tmp/karigar-device-log.txt
+adb logcat -c
+adb logcat flutter:V AndroidRuntime:E *:S | tee /tmp/karigar-device-log.txt
 ```
 
 Record the exact reproduction steps, screenshot/screen recording, and log snippet (never paste auth JWTs, `.env.dev.json`, or passwords into issues).

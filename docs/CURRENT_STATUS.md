@@ -19,7 +19,7 @@ Updated for Phase 6 Final Integration & Demo Prep (`phase-6-final-integration`).
   - Git history, `build/web`, and `app-debug.apk` audited clean for leaked server secrets (documented in [SECURITY.md](SECURITY.md)).
 - **Repeatable Demo Fixtures & Android Release Prep**:
   - Idempotent `@demo.karigar.example.com` seeding & isolated cleanup scripts (`scripts/demo_karigar_dev.sh`, `scripts/demo_seed.sql`, `scripts/demo_reset.sql`) + expanded [DEMO_GUIDE.md](DEMO_GUIDE.md).
-  - `android/app/build.gradle.kts` preserves `com.boldukaan.bol_dukaan`, loads optional gitignored `android/key.properties` cleanly for `release`, keeps debug builds working, and fails explicitly rather than substituting debug keys on release builds (see [SETUP.md](SETUP.md)).
+  - `android/app/build.gradle.kts` uses `com.karigar.teammate` in this export, loads optional gitignored `android/key.properties` cleanly for `release`, keeps debug builds working, and fails explicitly rather than substituting debug keys on release builds (see [SETUP.md](SETUP.md)).
 
 ## 2. Implemented but unverified on hardware
 

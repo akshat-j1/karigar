@@ -47,7 +47,7 @@ The authenticated client cannot read stored signatures or write pending action r
 
 “stock 10 कर दो” uses the sole product when the shop has one listing. Multiple listings require a product name. Khata voice turns collect a customer name and a reconciled amount. Voice payment settles an outstanding entry only when exactly one name and amount match. The typed path can select an entry directly.
 
-## Future backend API contracts (compatible with Bol Dukaan)
+## Future backend API contracts
 
 1. **Photography guidance**:
-   - `PhotoQualityReport` (`lib/src/core/contracts/photo_quality.dart`) mirrors Bol Dukaan's pixel thresholds (`minWidth: 700`, `brightness: 55..215`, `minContrast: 18`, `minSharpness: 90`) for native Android camera/upload coaching before sending compressed images (`<= 512 KB`) to private draft storage.
+   - `PhotoQualityReport` (`lib/src/core/contracts/photo_quality.dart`) uses these pixel thresholds (`minWidth: 700`, `brightness: 55..215`, `minContrast: 18`, `minSharpness: 90`) for native Android camera/upload coaching before sending compressed images (`<= 512 KB`) to private draft storage.

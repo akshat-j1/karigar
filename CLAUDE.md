@@ -10,7 +10,7 @@ Karigar (कारीगर) is a voice-first social-commerce Android app for In
 
 - Flutter stable (repo baseline: Flutter 3.50.1 / Dart 3.14, `pubspec.yaml` requires `sdk ^3.14.0`). Android is the device validation target. The repo also supports a Chrome web preview. See `docs/SETUP.md` and `README.md`.
 - State: one `ChangeNotifier` (`MarketStore`) over repository interfaces. UI uses `ListenableBuilder`. Do not add a second state-management library without recording a decision in `docs/DECISIONS.md`.
-- Android app id is `com.boldukaan.bol_dukaan`. Do not change it (existing installs keep local data).
+- The teammate export uses Android application ID `com.karigar.teammate` for a separate debug install.
 
 ```sh
 flutter pub get

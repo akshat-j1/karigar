@@ -4,9 +4,9 @@ Append new entries at the bottom. Format: context → choice → consequence.
 
 ## D1 — Secrets and vendor calls go through Supabase Edge Functions (2026-11-28, proposed)
 
-- Context: the Flutter client cannot hold Sarvam/Groq/TTS keys. `docs/API_CONTRACTS.md` describes Next.js routes from the web app (`bol-dukaan`); this repo has no Next.js server.
+- Context: the Flutter client cannot hold Sarvam/Groq/TTS keys. The backend runs on Supabase.
 - Choice: implement the same contracts (`voice-transcribe`, `voice-interpret`, `actions-execute`, `voice-speak`, checkout RPC) as Supabase Edge Functions plus Postgres RPCs.
-- Consequence: one backend to deploy and secure. If the team prefers to reuse the deployed bol-dukaan APIs, only the client base URL and auth hand-off change; revisit before Phase 2.
+- Consequence: one backend to deploy and secure.
 
 ## D2 — Demo mode is kept as a first-class fallback (2026-11-28, implemented)
 

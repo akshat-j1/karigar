@@ -25,7 +25,7 @@ lib/
         voice/                               # DeviceSpeechService, LocalVoiceAssistant, WisprStub, NoopTTS
 ```
 
-## Reuse strategy vs. native mobile adapters (from `bol-dukaan`)
+## Native mobile adapters
 
 - **Reusable server-side via authenticated APIs**:
   - Next.js / Supabase route contracts (`/api/voice/transcribe`, `/api/voice/interpret`, `/api/actions/execute`, `/api/voice/speak`, `/api/checkout`, `/api/products`), Supabase PostgreSQL schema (`0001`–`0007`), RLS policies, `supported_locales` table, HMAC-signed single-use `pending_actions`, and server-side spoken number reconciliation (`src/lib/voice/numbers/`).

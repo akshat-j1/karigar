@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:karigar/l10n/app_localizations.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -59,6 +61,11 @@ class _KarigarSessionState extends State<_KarigarSession> {
   void initState() {
     super.initState();
     _store = _makeStore(widget.preferences.getBool(_demoSessionKey) ?? false);
+    // The marketplace is the default entry point. Sellers can open their
+    // dashboard from the Creator Hub in the buyer navigation bar.
+    if (_store.isDemo && widget.preferences.getString('mode') == null) {
+      unawaited(_store.switchTo(Experience.buyer));
+    }
   }
 
   MarketStore _makeStore(bool demo) {
@@ -93,6 +100,9 @@ class _KarigarSessionState extends State<_KarigarSession> {
       _store.dispose();
       _store = _makeStore(demo);
     });
+    if (demo && widget.preferences.getString('mode') == null) {
+      unawaited(_store.switchTo(Experience.buyer));
+    }
   }
 
   @override
@@ -225,7 +235,7 @@ class Welcome extends StatelessWidget {
           children: [
             Row(
               children: [
-                const BrandMark(),
+                const BolDukaanMark(),
                 const SizedBox(width: 10),
                 Expanded(
                   child: Text(

@@ -10,10 +10,10 @@ Primary entry point for taking over **Karigar** on physical Android devices and 
 
 ## 1. Snapshot
 
-- **What is Karigar:** A bilingual voice-first social commerce Flutter app (`com.boldukaan.bol_dukaan`) combining a Pinterest-inspired **Buyer Mode** feed (crafts, carousels, storefronts, stories, follows, multi-shop cart, simulated checkout, receipts) with a Hindi/Hinglish/English **Seller Studio** (voice-assisted shop/listing creation, private draft photos, inventory, orders, earnings, khata, and in-app admin moderation queues).
+- **What is Karigar:** A bilingual voice-first social commerce Flutter app (`com.karigar.teammate`) combining a Pinterest-inspired **Buyer Mode** feed (crafts, carousels, storefronts, stories, follows, multi-shop cart, simulated checkout, receipts) with a Hindi/Hinglish/English **Seller Studio** (voice-assisted shop/listing creation, private draft photos, inventory, orders, earnings, khata, and in-app admin moderation queues).
 - **Date:** 2026-11-28
 - **GitHub state:** **PR #4** merged cleanly into `main` at merge commit **`cd5fed8`** (preserving all 5 Phase 6 M1–M4 commits ending at `7fed9f3`). Currently checked out on fresh branch **`phase-6-device-testing`** created from updated `main`.
-- **Development database:** **`karigar-dev`** (`qbascxzkjnnkxfmksliz`, Mumbai `ap-south-1`), configured locally in gitignored `.env.dev.json`. **Never touch unrelated production `Bol Dukaan` (`hvbxaktgknwbmwcrinvi`) or `Memora`.**
+- **Development database:** **`karigar-dev`** (`qbascxzkjnnkxfmksliz`, Mumbai `ap-south-1`), configured locally in gitignored `.env.dev.json`.
 - **Latest automated & Web gates (verified at `cd5fed8`):**
   - `dart format --output=none --set-exit-if-changed lib test`: `102` files, `0` changes
   - `flutter analyze`: `0` issues
@@ -67,11 +67,10 @@ git check-ignore .env.dev.json
 ./scripts/demo_karigar_dev.sh seed
 
 # 3. Install & run debug build on a connected Android phone
-ANDROID_HOME="$HOME/Developer/bol-dukaan-toolchain/android" \
-  ~/Developer/bol-dukaan-toolchain/flutter/bin/flutter run --dart-define-from-file=.env.dev.json
+flutter run --dart-define-from-file=.env.dev.json
 
 # 4. Run offline demo mode without any backend config
-~/Developer/bol-dukaan-toolchain/flutter/bin/flutter run
+flutter run
 ```
 
 When finished demonstrating or testing, clean synthetic demo rows with `./scripts/demo_karigar_dev.sh reset`. See [DEMO_GUIDE.md](DEMO_GUIDE.md) for the exact S3 demo script and [SECURITY.md](SECURITY.md) for audit details.
@@ -81,7 +80,7 @@ When finished demonstrating or testing, clean synthetic demo rows with `./script
 ## 5. Remaining Tasks Before Public Release
 
 1. **Physical Android Verification (M5 — Current Next Step):** Execute all 10 hardware checks on real Android phone(s) following [ANDROID_DEVICE_TESTING.md](ANDROID_DEVICE_TESTING.md) and record honest pass/fail notes in [DEVICE_TEST_LOG.md](DEVICE_TEST_LOG.md):
-   - Clean APK install & cold start (`com.boldukaan.bol_dukaan`), microphone runtime permission & Settings recovery, Hindi/Hinglish offline Google Speech packs (`DeviceSpeechService`), live Sarvam STT WAV upload & TTS playback + echo timing, multi-turn voice clarify/correct, real camera capture & `<= 512 KiB` private photo upload, end-to-end S3 journey, TalkBack + `1.3x`–`2.0x` OS font scaling + profile-mode memory/jank, offline/Airplane Mode recovery, and screen-recorded demo video.
+   - Clean APK install & cold start (`com.karigar.teammate`), microphone runtime permission & Settings recovery, Hindi/Hinglish offline Google Speech packs (`DeviceSpeechService`), live Sarvam STT WAV upload & TTS playback + echo timing, multi-turn voice clarify/correct, real camera capture & `<= 512 KiB` private photo upload, end-to-end S3 journey, TalkBack + `1.3x`–`2.0x` OS font scaling + profile-mode memory/jank, offline/Airplane Mode recovery, and screen-recorded demo video.
 2. **Pre-Production Hardening (Out of Scope for Dev Branch):**
    - Have a native Marathi speaker review `lib/l10n/app_mr.arb`.
    - Provision a separate **production Supabase project** (never `karigar-dev`) with email confirmation enabled, separate API keys/HMAC secret, and `.env.prod.json`.

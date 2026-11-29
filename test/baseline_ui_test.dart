@@ -175,7 +175,7 @@ void main() {
 
     expect(find.text('Demo orders'), findsOneWidget);
 
-    await _tap(tester, find.text('Shop'));
+    await _tap(tester, find.text('Profile'));
     await _tap(tester, find.text('Open the marketplace'));
     expect(find.text('Explore the market'), findsOneWidget);
   });

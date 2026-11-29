@@ -30,7 +30,7 @@ gradle.taskGraph.whenReady {
 }
 
 android {
-    namespace = "com.boldukaan.bol_dukaan"
+    namespace = "com.karigar.teammate"
     compileSdk = flutter.compileSdkVersion
     ndkVersion = flutter.ndkVersion
 
@@ -40,8 +40,8 @@ android {
     }
 
     defaultConfig {
-        // Preserve the prototype install identity and its local data across the rebrand.
-        applicationId = "com.boldukaan.bol_dukaan"
+        // Give the teammate build its own Android install and app data.
+        applicationId = "com.karigar.teammate"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
         minSdk = flutter.minSdkVersion

@@ -18,9 +18,9 @@
 
 ### Environment & toolchain
 
-- **Flutter**: `3.50.1` (`stable`) at `/Users/akshatjain/Developer/bol-dukaan-toolchain/flutter`
+- **Flutter**: `3.50.1` (`stable`)
 - **Dart**: `3.14.0`
-- **Android SDK**: `/Users/akshatjain/Developer/bol-dukaan-toolchain/android` (Android SDK `36.0.0`, configured in `android/local.properties`)
+- **Android SDK**: `36.0.0` (configured in `android/local.properties`)
 - **JDK**: OpenJDK `25.0.1` (Temurin-25.0.1+8)
 
 ### Automated checks

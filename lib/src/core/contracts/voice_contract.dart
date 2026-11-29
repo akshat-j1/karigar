@@ -223,7 +223,7 @@ class VoiceMetricCard {
   final String value;
 }
 
-/// Financial and numeric bounds derived from Bol Dukaan production guardrails.
+/// Financial and numeric bounds for spoken actions.
 abstract final class SpokenAmountGuardrail {
   static const int maxRupees = 10000000; // ₹1 crore
   static const int maxQuantity = 100000;

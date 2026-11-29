@@ -30,7 +30,7 @@ Visual Studio's C++ toolchain is only required for Windows desktop builds. VS Co
 ## 2. Get the code and run the baseline
 
 ```sh
-git clone <repo-url> karigar && cd karigar
+cd karigar
 flutter pub get          # also generates l10n (flutter.generate: true)
 dart format --output=none --set-exit-if-changed lib test
 flutter analyze
@@ -55,7 +55,7 @@ Wireless debugging works too (`adb pair`, `adb connect`) if you have no cable.
 
 ## 4. Supabase (Phase 1)
 
-One person creates the project; everyone else gets the URL and anon key from them (never the service-role key).
+The teammate export already contains the public client configuration for `karigar-dev`. For normal app development, follow the run instructions in [README.md](../README.md). The following provisioning steps are for maintainers setting up a separate Supabase project.
 
 1. https://supabase.com → New project (region near India, e.g. Mumbai if offered). Save the database password in your password manager.
 2. Copy the **Project URL** and the **publishable key** or **legacy anon public key**. Enter the public key under `SUPABASE_ANON_KEY` in the app's build configuration. [Supabase API keys](https://supabase.com/docs/guides/getting-started/api-keys)
@@ -95,15 +95,15 @@ Without the two configured values, or with the placeholders above, the app opens
 
 ### Verify the database locally
 
-Use Docker and the Supabase CLI to start a new local stack. The scripts roll their fixtures back. Run them against a disposable database with `psql` available:
+Use Docker and the Supabase CLI to start a new local stack. Use the local database password printed by the CLI if psql prompts. The scripts roll their fixtures back. Run them against a disposable database with `psql` available:
 
 ```sh
 npx supabase start
-psql postgresql://postgres:postgres@127.0.0.1:54322/postgres -v ON_ERROR_STOP=1 -f supabase/tests/rls.sql
-psql postgresql://postgres:postgres@127.0.0.1:54322/postgres -v ON_ERROR_STOP=1 -f supabase/tests/storage_rls.sql
-psql postgresql://postgres:postgres@127.0.0.1:54322/postgres -v ON_ERROR_STOP=1 -f supabase/tests/seller_tools.sql
-psql postgresql://postgres:postgres@127.0.0.1:54322/postgres -v ON_ERROR_STOP=1 -f supabase/tests/voice_actions.sql
-psql postgresql://postgres:postgres@127.0.0.1:54322/postgres -v ON_ERROR_STOP=1 -f supabase/tests/social_rls.sql
+psql postgresql://postgres@127.0.0.1:54322/postgres -v ON_ERROR_STOP=1 -f supabase/tests/rls.sql
+psql postgresql://postgres@127.0.0.1:54322/postgres -v ON_ERROR_STOP=1 -f supabase/tests/storage_rls.sql
+psql postgresql://postgres@127.0.0.1:54322/postgres -v ON_ERROR_STOP=1 -f supabase/tests/seller_tools.sql
+psql postgresql://postgres@127.0.0.1:54322/postgres -v ON_ERROR_STOP=1 -f supabase/tests/voice_actions.sql
+psql postgresql://postgres@127.0.0.1:54322/postgres -v ON_ERROR_STOP=1 -f supabase/tests/social_rls.sql
 ```
 
 If reusing a stack or verifying against hosted dev (`karigar-dev`), use `supabase migration list --local` (or `--remote`) to check it has all 20 migrations through `20261128002000_profile_language_marathi.sql`. Apply pending migrations with `supabase db push --local` (or `--remote`). [Supabase local development](https://supabase.com/docs/guides/local-development/cli-workflows)
@@ -146,7 +146,7 @@ npx supabase secrets list                           # names/digests only; confir
 
 ## 7. Release signing & environments (Phase 6)
 
-`android/app/build.gradle.kts` preserves `applicationId = "com.boldukaan.bol_dukaan"` and reads external release signing metadata from gitignored `android/key.properties`. Debug builds (`flutter build apk --debug`) continue using the Android debug keystore without requiring `key.properties`, while release builds fail explicitly if `android/key.properties` or its keystore is missing instead of silently signing with debug keys.
+`android/app/build.gradle.kts` uses `applicationId = "com.karigar.teammate"` in this export and reads external release signing metadata from gitignored `android/key.properties`. Debug builds (`flutter build apk --debug`) continue using the Android debug keystore without requiring `key.properties`, while release builds fail explicitly if `android/key.properties` or its keystore is missing instead of silently signing with debug keys.
 
 ### Generate and back up a release keystore
 

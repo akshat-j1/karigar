@@ -14,9 +14,9 @@
 - **Persistence**: Language selection persists as explicit `'language_code'` (`'en'`, `'hi'`, `'mr'`) in `SharedPreferences` (automatically migrating legacy `'hindi'` boolean preferences) and in `profiles.preferred_language` (`check (preferred_language in ('en', 'hi', 'mr'))`) across Buyer Mode and Seller Studio.
 - **Formatting**: `rupees(amount, languageCode: ...)` formats INR amounts with `intl` Indian digit grouping (`₹1,24,900`) and tabular Latin digits.
 
-## Four-capability matrix & Bol Dukaan registry alignment
+## Four-capability matrix
 
-`LanguageCapabilities` (`lib/src/core/localization/language_capabilities.dart`) mirrors Bol Dukaan's central `LOCALE_REGISTRY` (`bcp47Tag`, `ScriptFamily`, `isFeatureFlagged`, `isBeta`) while tracking Karigar's four capabilities independently and disabling unverified voice entry points in UI (`supportsVoiceCapture`, `supportsAiAssistant`, `supportsTextToSpeech`):
+`LanguageCapabilities` (`lib/src/core/localization/language_capabilities.dart`) tracks Karigar's four capabilities independently and disables unverified voice entry points in UI (`supportsVoiceCapture`, `supportsAiAssistant`, `supportsTextToSpeech`):
 
 | Language | Code | BCP-47 | Script | UI (Flutter ARB) | Speech-to-Text | AI Response | Text-to-Speech |
 | --- | --- | --- | --- | --- | --- | --- | --- |

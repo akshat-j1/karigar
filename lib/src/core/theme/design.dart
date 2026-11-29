@@ -7,13 +7,16 @@ import '../contracts/product.dart';
 import '../localization/language_capabilities.dart';
 import '../localization/localized_labels.dart';
 
-const cream = Color(0xfffaf3e9);
-const paper = Color(0xfffffbf5);
-const ink = Color(0xff292019);
-const muted = Color(0xff67574c);
-const rust = Color(0xff9d3e24);
-const sand = Color(0xfff3dfcf);
-const sage = Color(0xffdae4d7);
+const cream = Color(0xfffbf3eb);
+const paper = Color(0xfffffbf6);
+const ink = Color(0xff241a16);
+const muted = Color(0xff76645a);
+const rust = Color(0xffa34425);
+const rustDark = Color(0xff7f2e18);
+const peach = Color(0xffffe4d6);
+const sand = Color(0xfff4dfd0);
+const sage = Color(0xffdce9d9);
+const plum = Color(0xff514966);
 
 /// Consistent layout spacing tokens.
 abstract final class AppSpacing {
@@ -88,20 +91,61 @@ ThemeData marketTheme() {
     appBarTheme: const AppBarTheme(
       backgroundColor: cream,
       foregroundColor: ink,
+      elevation: 0,
+      surfaceTintColor: Colors.transparent,
     ),
     navigationBarTheme: const NavigationBarThemeData(
       backgroundColor: paper,
-      indicatorColor: sand,
+      indicatorColor: peach,
+      elevation: 0,
+    ),
+    cardTheme: CardThemeData(
+      color: paper,
+      elevation: 0,
+      margin: EdgeInsets.zero,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(AppRadii.card),
+        side: const BorderSide(color: Color(0x12a34425)),
+      ),
     ),
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
       fillColor: paper,
+      contentPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 15),
       border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(AppRadii.feature),
-        borderSide: BorderSide.none,
+        borderRadius: BorderRadius.circular(28),
+        borderSide: const BorderSide(color: Color(0xffe8d8cc)),
+      ),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(28),
+        borderSide: const BorderSide(color: Color(0xffe8d8cc)),
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(28),
+        borderSide: const BorderSide(color: rust, width: 1.4),
       ),
     ),
-    textTheme: base.textTheme.apply(bodyColor: ink, displayColor: ink),
+    filledButtonTheme: FilledButtonThemeData(
+      style: FilledButton.styleFrom(
+        backgroundColor: rust,
+        foregroundColor: Colors.white,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
+      ),
+    ),
+    textTheme: base.textTheme.apply(bodyColor: ink, displayColor: ink).copyWith(
+      headlineLarge: base.textTheme.headlineLarge?.copyWith(
+        fontFamily: 'serif',
+        fontWeight: FontWeight.w700,
+      ),
+      headlineMedium: base.textTheme.headlineMedium?.copyWith(
+        fontFamily: 'serif',
+        fontWeight: FontWeight.w700,
+      ),
+      titleLarge: base.textTheme.titleLarge?.copyWith(
+        fontWeight: FontWeight.w800,
+      ),
+    ),
   );
 }
 
@@ -314,7 +358,7 @@ class MarketBrandHeader extends StatelessWidget {
             if (compactHeader) ...[
               Row(
                 children: [
-                  const BrandMark(),
+                  const BolDukaanMark(),
                   const SizedBox(width: 10),
                   Expanded(child: brandTitle),
                 ],
@@ -329,7 +373,7 @@ class MarketBrandHeader extends StatelessWidget {
             ] else
               Row(
                 children: [
-                  const BrandMark(),
+                  const BolDukaanMark(),
                   const SizedBox(width: 10),
                   Expanded(child: brandTitle),
                   ...actions,
@@ -473,5 +517,289 @@ class AppErrorState extends StatelessWidget {
         ],
       ),
     ),
+  );
+}
+
+
+/// One visual bottom-navigation treatment shared by Buyer and Seller mode.
+/// Four destinations sit around a larger, always-visible voice action.
+class MarketBottomAction {
+  const MarketBottomAction({
+    required this.label,
+    required this.icon,
+    required this.selectedIcon,
+    required this.onTap,
+    this.selected = false,
+    this.tooltip,
+  });
+
+  final String label;
+  final IconData icon;
+  final IconData selectedIcon;
+  final VoidCallback onTap;
+  final bool selected;
+  final String? tooltip;
+}
+
+class MarketBottomBar extends StatelessWidget {
+  const MarketBottomBar({
+    super.key,
+    required this.actions,
+    required this.onVoice,
+    required this.voiceTooltip,
+  }) : assert(actions.length == 4);
+
+  final List<MarketBottomAction> actions;
+  final VoidCallback onVoice;
+  final String voiceTooltip;
+
+  @override
+  Widget build(BuildContext context) => DecoratedBox(
+    decoration: BoxDecoration(
+      color: paper.withValues(alpha: 0.98),
+      borderRadius: const BorderRadius.vertical(top: Radius.circular(26)),
+      boxShadow: const [
+        BoxShadow(
+          color: Color(0x18000000),
+          blurRadius: 18,
+          offset: Offset(0, -5),
+        ),
+      ],
+    ),
+    child: SafeArea(
+      top: false,
+      minimum: const EdgeInsets.only(bottom: 3),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(10, 7, 10, 3),
+        child: SizedBox(
+          height: 68,
+          child: Row(
+            children: [
+              Expanded(child: _MarketNavItem(action: actions[0])),
+              Expanded(child: _MarketNavItem(action: actions[1])),
+              SizedBox(
+                width: 70,
+                child: Center(
+                  child: Transform.translate(
+                    offset: const Offset(0, -8),
+                    child: Semantics(
+                      button: true,
+                      label: voiceTooltip,
+                      child: Tooltip(
+                        message: voiceTooltip,
+                        child: Material(
+                          color: Colors.transparent,
+                          child: InkWell(
+                            onTap: onVoice,
+                            customBorder: const CircleBorder(),
+                            child: Container(
+                              width: 66,
+                              height: 66,
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                gradient: const LinearGradient(
+                                  begin: Alignment.topLeft,
+                                  end: Alignment.bottomRight,
+                                  colors: [Color(0xffd8754c), rustDark],
+                                ),
+                                border: Border.all(
+                                  color: const Color(0xfffff7f0),
+                                  width: 4,
+                                ),
+                                boxShadow: const [
+                                  BoxShadow(
+                                    color: Color(0x33873a21),
+                                    blurRadius: 16,
+                                    offset: Offset(0, 5),
+                                  ),
+                                ],
+                              ),
+                              child: const Icon(
+                                Icons.mic_rounded,
+                                color: Colors.white,
+                                size: 30,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              Expanded(child: _MarketNavItem(action: actions[2])),
+              Expanded(child: _MarketNavItem(action: actions[3])),
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
+class _MarketNavItem extends StatelessWidget {
+  const _MarketNavItem({required this.action});
+
+  final MarketBottomAction action;
+
+  @override
+  Widget build(BuildContext context) => Tooltip(
+    message: action.tooltip ?? action.label,
+    child: InkWell(
+      onTap: action.onTap,
+      borderRadius: BorderRadius.circular(20),
+      child: AnimatedContainer(
+        duration: motionDuration(context, const Duration(milliseconds: 180)),
+        margin: const EdgeInsets.symmetric(horizontal: 2),
+        decoration: BoxDecoration(
+          color: action.selected ? peach : Colors.transparent,
+          borderRadius: BorderRadius.circular(20),
+        ),
+        padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 5),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              action.selected ? action.selectedIcon : action.icon,
+              size: 24,
+              color: action.selected ? rustDark : ink,
+            ),
+            const SizedBox(height: 2),
+            Text(
+              action.label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: 11,
+                height: 1.1,
+                fontWeight: action.selected ? FontWeight.w800 : FontWeight.w500,
+                color: action.selected ? rustDark : ink,
+              ),
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
+}
+
+/// A small pot-shaped symbol that ties the marketplace identity to its craft.
+class BolDukaanMark extends StatelessWidget {
+  const BolDukaanMark({super.key, this.light = false, this.size = 42});
+
+  final bool light;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) => SizedBox.square(
+    dimension: size,
+    child: CustomPaint(
+      painter: _BolDukaanPotPainter(light: light),
+    ),
+  );
+}
+
+class _BolDukaanPotPainter extends CustomPainter {
+  const _BolDukaanPotPainter({required this.light});
+
+  final bool light;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final scale = size.width / 42;
+    canvas.save();
+    canvas.scale(scale, size.height / 42);
+
+    final body = Path()
+      ..moveTo(12, 13)
+      ..lineTo(30, 13)
+      ..cubicTo(30, 19, 36, 23, 35, 29)
+      ..cubicTo(34, 37, 8, 37, 7, 29)
+      ..cubicTo(6, 23, 12, 19, 12, 13)
+      ..close();
+    final bodyPaint = Paint()
+      ..shader = LinearGradient(
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+        colors: light
+            ? [Colors.white, const Color(0xfff4ddd0)]
+            : [const Color(0xffffa05f), const Color(0xffb34c27), rustDark],
+      ).createShader(const Rect.fromLTWH(5, 12, 33, 26));
+    canvas.drawPath(body, bodyPaint);
+
+    final rimPaint = Paint()
+      ..color = light ? Colors.white : const Color(0xffe8a06d);
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        const Rect.fromLTWH(10, 10, 22, 6),
+        const Radius.circular(3),
+      ),
+      rimPaint,
+    );
+    canvas.drawOval(
+      const Rect.fromLTWH(12, 10, 18, 4),
+      Paint()..color = light ? rustDark.withValues(alpha: 0.35) : rustDark,
+    );
+
+    final ornament = Paint()
+      ..color = light ? rustDark.withValues(alpha: 0.55) : const Color(0xffffd6b6)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.15
+      ..strokeCap = StrokeCap.round;
+    final band = Path()
+      ..moveTo(10, 25)
+      ..quadraticBezierTo(21, 29, 32, 25);
+    canvas.drawPath(band, ornament);
+    canvas.drawCircle(const Offset(15, 29), 1.05, Paint()..color = ornament.color);
+    canvas.drawCircle(const Offset(21, 30), 1.05, Paint()..color = ornament.color);
+    canvas.drawCircle(const Offset(27, 29), 1.05, Paint()..color = ornament.color);
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(covariant _BolDukaanPotPainter oldDelegate) =>
+      oldDelegate.light != light;
+}
+
+/// A visual brand lock-up used by the two marketplace homes.
+class BolDukaanBrand extends StatelessWidget {
+  const BolDukaanBrand({super.key, this.compact = false});
+
+  final bool compact;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      const BolDukaanMark(),
+      const SizedBox(width: 9),
+      Flexible(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              'Bol Dukaan',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                color: rustDark,
+                fontFamily: 'serif',
+                fontWeight: FontWeight.w800,
+                height: 1.0,
+              ),
+            ),
+            if (!compact)
+              const Text(
+                'India’s Handmade Community',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(color: ink, fontSize: 11, height: 1.2),
+              ),
+          ],
+        ),
+      ),
+    ],
   );
 }

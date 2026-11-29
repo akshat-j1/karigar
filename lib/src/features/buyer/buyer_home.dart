@@ -25,6 +25,7 @@ class BuyerHome extends StatefulWidget {
 
 class _BuyerHomeState extends State<BuyerHome> {
   final search = TextEditingController();
+  final searchFocus = FocusNode();
   int tab = 0;
   Category? category;
   bool followingOnly = false;
@@ -58,6 +59,7 @@ class _BuyerHomeState extends State<BuyerHome> {
   void dispose() {
     widget.store.removeListener(_onStoreChanged);
     search.dispose();
+    searchFocus.dispose();
     super.dispose();
   }
 
@@ -178,12 +180,12 @@ class _BuyerHomeState extends State<BuyerHome> {
         child: Column(
           children: [
             Padding(
-              padding: const EdgeInsets.fromLTRB(20, 14, 20, 12),
+              padding: const EdgeInsets.fromLTRB(16, 11, 12, 8),
               child: _header(context, l10n),
             ),
             if (tab == 0)
               Padding(
-                padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
                 child: _filterControls(context, l10n),
               ),
             Expanded(
@@ -209,7 +211,7 @@ class _BuyerHomeState extends State<BuyerHome> {
                       ),
                     if (tab == 0)
                       SliverPadding(
-                        padding: const EdgeInsets.fromLTRB(20, 4, 20, 18),
+                        padding: const EdgeInsets.fromLTRB(16, 5, 16, 16),
                         sliver: SliverToBoxAdapter(
                           child: _promoAndHeading(context, l10n),
                         ),
@@ -289,12 +291,15 @@ class _BuyerHomeState extends State<BuyerHome> {
                       )
                     else if (showSkeletons)
                       SliverPadding(
-                        padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
+                        padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
                         sliver: SliverMasonryGrid.count(
-                          crossAxisCount:
-                              MediaQuery.sizeOf(context).width >= 720 ? 3 : 2,
-                          mainAxisSpacing: 14,
-                          crossAxisSpacing: 12,
+                          crossAxisCount: switch (MediaQuery.sizeOf(context).width) {
+                            >= 900 => 4,
+                            >= 400 => 3,
+                            _ => 2,
+                          },
+                          mainAxisSpacing: 12,
+                          crossAxisSpacing: 10,
                           childCount: 4,
                           itemBuilder: (context, index) => _CatalogSkeletonTile(
                             aspectRatio: index.isEven ? 0.82 : 1.0,
@@ -326,12 +331,15 @@ class _BuyerHomeState extends State<BuyerHome> {
                       )
                     else
                       SliverPadding(
-                        padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
+                        padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
                         sliver: SliverMasonryGrid.count(
-                          crossAxisCount:
-                              MediaQuery.sizeOf(context).width >= 720 ? 3 : 2,
-                          mainAxisSpacing: 14,
-                          crossAxisSpacing: 12,
+                          crossAxisCount: switch (MediaQuery.sizeOf(context).width) {
+                            >= 900 => 4,
+                            >= 400 => 3,
+                            _ => 2,
+                          },
+                          mainAxisSpacing: 12,
+                          crossAxisSpacing: 10,
                           childCount: items.length,
                           itemBuilder: (context, index) {
                             final item = items[index];
@@ -438,7 +446,7 @@ class _BuyerHomeState extends State<BuyerHome> {
                         !followingOnly &&
                         store.featuredStudios.isNotEmpty)
                       SliverPadding(
-                        padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
+                        padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
                         sliver: SliverToBoxAdapter(
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
@@ -478,46 +486,64 @@ class _BuyerHomeState extends State<BuyerHome> {
           ],
         ),
       ),
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: tab,
-        onDestinationSelected: (index) => setState(() => tab = index),
-        destinations: [
-          NavigationDestination(
-            icon: const Icon(Icons.explore_outlined),
-            label: l10n.navDiscover,
+      bottomNavigationBar: MarketBottomBar(
+        voiceTooltip: l10n.voiceSearchTooltip,
+        onVoice: voiceSearch,
+        actions: [
+          MarketBottomAction(
+            label: store.languageCode == 'hi' ? 'होम' : 'Home',
+            icon: Icons.home_outlined,
+            selectedIcon: Icons.home_rounded,
+            selected: tab == 0,
+            onTap: () => setState(() => tab = 0),
           ),
-          NavigationDestination(
-            icon: const Icon(Icons.favorite_border),
+          MarketBottomAction(
             label: l10n.navSaved,
+            icon: Icons.explore_outlined,
+            selectedIcon: Icons.explore,
+            selected: tab == 1,
+            onTap: () => setState(() => tab = 1),
           ),
-          NavigationDestination(
-            icon: const Icon(Icons.person_outline),
+          MarketBottomAction(
+            label: store.languageCode == 'hi' ? 'क्रिएटर हब' : 'Creator Hub',
+            icon: Icons.add_business_outlined,
+            selectedIcon: Icons.add_business,
+            onTap: () => store.switchTo(Experience.seller),
+          ),
+          MarketBottomAction(
             label: l10n.navProfile,
+            icon: Icons.person_outline,
+            selectedIcon: Icons.person,
+            selected: tab == 2,
+            onTap: () => setState(() => tab = 2),
           ),
         ],
       ),
     );
   }
 
-  Widget _header(BuildContext context, AppLocalizations l10n) =>
-      MarketBrandHeader(
-        title: l10n.appTitle,
-        subtitle: l10n.buyerTagline,
-        badge: store.isDemo ? l10n.localDemoLabel : null,
-        actions: [
-          CartIconButton(store: store, onTap: openCart),
-          if (!store.isDemo)
-            IconButton(
-              onPressed: store.isRefreshing ? null : store.refresh,
-              tooltip: l10n.refreshButton,
-              icon: const Icon(Icons.refresh),
-            ),
-          LanguageMenu(
-            languageCode: store.languageCode,
-            onSelected: store.setLanguageCode,
+  Widget _header(BuildContext context, AppLocalizations l10n) => LayoutBuilder(
+    builder: (context, constraints) => Row(
+      children: [
+        Expanded(
+          child: BolDukaanBrand(compact: constraints.maxWidth < 380),
+        ),
+        LanguageMenu(
+          languageCode: store.languageCode,
+          compact: constraints.maxWidth < 380,
+          onSelected: store.setLanguageCode,
+        ),
+        CartIconButton(store: store, onTap: openCart),
+        IconButton(
+          onPressed: () => ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text(l10n.refreshButton)),
           ),
-        ],
-      );
+          tooltip: l10n.refreshButton,
+          icon: const Icon(Icons.notifications_none_rounded),
+        ),
+      ],
+    ),
+  );
 
   Future<void> _signOut(AppLocalizations l10n) async {
     try {
@@ -538,11 +564,12 @@ class _BuyerHomeState extends State<BuyerHome> {
           Expanded(
             child: TextField(
               controller: search,
+              focusNode: searchFocus,
               onChanged: (_) => setState(() {}),
               textInputAction: TextInputAction.search,
               decoration: InputDecoration(
                 hintText: l10n.searchHint,
-                prefixIcon: const Icon(Icons.search),
+                prefixIcon: const Icon(Icons.search_rounded, size: 26),
                 suffixIcon: search.text.isEmpty
                     ? null
                     : IconButton(
@@ -554,43 +581,112 @@ class _BuyerHomeState extends State<BuyerHome> {
             ),
           ),
           const SizedBox(width: 8),
-          IconButton.filled(
-            onPressed: voiceSearch,
-            tooltip: l10n.voiceSearchTooltip,
-            icon: const Icon(Icons.mic_none),
+          Container(
+            width: 54,
+            height: 54,
+            decoration: const BoxDecoration(
+              shape: BoxShape.circle,
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [Color(0xffed8a5f), rustDark],
+              ),
+              boxShadow: [
+                BoxShadow(
+                  color: Color(0x2c9d4526),
+                  blurRadius: 10,
+                  offset: Offset(0, 4),
+                ),
+              ],
+            ),
+            child: IconButton(
+              onPressed: voiceSearch,
+              tooltip: l10n.voiceSearchTooltip,
+              color: Colors.white,
+              icon: const Icon(Icons.mic_rounded, size: 27),
+            ),
           ),
         ],
       ),
-      const SizedBox(height: 10),
-      SingleChildScrollView(
-        scrollDirection: Axis.horizontal,
-        child: Row(
+      const SizedBox(height: 12),
+      SizedBox(
+        height: 102,
+        child: ListView(
+          scrollDirection: Axis.horizontal,
           children: [
-            for (final filter in [null, ...Category.values])
-              Padding(
-                padding: const EdgeInsets.only(right: 8),
-                child: ChoiceChip(
-                  label: Text(
-                    filter == null
-                        ? l10n.allCraftsFilter
-                        : categoryLabel(l10n, filter),
-                  ),
-                  selected: !followingOnly && category == filter,
-                  onSelected: (_) => setState(() {
-                    category = filter;
-                    if (filter == null) followingOnly = false;
-                  }),
+            _CraftCategoryCard(
+              label: l10n.allCraftsFilter,
+              symbol: '▦',
+              selected: category == null && !followingOnly,
+              onTap: () => setState(() {
+                category = null;
+                followingOnly = false;
+              }),
+            ),
+            const SizedBox(width: 9),
+            _CraftCategoryCard(
+              label: l10n.categoryPottery,
+              symbol: '🏺',
+              selected: category == Category.pottery,
+              onTap: () => setState(() {
+                category = Category.pottery;
+                followingOnly = false;
+              }),
+            ),
+            const SizedBox(width: 9),
+            _CraftCategoryCard(
+              label: store.languageCode == 'hi' ? 'हथकरघा' : 'Handloom',
+              symbol: '🧶',
+              selected: false,
+              onTap: () => setState(() {
+                category = Category.textiles;
+                followingOnly = false;
+              }),
+            ),
+            const SizedBox(width: 9),
+            _CraftCategoryCard(
+              label: l10n.categoryTextiles,
+              symbol: '🥻',
+              selected: category == Category.textiles,
+              onTap: () => setState(() {
+                category = Category.textiles;
+                followingOnly = false;
+              }),
+            ),
+            const SizedBox(width: 9),
+            _CraftCategoryCard(
+              label: l10n.categoryDecor,
+              symbol: '🪔',
+              selected: category == Category.decor,
+              onTap: () => setState(() {
+                category = Category.decor;
+                followingOnly = false;
+              }),
+            ),
+            const SizedBox(width: 9),
+            _CraftCategoryCard(
+              label: store.languageCode == 'hi' ? 'चित्रकला' : 'Art',
+              symbol: '🎨',
+              selected: false,
+              onTap: () => setState(() {
+                category = Category.decor;
+                followingOnly = false;
+              }),
+            ),
+            const SizedBox(width: 8),
+            Center(
+              child: FilterChip(
+                avatar: Icon(
+                  followingOnly ? Icons.favorite : Icons.favorite_border,
+                  size: 16,
+                  color: rust,
                 ),
+                label: Text(l10n.followingFilterLabel),
+                selected: followingOnly,
+                onSelected: (value) => setState(() => followingOnly = value),
+                backgroundColor: paper,
+                selectedColor: peach,
               ),
-            FilterChip(
-              avatar: Icon(
-                followingOnly ? Icons.favorite : Icons.favorite_border,
-                size: 16,
-                color: rust,
-              ),
-              label: Text(l10n.followingFilterLabel),
-              selected: followingOnly,
-              onSelected: (value) => setState(() => followingOnly = value),
             ),
           ],
         ),
@@ -604,46 +700,153 @@ class _BuyerHomeState extends State<BuyerHome> {
         children: [
           if (search.text.trim().isEmpty && category == null) ...[
             ClipRRect(
-              borderRadius: BorderRadius.circular(AppRadii.feature),
-              child: Stack(
-                children: [
-                  const Positioned.fill(child: CraftPhoto('hero')),
-                  const Positioned.fill(
-                    child: DecoratedBox(
+              borderRadius: BorderRadius.circular(26),
+              child: SizedBox(
+                height: 196,
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    const CraftPhoto('hero', alignment: Alignment.center),
+                    const DecoratedBox(
                       decoration: BoxDecoration(
                         gradient: LinearGradient(
-                          colors: [Color(0xe5251710), Color(0x22251710)],
+                          begin: Alignment.centerLeft,
+                          end: Alignment.centerRight,
+                          colors: [Color(0xe52b170f), Color(0x182b170f)],
+                          stops: [0.0, 0.88],
                         ),
                       ),
                     ),
-                  ),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 20,
-                      vertical: 26,
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(22, 22, 100, 30),
+                      child: Align(
+                        alignment: Alignment.centerLeft,
+                        child: Text(
+                          l10n.heroBannerTitle,
+                          style: Theme.of(context).textTheme.headlineMedium
+                              ?.copyWith(
+                                color: Colors.white,
+                                fontFamily: 'serif',
+                                fontSize: 29,
+                                height: 1.12,
+                              ),
+                        ),
+                      ),
                     ),
-                    child: Text(
-                      l10n.heroBannerTitle,
-                      style: Theme.of(context).textTheme.headlineMedium
-                          ?.copyWith(
-                            color: Colors.white,
-                            fontFamily: 'serif',
-                            height: 1.15,
-                          ),
+                    Positioned(
+                      left: 24,
+                      bottom: 20,
+                      child: Container(
+                        width: 92,
+                        height: 4,
+                        decoration: BoxDecoration(
+                          color: const Color(0xffe8794b),
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                      ),
                     ),
-                  ),
-                ],
+                    Positioned(
+                      bottom: 15,
+                      right: 0,
+                      left: 0,
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          for (var index = 0; index < 3; index++)
+                            Container(
+                              width: 9,
+                              height: 9,
+                              margin: const EdgeInsets.symmetric(horizontal: 3),
+                              decoration: BoxDecoration(
+                                color: Colors.white.withValues(
+                                  alpha: index == 0 ? 1 : 0.55,
+                                ),
+                                shape: BoxShape.circle,
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
-            const SizedBox(height: 20),
+            const SizedBox(height: 18),
           ],
-          Text(
-            l10n.exploreMarketHeading,
-            style: Theme.of(context).textTheme.titleLarge
-                ?.copyWith(fontWeight: FontWeight.bold),
+          Padding(
+            padding: const EdgeInsets.only(left: 2, bottom: 2),
+            child: Text(
+              l10n.exploreMarketHeading,
+              style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                fontWeight: FontWeight.w800,
+                fontFamily: 'serif',
+              ),
+            ),
           ),
         ],
       );
+
+}
+
+
+class _CraftCategoryCard extends StatelessWidget {
+  const _CraftCategoryCard({
+    required this.label,
+    required this.symbol,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String label;
+  final String symbol;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Material(
+    color: selected ? peach : const Color(0xffffeee4),
+    borderRadius: BorderRadius.circular(22),
+    child: InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(22),
+      child: Container(
+        width: 88,
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(22),
+          border: Border.all(
+            color: selected ? const Color(0xffe8a180) : Colors.transparent,
+          ),
+        ),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Text(
+              symbol,
+              style: TextStyle(
+                fontSize: symbol == '▦' ? 32 : 30,
+                color: rustDark,
+                height: 1.2,
+              ),
+            ),
+            const SizedBox(height: 5),
+            Text(
+              label,
+              maxLines: 2,
+              textAlign: TextAlign.center,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                color: ink,
+                fontSize: 11,
+                height: 1.15,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
 }
 
 class _CatalogSkeletonTile extends StatelessWidget {

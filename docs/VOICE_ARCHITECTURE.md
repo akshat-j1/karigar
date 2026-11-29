@@ -1,8 +1,8 @@
 # Voice Architecture
 
-## Lessons adapted from Bol Dukaan (`bol-dukaan` web app)
+## Voice design patterns
 
-Source-level audit of `https://github.com/akshat-j1/bol-dukaan` identified proven server-side patterns that Karigar's Flutter contracts now support without importing browser-only code (`MediaRecorder`, `AudioContext`/`AnalyserNode`, `window.SpeechRecognition`, `SpeechSynthesis`, HTML `<canvas>`):
+Karigar's Flutter contracts support these voice patterns:
 
 1. **Three progressive interaction levels (`VoiceCapabilityLevel`)**:
    - `basicCommand`: Single-turn command/search with typed fallback (active locally).
