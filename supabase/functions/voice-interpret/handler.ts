@@ -13,6 +13,10 @@ import {
   type Slots,
   spokenNumbers,
   validAmount,
+<<<<<<< HEAD
+  isConversationCancel,
+=======
+>>>>>>> origin/main
 } from "../_shared/intents.ts";
 
 const requirements: Record<MutationIntent, Field[]> = {
@@ -115,6 +119,22 @@ export async function interpret(request: Request, context: VoiceContext) {
   const previous = continuation === undefined || continuation === null
     ? null
     : await loadPending(context, continuation);
+<<<<<<< HEAD
+  if (isConversationCancel(transcript)) {
+    if (previous?.id) {
+      await context.db("rpc/cancel_pending_voice_action", {
+        p_id: previous.id,
+      }, true);
+    }
+    return {
+      kind: "cancelled",
+      intent: "unknown",
+      conversationToken: null,
+      simpleMode: true,
+    };
+  }
+=======
+>>>>>>> origin/main
   if (previous && input.scope !== "seller") {
     throw new VoiceError(400, "invalid_scope");
   }

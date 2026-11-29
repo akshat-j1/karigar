@@ -514,6 +514,21 @@ abstract class AppLocalizations {
   /// **'Today’s simulated sales are {amount}.'**
   String voiceEarnings(String amount);
 
+<<<<<<< HEAD
+  /// No description provided for @voiceMonthlySales.
+  ///
+  /// In en, this message translates to:
+  /// **'This month’s sales are {amount}.'**
+  String voiceMonthlySales(String amount);
+
+  /// No description provided for @voiceDraftCancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'Draft cancelled.'**
+  String get voiceDraftCancelled;
+
+=======
+>>>>>>> origin/main
   /// No description provided for @refreshButton.
   ///
   /// In en, this message translates to:
@@ -715,13 +730,21 @@ abstract class AppLocalizations {
   /// No description provided for @useAccount.
   ///
   /// In en, this message translates to:
+<<<<<<< HEAD
+  /// **'Use a Karigar account'**
+=======
   /// **'Use a Bol Dukaan account'**
+>>>>>>> origin/main
   String get useAccount;
 
   /// No description provided for @appTitle.
   ///
   /// In en, this message translates to:
+<<<<<<< HEAD
+  /// **'Karigar'**
+=======
   /// **'Bol Dukaan'**
+>>>>>>> origin/main
   String get appTitle;
 
   /// No description provided for @welcomeHeadline.

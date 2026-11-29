@@ -69,6 +69,11 @@
   "voiceHandsFree": "हँड्स-फ्री ऐकणे",
   "voiceClarify": "{field} काय आहे?",
   "voiceEarnings": "आजची नमुना विक्री {amount} आहे.",
+<<<<<<< HEAD
+  "voiceMonthlySales": "या महिन्यातील विक्री {amount} आहे.",
+  "voiceDraftCancelled": "मसुदा रद्द केला.",
+=======
+>>>>>>> origin/main
   "refreshButton": "रिफ्रेश करा",
   "refreshError": "सामायिक डेटा रिफ्रेश करता आला नाही. पुन्हा प्रयत्न करा.",
   "buyerOrdersEmpty": "तुमचे डेमो ऑर्डर येथे दिसतील.",
@@ -102,8 +107,13 @@
   "signUp": "साइन अप करा",
   "signOut": "साइन आउट करा",
   "continueInDemo": "डेमो मोडमध्ये सुरू ठेवा",
+<<<<<<< HEAD
+  "useAccount": "कारीगर खाते वापरा",
+  "appTitle": "कारीगर",
+=======
   "useAccount": "बोल दुकान खाते वापरा",
   "appTitle": "Bol Dukaan",
+>>>>>>> origin/main
   "welcomeHeadline": "हाताने घडवलेले.\nमनापासून जपलेले.",
   "welcomeSubtitle": "स्वतंत्र कारागिरांच्या कलाकृती शोधा किंवा तुमच्या कलेला घर द्या.",
   "exploreButton": "मला कलाकृती पहायच्या आहेत",

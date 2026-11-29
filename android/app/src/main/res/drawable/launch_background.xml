@@ -4,6 +4,10 @@
     <item
         android:width="88dp"
         android:height="88dp"
+<<<<<<< HEAD
+        android:drawable="@mipmap/ic_launcher"
+=======
         android:drawable="@drawable/karigar_launcher_foreground"
+>>>>>>> origin/main
         android:gravity="center" />
 </layer-list>

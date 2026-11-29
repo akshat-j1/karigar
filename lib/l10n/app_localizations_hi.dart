@@ -229,6 +229,17 @@ class AppLocalizationsHi extends AppLocalizations {
   }
 
   @override
+<<<<<<< HEAD
+  String voiceMonthlySales(String amount) {
+    return 'इस महीने की बिक्री $amount है।';
+  }
+
+  @override
+  String get voiceDraftCancelled => 'ड्राफ़्ट रद्द कर दिया गया।';
+
+  @override
+=======
+>>>>>>> origin/main
   String get refreshButton => 'रीफ़्रेश करें';
 
   @override
@@ -332,10 +343,17 @@ class AppLocalizationsHi extends AppLocalizations {
   String get continueInDemo => 'डेमो मोड में जारी रखें';
 
   @override
+<<<<<<< HEAD
+  String get useAccount => 'कारीगर खाते का उपयोग करें';
+
+  @override
+  String get appTitle => 'कारीगर';
+=======
   String get useAccount => 'बोल दुकान खाते का उपयोग करें';
 
   @override
   String get appTitle => 'Bol Dukaan';
+>>>>>>> origin/main
 
   @override
   String get welcomeHeadline => 'हाथों से बना।\nदिल से चुना।';

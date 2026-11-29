@@ -228,6 +228,17 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+<<<<<<< HEAD
+  String voiceMonthlySales(String amount) {
+    return 'This month’s sales are $amount.';
+  }
+
+  @override
+  String get voiceDraftCancelled => 'Draft cancelled.';
+
+  @override
+=======
+>>>>>>> origin/main
   String get refreshButton => 'Refresh';
 
   @override
@@ -330,10 +341,17 @@ class AppLocalizationsEn extends AppLocalizations {
   String get continueInDemo => 'Continue in demo mode';
 
   @override
+<<<<<<< HEAD
+  String get useAccount => 'Use a Karigar account';
+
+  @override
+  String get appTitle => 'Karigar';
+=======
   String get useAccount => 'Use a Bol Dukaan account';
 
   @override
   String get appTitle => 'Bol Dukaan';
+>>>>>>> origin/main
 
   @override
   String get welcomeHeadline => 'Made by hand.\nFound by heart.';

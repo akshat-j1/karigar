@@ -184,9 +184,22 @@ class _SellerHomeState extends State<SellerHome> {
             });
             return;
           default:
+<<<<<<< HEAD
+            if (response.kind == VoiceResponseKind.cancelled) {
+              clarify = null;
+              continuation = null;
+              await _reply(l10n.voiceDraftCancelled);
+              return;
+            }
+            final known =
+                response.intentName == 'todayOrders' ||
+                response.intentName == 'todayEarnings' ||
+                response.intentName == 'monthlySales';
+=======
             final known =
                 response.intentName == 'todayOrders' ||
                 response.intentName == 'todayEarnings';
+>>>>>>> origin/main
             if (response.intentName == 'todayEarnings' &&
                 !response.isSimulated &&
                 !store.isDemo) {
@@ -201,11 +214,22 @@ class _SellerHomeState extends State<SellerHome> {
             }
             final sales = response.intentName == 'todayEarnings'
                 ? await store.voiceEarningsToday(DateTime.now())
+<<<<<<< HEAD
+                : response.intentName == 'monthlySales'
+                ? await store.voiceMonthlySales(DateTime.now())
+=======
+>>>>>>> origin/main
                 : 0;
             if (!mounted) return;
             final message = switch (response.intentName) {
               'todayOrders' => l10n.sellerTodayOrdersReply(count),
               'todayEarnings' => l10n.voiceEarnings(store.formatPrice(sales)),
+<<<<<<< HEAD
+              'monthlySales' => l10n.voiceMonthlySales(
+                store.formatPrice(sales),
+              ),
+=======
+>>>>>>> origin/main
               'createShopFirst' => l10n.voiceCreateShopFirst,
               'businessTargetMissing' => l10n.voiceToolNotFound,
               _ when response.requiresConfirmation => l10n.voiceTryTyped,
@@ -294,6 +318,37 @@ class _SellerHomeState extends State<SellerHome> {
             physics: const AlwaysScrollableScrollPhysics(),
             controller: _scroll,
             key: PageStorageKey(tab),
+<<<<<<< HEAD
+            padding: const EdgeInsets.fromLTRB(20, 14, 20, 24),
+            children: [
+              MarketBrandHeader(
+                title: l10n.appTitle,
+                subtitle: l10n.sellerStudioSubtitle,
+                badge: store.isDemo ? l10n.localDemoLabel : null,
+                actions: [
+                  if (!store.isDemo)
+                    IconButton(
+                      onPressed: store.isRefreshing ? null : store.refresh,
+                      tooltip: l10n.refreshButton,
+                      icon: const Icon(Icons.refresh),
+                    ),
+                  LanguageMenu(
+                    languageCode: store.languageCode,
+                    onSelected: store.setLanguageCode,
+                  ),
+                ],
+              ),
+              const SizedBox(height: 18),
+              if (_simpleMode) Text(l10n.voiceSimpleMode),
+              if (!store.isDemo && store.isRefreshing)
+                const LinearProgressIndicator(),
+              if (!store.isDemo && store.loadFailed) Text(l10n.refreshError),
+              ...switch (tab) {
+                0 => _dashboard(context, l10n),
+                1 => _orders(context, l10n),
+                _ => _shop(context, l10n),
+              },
+=======
             padding: EdgeInsets.zero,
             children: [
               if (tab == 0) ..._dashboard(context, l10n),
@@ -325,10 +380,35 @@ class _SellerHomeState extends State<SellerHome> {
                   ),
                 ),
               ],
+>>>>>>> origin/main
             ],
           ),
         ),
       ),
+<<<<<<< HEAD
+      floatingActionButton: tab == 0
+          ? null
+          : FloatingActionButton(
+              onPressed: askStudio,
+              tooltip: l10n.askStudioTooltip,
+              child: const Icon(Icons.mic),
+            ),
+      bottomNavigationBar: NavigationBar(
+        selectedIndex: tab,
+        onDestinationSelected: (index) => setState(() => tab = index),
+        destinations: [
+          NavigationDestination(
+            icon: const Icon(Icons.home_outlined),
+            label: l10n.navHome,
+          ),
+          NavigationDestination(
+            icon: const Icon(Icons.inventory_2_outlined),
+            label: l10n.navOrders,
+          ),
+          NavigationDestination(
+            icon: const Icon(Icons.storefront_outlined),
+            label: l10n.navShop,
+=======
       bottomNavigationBar: MarketBottomBar(
         voiceTooltip: l10n.askStudioTooltip,
         onVoice: askStudio,
@@ -359,12 +439,212 @@ class _SellerHomeState extends State<SellerHome> {
             selectedIcon: Icons.person,
             selected: tab == 2,
             onTap: () => setState(() => tab = 2),
+>>>>>>> origin/main
           ),
         ],
       ),
     );
   }
 
+<<<<<<< HEAD
+  List<Widget> _dashboard(BuildContext context, AppLocalizations l10n) {
+    final today = store.ordersOn(DateTime.now());
+    final sales = store.cachedEarningsToday(DateTime.now());
+    return [
+      ClipRRect(
+        borderRadius: BorderRadius.circular(26),
+        child: Stack(
+          children: [
+            const Positioned.fill(child: CraftPhoto('hero')),
+            const Positioned.fill(child: ColoredBox(color: Color(0x9d27170f))),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 28, 20, 30),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    store.isDemo
+                        ? l10n.sellerGreeting
+                        : store.activeShop?.artisanName ??
+                              l10n.sellerStudioSubtitle,
+                    style: Theme.of(context).textTheme.headlineMedium
+                        ?.copyWith(color: Colors.white, fontFamily: 'serif'),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    store.activeShop?.shopName ?? l10n.navShop,
+                    style: Theme.of(context).textTheme.titleMedium
+                        ?.copyWith(color: Colors.white),
+                  ),
+                  const SizedBox(height: 8),
+                  if (store.isDemo)
+                    Text(
+                      l10n.sampleShopLabel,
+                      style: const TextStyle(color: Color(0xffffdfc4)),
+                    ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+      const SizedBox(height: 16),
+      Center(
+        child: DecoratedBox(
+          decoration: const BoxDecoration(color: sand, shape: BoxShape.circle),
+          child: Padding(
+            padding: const EdgeInsets.all(8),
+            child: IconButton.filled(
+              onPressed: askStudio,
+              tooltip: l10n.askStudioTooltip,
+              style: IconButton.styleFrom(fixedSize: const Size.square(72)),
+              icon: const Icon(Icons.mic, size: 34),
+            ),
+          ),
+        ),
+      ),
+      const SizedBox(height: 8),
+      Text(
+        l10n.askYourStudioHeading,
+        textAlign: TextAlign.center,
+        style: Theme.of(context).textTheme.titleLarge
+            ?.copyWith(fontWeight: FontWeight.bold),
+      ),
+      const SizedBox(height: 4),
+      Text(
+        l10n.sellerVoicePromptHint,
+        textAlign: TextAlign.center,
+        style: const TextStyle(color: muted),
+      ),
+      const SizedBox(height: 18),
+      Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Expanded(
+            child: SellerMetricCard(
+              label: l10n.ordersTodayLabel,
+              value: '${today.length}',
+              icon: Icons.inventory_2_outlined,
+              color: sand,
+              onTap: () => setState(() => tab = 1),
+            ),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: SellerMetricCard(
+              label: l10n.demoSalesTodayLabel,
+              value: store.formatPrice(sales),
+              icon: Icons.payments_outlined,
+              color: sage,
+            ),
+          ),
+        ],
+      ),
+      const SizedBox(height: 20),
+      Text(
+        l10n.myProductsHeading,
+        style: Theme.of(context).textTheme.titleLarge
+            ?.copyWith(fontWeight: FontWeight.bold),
+      ),
+      const SizedBox(height: 8),
+      if (!store.isDemo)
+        FilledButton.icon(
+          onPressed:
+              store.isRefreshing || store.loadFailed && store.activeShop == null
+              ? null
+              : () => showSellerEditor(
+                  context,
+                  store,
+                  shop: store.activeShop == null,
+                ),
+          icon: const Icon(Icons.add),
+          label: Text(
+            store.activeShop == null ? l10n.createShop : l10n.createProduct,
+          ),
+        ),
+      SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        child: IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (final item in store.sellerProducts)
+                Padding(
+                  padding: const EdgeInsets.only(right: 10),
+                  child: SizedBox(
+                    width: 140,
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(16),
+                      child: ColoredBox(
+                        color: paper,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            SizedBox(
+                              height: store.isDemo ? 96 : 120,
+                              child: Stack(
+                                fit: StackFit.expand,
+                                children: [
+                                  ListingPhoto(item, maxLogicalWidth: 140),
+                                  if (!store.isDemo &&
+                                      (item.moderationStatus ==
+                                              ProductModerationStatus
+                                                  .pendingReview ||
+                                          item.moderationStatus ==
+                                              ProductModerationStatus.draft))
+                                    Align(
+                                      alignment: Alignment.topRight,
+                                      child: IconButton.filled(
+                                        icon: const Icon(
+                                          Icons.add_a_photo_outlined,
+                                        ),
+                                        tooltip: l10n.productPhoto,
+                                        onPressed: () => showSellerPhoto(
+                                          context,
+                                          store,
+                                          item,
+                                        ),
+                                      ),
+                                    ),
+                                ],
+                              ),
+                            ),
+                            Padding(
+                              padding: const EdgeInsets.all(8),
+                              child: Text(
+                                store.title(item),
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                            if (!store.isDemo)
+                              Padding(
+                                padding: const EdgeInsets.fromLTRB(8, 0, 8, 8),
+                                child: Text(switch (item.moderationStatus) {
+                                  ProductModerationStatus.draft =>
+                                    l10n.statusDraft,
+                                  ProductModerationStatus.pendingReview =>
+                                    l10n.statusPending,
+                                  ProductModerationStatus.approved =>
+                                    l10n.statusApproved,
+                                  ProductModerationStatus.rejected =>
+                                    l10n.statusRejected,
+                                  ProductModerationStatus.removed =>
+                                    l10n.statusRemoved,
+                                }),
+                              ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+    ];
+=======
   Widget _secondaryHeader(BuildContext context, AppLocalizations l10n) => Row(
     children: [
       const Expanded(child: BolDukaanBrand()),
@@ -942,6 +1222,7 @@ class _SellerHomeState extends State<SellerHome> {
         ),
       ),
     );
+>>>>>>> origin/main
   }
 
   List<Widget> _orders(BuildContext context, AppLocalizations l10n) => [
@@ -1080,6 +1361,8 @@ class _SellerHomeState extends State<SellerHome> {
     }
   }
 }
+<<<<<<< HEAD
+=======
 
 class _SellerQuickAction extends StatelessWidget {
   const _SellerQuickAction({
@@ -1139,3 +1422,4 @@ class _SellerQuickAction extends StatelessWidget {
     ),
   );
 }
+>>>>>>> origin/main

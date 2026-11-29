@@ -7,6 +7,15 @@ import '../contracts/product.dart';
 import '../localization/language_capabilities.dart';
 import '../localization/localized_labels.dart';
 
+<<<<<<< HEAD
+const cream = Color(0xfffaf3e9);
+const paper = Color(0xfffffbf5);
+const ink = Color(0xff292019);
+const muted = Color(0xff67574c);
+const rust = Color(0xff9d3e24);
+const sand = Color(0xfff3dfcf);
+const sage = Color(0xffdae4d7);
+=======
 const cream = Color(0xfffbf3eb);
 const paper = Color(0xfffffbf6);
 const ink = Color(0xff241a16);
@@ -17,6 +26,7 @@ const peach = Color(0xffffe4d6);
 const sand = Color(0xfff4dfd0);
 const sage = Color(0xffdce9d9);
 const plum = Color(0xff514966);
+>>>>>>> origin/main
 
 /// Consistent layout spacing tokens.
 abstract final class AppSpacing {
@@ -91,6 +101,12 @@ ThemeData marketTheme() {
     appBarTheme: const AppBarTheme(
       backgroundColor: cream,
       foregroundColor: ink,
+<<<<<<< HEAD
+    ),
+    navigationBarTheme: const NavigationBarThemeData(
+      backgroundColor: paper,
+      indicatorColor: sand,
+=======
       elevation: 0,
       surfaceTintColor: Colors.transparent,
     ),
@@ -107,10 +123,19 @@ ThemeData marketTheme() {
         borderRadius: BorderRadius.circular(AppRadii.card),
         side: const BorderSide(color: Color(0x12a34425)),
       ),
+>>>>>>> origin/main
     ),
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
       fillColor: paper,
+<<<<<<< HEAD
+      border: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(AppRadii.feature),
+        borderSide: BorderSide.none,
+      ),
+    ),
+    textTheme: base.textTheme.apply(bodyColor: ink, displayColor: ink),
+=======
       contentPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 15),
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(28),
@@ -148,6 +173,7 @@ ThemeData marketTheme() {
             fontWeight: FontWeight.w800,
           ),
         ),
+>>>>>>> origin/main
   );
 }
 
@@ -360,7 +386,11 @@ class MarketBrandHeader extends StatelessWidget {
             if (compactHeader) ...[
               Row(
                 children: [
+<<<<<<< HEAD
+                  const BrandMark(),
+=======
                   const BolDukaanMark(),
+>>>>>>> origin/main
                   const SizedBox(width: 10),
                   Expanded(child: brandTitle),
                 ],
@@ -375,7 +405,11 @@ class MarketBrandHeader extends StatelessWidget {
             ] else
               Row(
                 children: [
+<<<<<<< HEAD
+                  const BrandMark(),
+=======
                   const BolDukaanMark(),
+>>>>>>> origin/main
                   const SizedBox(width: 10),
                   Expanded(child: brandTitle),
                   ...actions,
@@ -521,6 +555,8 @@ class AppErrorState extends StatelessWidget {
     ),
   );
 }
+<<<<<<< HEAD
+=======
 
 /// One visual bottom-navigation treatment shared by Buyer and Seller mode.
 /// Four destinations sit around a larger, always-visible voice action.
@@ -816,3 +852,4 @@ class BolDukaanBrand extends StatelessWidget {
     ],
   );
 }
+>>>>>>> origin/main

@@ -1,4 +1,8 @@
 begin;
+<<<<<<< HEAD
+reset role;
+=======
+>>>>>>> origin/main
 insert into auth.users (id,email) values
  ('40000000-0000-0000-0000-000000000001','tools-seller@example.test'),
  ('40000000-0000-0000-0000-000000000002','tools-buyer@example.test'),
@@ -285,4 +289,32 @@ begin
   end if;
 end;
 $$;
+<<<<<<< HEAD
+reset role;
+select set_config('request.jwt.claim.sub','',true);
+insert into auth.users (id,email) values
+ ('40000000-0000-0000-0000-000000000005','other-tools-seller@example.test');
+insert into public.seller_profiles (id,owner_user_id,shop_name,artisan_name)
+values ('40000000-0000-0000-0000-000000000015','40000000-0000-0000-0000-000000000005','Other Shop','Other');
+set local role authenticated;
+select set_config('request.jwt.claim.sub','40000000-0000-0000-0000-000000000005',true);
+do $$
+begin
+  if public.seller_orders_summary('month')->>'orders' <> '0'
+    or public.seller_sales_summary('month')->>'salesValue' <> '0'
+    or public.seller_low_stock(5) <> '[]'::jsonb
+    or public.seller_top_products('month',5) <> '[]'::jsonb
+  then raise exception 'Seller B saw or received no-data output incorrectly'; end if;
+end;
+$$;
+select set_config('request.jwt.claim.sub','40000000-0000-0000-0000-000000000002',true);
+do $$
+begin
+  if public.seller_sales_summary('month')->>'salesValue' <> '0'
+    or public.seller_low_stock(5) <> '[]'::jsonb
+  then raise exception 'Buyer received seller private data'; end if;
+end;
+$$;
+=======
+>>>>>>> origin/main
 rollback;

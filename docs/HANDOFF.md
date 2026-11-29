@@ -1,5 +1,34 @@
 # Karigar Developer Handoff Log
 
+<<<<<<< HEAD
+## Phase 7 — In progress
+
+- **Resume point:** Continue from S1/S2/S3. The export is missing the later Codex files described in the session summary, so verify against source and test rather than assuming those slices are on disk.
+- **Plan:** add a 70-utterance deterministic fixture/eval, add cancel handling for `रहने दो` and conversation task state, add owner-scoped SQL read RPCs and matching intents, then add audit/usage registry coverage.
+- **Assumptions:** hosted Supabase and physical device remain unverified; only Deno, SQL harness, and Flutter work can be completed from this environment.
+- **Next gate:** run the smallest Deno/SQL checks before broader Flutter validation.
+- **What changed 2026-11-30:** added 77-item utterance fixture and eval, cancellation handling for `रहने दो`/cancel, monthly-sales UI reply, and owner-scoped SQL read RPCs plus audit/usage tables.
+- **Verified:** Flutter analysis `No issues found`; Flutter tests `79/79 passed`; Deno fixture/voice batch `5 passed, 0 failed`; local PGlite migrations and all SQL suites passed.
+- **Pending:** hosted deployment/credentials, live Groq/Sarvam calls, full action registry, provider usage writes, remaining write journeys, device script and device verification.
+
+## Phase 7 — Slice 0 complete
+
+Phase 6.5 merged into `main` at `ea59155`. Branch `phase-7-saathi` started from that merge. The task prompt puts Slice 0 ahead of the feature slices.
+
+- **Before:** Flutter 3.50.1 reported 67 passed, 12 failed at the Phase 7 branch point. Pre-merge `main` at `e47d865` reported 65 passed, 14 failed. It reproduced all 12 and also failed two S3 cases fixed in Phase 6.5.
+- **Root causes:** Buyer tests reached into a lazily built horizontal filter row, several tests targeted controls or copy changed by the UI redesign, and seller voice exposes two valid microphone controls. The real app defects were a Refresh button that showed a message and fixed-height buyer category and seller product cards that overflowed at large text sizes. Slice 0 fixes those app defects and preserves the original test coverage.
+- **After:** `dart format --output=none --set-exit-if-changed lib test` reported `Formatted 102 files (0 changed) in 0.87 seconds.` `flutter analyze --no-pub` reported `No issues found! (ran in 5.0s)`. `flutter test --no-pub --reporter failures-only` reported `+79: All tests passed!`. No tests were skipped or deleted.
+- **Needs human gate run:** Hosted Supabase CLI status and physical Android interaction remain pending. `adb devices -l` showed no connected device. Direct Supabase Auth health previously returned HTTP 200.
+
+### S4c — Voice price edits verified locally
+
+- Existing `voice-interpret` and `actions-execute` now stage and confirm price edits for a uniquely named listing owned by the seller. Missing or overlapping titles prompt clarification. Hindi, Hinglish, English, and editable typed fields use the same signed review. An edited price supersedes the prior proposal.
+- Migration `20261129000100_voice_price_actions.sql` checks product ownership and the ₹1–₹10,000,000 bounds inside SQL. The write preserves stock and approval state and records a confirmation in the owner-readable `saathi_audit_log`. Hosted deployment and live voice are pending.
+- `deno test --no-check supabase/functions` reported `ok | 9 passed | 0 failed`. `deno check` passed for all 19 Edge TypeScript files. The local PostgreSQL harness applied 21 migrations and passed all six SQL suites including `voice_price.sql`.
+- **Next:** S1 gap spec and 60-item utterance evaluation. The broader S4 fuzzy matching flow and S5 registry remain planned.
+
+=======
+>>>>>>> origin/main
 ## Phase 6.5 — 2026-11-29
 
 **Release verification remains open.** [Feature audit](FEATURE_AUDIT.md), [Android run sheet](DEVICE_RUN_SHEET.md), and [roadmap](ROADMAP.md) are complete. Device results remain **Pending** in [DEVICE_TEST_LOG.md](DEVICE_TEST_LOG.md).
@@ -229,6 +258,11 @@ When finished demonstrating or testing, clean synthetic demo rows with `./script
 
 ## Session log
 
+<<<<<<< HEAD
+- **2026-11-30 · Phase 7 S1/S2/S3 continuation** — Added a 77-item Saathi deterministic fixture/eval, monthly-sales and cancellation handling, owner-scoped SQL read RPCs for orders/sales/money/low-stock/top-products, and audit/usage schema foundations. Verified Flutter analysis, 79/79 Flutter tests, 5/5 focused Deno tests, and all local PGlite migrations/SQL suites. Hosted and device checks remain Pending.
+
+=======
+>>>>>>> origin/main
 - **2026-11-29 · Phase 6.5** — Captured gates, ran Edge mocks and local SQL, audited capabilities, fixed stale voice order count, corrected the Chrome guide, and added the Android run sheet and roadmap prompts. Flutter, hosted spine, and hardware verification remain open.
 - **2026-11-29 · Phase 7 readiness** — Phase 6.5 is still open. Retried Flutter analysis and received the same SDK cache write error at `libimobiledevice.stamp`. The hosted capability POST again returned curl error 7 and HTTP 000. The checkout has no Supabase CLI on PATH or Supabase management credentials in the environment. Device results are Pending. Phase 7 remains at the precondition.
 
@@ -236,3 +270,8 @@ For Phase 7 preparation, checked the current provider contracts. Groq Chat Compl
 - **2026-11-29 · Phase 6.5 gate rerun** — Published the separate formatting baseline. Format passed, analysis stopped at an unused buyer import, and authenticated CLI status requires a Supabase access token. Added the requested Phase 7 startup note.
 - **Phase 6.5 import fix** — Removed the unused import on the Git branch. Format and analysis passed. The full Flutter run finished with 67 passing and 12 failing tests. First failure was the missing buyer filter widget at `test/baseline_ui_test.dart:116`. Phase 7 has not started.
 - **Phase 6.5 release decision** — Approved commit and merge with 12 pre-existing baseline test failures, under triage. Phase 7 starts with Slice 0 before the feature work.
+<<<<<<< HEAD
+- **Phase 7 Slice 0** — Verified that all 12 failures predated Phase 6.5, repaired the affected journeys and layout, and brought the gate to 79/79.
+- **Phase 7 S4c** — Verified signed price proposals and Hindi, Hinglish, English, and typed corrections with Deno. Local PostgreSQL checked seller ownership, bounds, cancellation, replay resistance, and audit visibility. Hosted and device verification remain pending.
+=======
+>>>>>>> origin/main
