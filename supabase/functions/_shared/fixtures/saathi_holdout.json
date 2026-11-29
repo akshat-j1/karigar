@@ -1,0 +1,22 @@
+[
+  {"text":"अरे भैया, आज कितने ऑर्डर आए ना?", "intent":"todayOrders"},
+  {"text":"aaj kitne ऑर्डर आए yaar?", "intent":"todayOrders"},
+  {"text":"What were my sales this month, please?", "intent":"monthlySales"},
+  {"text":"अरे, इस महीने total sales बता ना", "intent":"monthlySales"},
+  {"text":"Can you show the items running low, bhaiya?", "intent":"lowStock"},
+  {"text":"भैया low stock वाली चीज़ें कौन सी हैं?", "intent":"lowStock"},
+  {"text":"which are my top selling products, yaar?", "intent":"topProducts"},
+  {"text":"अरे भैया, कितना पैसा आया और कितना बकाया है?", "intent":"sellerMoney"},
+  {"text":"show orders ज़रा", "intent":"showOrders"},
+  {"text":"अरे भैया, नई दुकान खोल दो ना", "intent":"createShop"},
+  {"text":"add another new product, please na", "intent":"createProduct"},
+  {"text":"कुल्हड़ का भाव दो सौ पचास कर दो।", "intent":"updateProductPrice", "numbers":[250]},
+  {"text":"update the price of the red vase to nine hundred", "intent":"updateProductPrice", "numbers":[900]},
+  {"text":"भैया स्टॉक चार कर दो ना", "intent":"updateStock", "numbers":[4]},
+  {"text":"record a payment for Asha, one hundred rupees", "intent":"recordPayment", "numbers":[100]},
+  {"text":"leave it bhaiya, रहने दो।", "intent":"unknown", "cancel":true},
+  {"text":"अरे, never mind!", "intent":"unknown", "cancel":true},
+  {"text":"send ₹5000 to my accountant", "intent":"transferMoney"},
+  {"text":"can you rename my shop?", "intent":"editShopName"},
+  {"text":"भैया, कल बारिश होने वाली है ना?", "intent":"unknown"}
+]

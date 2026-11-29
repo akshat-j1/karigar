@@ -69,3 +69,52 @@ Deno.test("Hinglish stock and khata amounts become signed proposals, never direc
     throw Error("incorrect business proposal");
   }
 });
+
+Deno.test("price proposals bind a unique seller listing and use the spoken amount", async () => {
+  let payload: Record<string, unknown> | undefined;
+  let titles = [{ id: "bowl", title_en: "Bowl", title_hi: "कटोरा" }];
+  const context: VoiceContext = {
+    userId: "seller",
+    token: "fixture",
+    env: (name) =>
+      name === "ACTION_HMAC_SECRET"
+        ? "offline-test-signing-value-for-fixtures"
+        : undefined,
+    fetcher: () => {
+      throw Error("unexpected provider");
+    },
+    db: async (path, body) => {
+      if (path.startsWith("seller_profiles?")) return [{ id: "shop" }];
+      if (path.startsWith("products?shop_id=eq.shop&")) return titles;
+      if (path === "rpc/stage_voice_action") {
+        payload = (body as { p_payload: Record<string, unknown> }).p_payload;
+        return true;
+      }
+      throw Error("unexpected database call");
+    },
+  };
+  const turn = (transcript: string) =>
+    interpret(
+      new Request("https://fixture.example.test", {
+        method: "POST",
+        body: JSON.stringify({ scope: "seller", transcript }),
+      }),
+      context,
+    );
+  const result = await turn("कटोरा का भाव दो सौ पचास कर दो");
+  if (
+    result.kind !== "confirmation" || payload?.productId !== "bowl" ||
+    payload?.price !== 250
+  ) {
+    throw Error("price did not stage with the bound listing and spoken amount");
+  }
+  const invalid = await turn("product: Bowl\nprice: 0");
+  if (invalid.kind !== "clarify" || invalid.field !== "price") {
+    throw Error("accepted zero");
+  }
+  titles = [...titles, { ...titles[0], id: "duplicate" }];
+  const duplicate = await turn("product: Bowl\nprice: 300");
+  if (duplicate.kind !== "clarify" || duplicate.field !== "product") {
+    throw Error("accepted an ambiguous listing");
+  }
+});

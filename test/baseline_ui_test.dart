@@ -161,7 +161,7 @@ void main() {
     await tester.pumpWidget(KarigarApp(store: store));
     await tester.pumpAndSettle();
 
-    await _tap(tester, find.byTooltip('Ask the studio'));
+    await _tap(tester, find.byTooltip('Ask the studio').hitTestable().first);
     await _tap(tester, find.text('Use microphone'));
     expect(
       find.text(
@@ -175,11 +175,7 @@ void main() {
 
     expect(find.text('Demo orders'), findsOneWidget);
 
-<<<<<<< HEAD
-    await _tap(tester, find.text('Shop'));
-=======
     await _tap(tester, find.text('Profile'));
->>>>>>> origin/main
     await _tap(tester, find.text('Open the marketplace'));
     expect(find.text('Explore the market'), findsOneWidget);
   });

@@ -524,11 +524,7 @@ class MarketStore extends ChangeNotifier {
         .toSet();
     return ordersOn(date)
         .where((line) => !cancelled.contains(line.orderId))
-<<<<<<< HEAD
         .fold<int>(0, (total, line) => total + line.totalInr);
-=======
-        .fold(0, (total, line) => total + line.totalInr);
->>>>>>> origin/main
   }
 
   Future<int> voiceEarningsToday(DateTime date) async {
@@ -542,7 +538,6 @@ class MarketStore extends ChangeNotifier {
     return cachedEarningsToday(date);
   }
 
-<<<<<<< HEAD
   Future<int> voiceMonthlySales(DateTime date) async {
     if (!isDemo && activeShop != null) {
       try {
@@ -563,8 +558,6 @@ class MarketStore extends ChangeNotifier {
         .fold<int>(0, (total, line) => total + line.totalInr);
   }
 
-=======
->>>>>>> origin/main
   Future<List<KhataEntry>> loadKhata() => _tools.listKhata(_requireShopId());
   Future<void> addKhata(
     String name,

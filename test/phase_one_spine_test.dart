@@ -268,9 +268,9 @@ void main() {
       KarigarApp(key: const ValueKey('seller'), store: seller),
     );
     await tester.pumpAndSettle();
+    await _tap(tester, 'Orders');
     await tester.tap(find.byTooltip('Refresh'));
     await tester.pumpAndSettle();
-    await _tap(tester, 'Orders');
     expect(find.text('River bowl'), findsOneWidget);
     expect(seller.sellerOrders.single.item.unitPriceInr, 250);
     expect(seller.publicCatalog, isEmpty);
@@ -321,7 +321,7 @@ void main() {
     expect(restored.languageCode, 'hi');
     expect(restored.homeExperience, Experience.seller);
     expect(restored.currentUser?.email, 'user@example.test');
-    await _tap(tester, 'दुकान');
+    await _tap(tester, 'प्रोफ़ाइल');
     await _tap(tester, 'साइन आउट करें');
     expect(find.text('साइन इन करें'), findsOneWidget);
     expect(restored.currentUser, isNull);

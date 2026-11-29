@@ -1,4 +1,11 @@
 {
+  "voiceActionRefused": "साथी दुकान नहीं हटा सकता, पैसे नहीं भेज सकता, विक्रेता को मंज़ूरी नहीं दे सकता या प्रतिबंधित सामान प्रकाशित नहीं कर सकता।",
+  "voiceVerifyInStudio": "जानकारी जाँचकर भेजने के लिए स्टूडियो प्रोफ़ाइल में विक्रेता सत्यापन खोलें।",
+  "voiceTopicSwitch": "एक ड्राफ़्ट खुला है। नया अनुरोध शुरू करने से पहले उसे हटाने के लिए “रहने दो” कहें।",
+  "voiceDailyQuota": "आज की आवाज़ सीमा पूरी हो गई है। स्टूडियो के बटन इस्तेमाल करें या कल फिर कोशिश करें।",
+  "voiceMoneySummary": "इस महीने मिले: {received}। बकाया: {outstanding}।",
+  "voiceNoLowStock": "किसी उत्पाद का स्टॉक कम नहीं है।",
+  "voiceNoTopProducts": "इस महीने कोई उत्पाद नहीं बिका।",
   "sellerVerification": "विक्रेता सत्यापन",
   "sellerCity": "शहर",
   "simulatedVerification": "डेमो सत्यापन। केवल दुकान की जानकारी भरें।",
@@ -68,11 +75,8 @@
   "voiceHandsFree": "बिना बटन दबाए सुनें",
   "voiceClarify": "कृपया यह बताएँ: {field}",
   "voiceEarnings": "आज की डेमो बिक्री {amount} है।",
-<<<<<<< HEAD
-  "voiceMonthlySales": "इस महीने की बिक्री {amount} है।",
+  "voiceMonthlySales": "इस महीने की डेमो बिक्री {amount} है।",
   "voiceDraftCancelled": "ड्राफ़्ट रद्द कर दिया गया।",
-=======
->>>>>>> origin/main
   "refreshButton": "रीफ़्रेश करें",
   "refreshError": "साझा डेटा रीफ़्रेश नहीं हो सका। फिर कोशिश करें।",
   "buyerOrdersEmpty": "आपके डेमो ऑर्डर यहाँ दिखेंगे।",
@@ -106,15 +110,9 @@
   "signUp": "खाता बनाएँ",
   "signOut": "साइन आउट करें",
   "continueInDemo": "डेमो मोड में जारी रखें",
-<<<<<<< HEAD
-  "useAccount": "कारीगर खाते का उपयोग करें",
-  "@@locale": "hi",
-  "appTitle": "कारीगर",
-=======
   "useAccount": "बोल दुकान खाते का उपयोग करें",
   "@@locale": "hi",
   "appTitle": "Bol Dukaan",
->>>>>>> origin/main
   "welcomeHeadline": "हाथों से बना।\nदिल से चुना।",
   "welcomeSubtitle": "कारीगरों से जुड़ें या अपनी कला की दुकान शुरू करें।",
   "exploreButton": "मैं खरीदारी करना चाहता हूँ",

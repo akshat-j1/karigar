@@ -1,3 +1,5 @@
+import 'package:supabase_flutter/supabase_flutter.dart';
+
 import '../../../core/contracts/contracts.dart';
 import '../../../core/repositories/repositories.dart';
 import 'local_voice_assistant.dart';
@@ -40,18 +42,30 @@ class SupabaseVoiceAssistant implements VoiceAssistantService {
         },
       );
       return voiceResponseFromJson(row);
-    } catch (_) {
-      if (command.conversationToken != null || command.clarifyToken != null) {
+    } on FunctionException catch (error) {
+      final details = error.details;
+      final body = details is Map ? details['error'] : null;
+      if (body is Map && body['code'] == 'daily_voice_quota') {
         return const VoiceResponse(
           messageEn: '',
           messageHi: '',
-          action: VoiceActionType.showGuidance,
-          kind: VoiceResponseKind.retry,
-          intentName: 'voiceUnavailable',
+          action: VoiceActionType.replyOnly,
+          intentName: 'dailyVoiceQuota',
         );
       }
-      return _local.processCommand(command, todayOrderCount: todayOrderCount);
+    } catch (_) {
+      // Use the existing safe local fallback below.
     }
+    if (command.conversationToken != null || command.clarifyToken != null) {
+      return const VoiceResponse(
+        messageEn: '',
+        messageHi: '',
+        action: VoiceActionType.showGuidance,
+        kind: VoiceResponseKind.retry,
+        intentName: 'voiceUnavailable',
+      );
+    }
+    return _local.processCommand(command, todayOrderCount: todayOrderCount);
   }
 
   @override
@@ -88,7 +102,11 @@ VoiceResponse voiceResponseFromJson(Map<String, dynamic> row) {
     },
     kind: kind,
     intentName: intent,
-    parameters: Map.unmodifiable(slots),
+    parameters: Map.unmodifiable(
+      kind == VoiceResponseKind.answer && row.containsKey('summary')
+          ? {'summary': row['summary']}
+          : slots,
+    ),
     conversationToken: token,
     sellerIntent: SellerIntent.values.asNameMap()[intent],
     requiresConfirmation: kind == VoiceResponseKind.confirmation,

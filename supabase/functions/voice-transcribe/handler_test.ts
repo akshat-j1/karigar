@@ -33,8 +33,8 @@ function request() {
 const stub: VoiceContext = {
   userId: "fixture",
   token: "fixture",
-  env: () => "fixture",
-  db: async () => null,
+  env: (name) => name === "SARVAM_API_KEY" ? "fixture" : undefined,
+  db: async () => true,
   fetcher: fetch,
 };
 Deno.test("uses Saaras codemix with a bounded WAV upload", async () => {

@@ -5,13 +5,6 @@
     android:viewportWidth="108"
     android:viewportHeight="108">
     <path
-<<<<<<< HEAD
-        android:pathData="M37,31 L37,77 M70,31 L47,54 L70,77"
-        android:strokeColor="@color/karigar_paper"
-        android:strokeLineCap="round"
-        android:strokeLineJoin="round"
-        android:strokeWidth="8" />
-=======
         android:fillColor="@color/karigar_rust"
         android:pathData="M34,31 L74,31 C74,43 84,48 83,64 C81,83 27,83 25,64 C24,48 34,43 34,31 Z" />
     <path
@@ -29,5 +22,4 @@
     <path
         android:fillColor="@color/karigar_paper"
         android:pathData="M40,65 C42,63 44,63 46,65 C44,68 42,68 40,65 Z M52,68 C54,66 56,66 58,68 C56,71 54,71 52,68 Z M64,65 C66,63 68,63 70,65 C68,68 66,68 64,65 Z" />
->>>>>>> origin/main
 </vector>

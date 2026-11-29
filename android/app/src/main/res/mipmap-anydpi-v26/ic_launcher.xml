@@ -1,10 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
-<<<<<<< HEAD
-    <background android:drawable="@color/karigar_rust" />
-=======
     <background android:drawable="@color/karigar_cream" />
->>>>>>> origin/main
     <foreground android:drawable="@drawable/karigar_launcher_foreground" />
     <monochrome android:drawable="@drawable/karigar_launcher_foreground" />
 </adaptive-icon>

@@ -1,8 +1,5 @@
 begin;
-<<<<<<< HEAD
 reset role;
-=======
->>>>>>> origin/main
 insert into auth.users (id,email) values
  ('40000000-0000-0000-0000-000000000001','tools-seller@example.test'),
  ('40000000-0000-0000-0000-000000000002','tools-buyer@example.test'),
@@ -289,7 +286,6 @@ begin
   end if;
 end;
 $$;
-<<<<<<< HEAD
 reset role;
 select set_config('request.jwt.claim.sub','',true);
 insert into auth.users (id,email) values
@@ -302,6 +298,8 @@ do $$
 begin
   if public.seller_orders_summary('month')->>'orders' <> '0'
     or public.seller_sales_summary('month')->>'salesValue' <> '0'
+    or public.seller_money_summary('month')->>'received' <> '0'
+    or public.seller_money_summary('month')->>'outstanding' <> '0'
     or public.seller_low_stock(5) <> '[]'::jsonb
     or public.seller_top_products('month',5) <> '[]'::jsonb
   then raise exception 'Seller B saw or received no-data output incorrectly'; end if;
@@ -310,11 +308,28 @@ $$;
 select set_config('request.jwt.claim.sub','40000000-0000-0000-0000-000000000002',true);
 do $$
 begin
-  if public.seller_sales_summary('month')->>'salesValue' <> '0'
+  if public.seller_orders_summary('month')->>'orders' <> '0'
+    or public.seller_sales_summary('month')->>'salesValue' <> '0'
+    or public.seller_money_summary('month')->>'received' <> '0'
+    or public.seller_money_summary('month')->>'outstanding' <> '0'
     or public.seller_low_stock(5) <> '[]'::jsonb
+  or public.seller_top_products('month',5) <> '[]'::jsonb
   then raise exception 'Buyer received seller private data'; end if;
 end;
 $$;
-=======
->>>>>>> origin/main
+reset role;
+set local role anon;
+do $$
+declare name text;
+begin
+  foreach name in array array[
+    'seller_orders_summary(text)', 'seller_sales_summary(text)', 'seller_money_summary(text)',
+    'seller_low_stock(integer)', 'seller_top_products(text,integer)'
+  ] loop
+    if has_function_privilege(current_user, 'public.' || name, 'EXECUTE') then
+      raise exception 'Anonymous caller can invoke %', name;
+    end if;
+  end loop;
+end;
+$$;
 rollback;

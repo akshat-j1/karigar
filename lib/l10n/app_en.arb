@@ -1,4 +1,12 @@
 {
+  "voiceActionRefused": "Saathi can’t delete shops, send money, approve sellers, or publish restricted listings.",
+  "voiceVerifyInStudio": "Open Seller verification in your Studio profile to review and submit details.",
+  "voiceTopicSwitch": "You have an open draft. Say “cancel” to discard it before starting another request.",
+  "voiceDailyQuota": "You’ve reached today’s voice limit. Use the Studio controls or try again tomorrow.",
+  "voiceMoneySummary": "Received this month: {received}. Outstanding: {outstanding}.",
+  "voiceNoLowStock": "No listings have low stock.",
+  "voiceNoTopProducts": "No products sold this month.",
+  "@voiceMoneySummary": {"placeholders": {"received": {"type": "String"}, "outstanding": {"type": "String"}}},
   "sellerVerification": "Seller verification",
   "sellerCity": "City",
   "simulatedVerification": "Simulated verification. Enter shop details only.",
@@ -70,12 +78,9 @@
   "@voiceClarify": {"placeholders": {"field": {"type": "String"}}},
   "voiceEarnings": "Today’s simulated sales are {amount}.",
   "@voiceEarnings": {"placeholders": {"amount": {"type": "String"}}},
-<<<<<<< HEAD
-  "voiceMonthlySales": "This month’s sales are {amount}.",
+  "voiceMonthlySales": "This month’s simulated sales are {amount}.",
   "@voiceMonthlySales": {"placeholders": {"amount": {"type": "String"}}},
   "voiceDraftCancelled": "Draft cancelled.",
-=======
->>>>>>> origin/main
   "refreshButton": "Refresh",
   "refreshError": "Could not refresh shared data. Try again.",
   "buyerOrdersEmpty": "Your demo orders will appear here.",
@@ -109,15 +114,9 @@
   "signUp": "Sign up",
   "signOut": "Sign out",
   "continueInDemo": "Continue in demo mode",
-<<<<<<< HEAD
-  "useAccount": "Use a Karigar account",
-  "@@locale": "en",
-  "appTitle": "Karigar",
-=======
   "useAccount": "Use a Bol Dukaan account",
   "@@locale": "en",
   "appTitle": "Bol Dukaan",
->>>>>>> origin/main
   "welcomeHeadline": "Made by hand.\nFound by heart.",
   "welcomeSubtitle": "Discover independent makers or give your craft a home.",
   "exploreButton": "I want to explore",

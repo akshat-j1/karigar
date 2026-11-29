@@ -10,6 +10,34 @@ class AppLocalizationsMr extends AppLocalizations {
   AppLocalizationsMr([String locale = 'mr']) : super(locale);
 
   @override
+  String get voiceActionRefused =>
+      'साथी दुकान हटवू शकत नाही, पैसे पाठवू शकत नाही, विक्रेत्याला मंजुरी देऊ शकत नाही किंवा प्रतिबंधित वस्तू प्रकाशित करू शकत नाही.';
+
+  @override
+  String get voiceVerifyInStudio =>
+      'माहिती तपासून पाठवण्यासाठी स्टुडिओ प्रोफाइलमध्ये विक्रेता पडताळणी उघडा.';
+
+  @override
+  String get voiceTopicSwitch =>
+      'एक मसुदा उघडा आहे. नवीन विनंतीपूर्वी तो रद्द करण्यासाठी “cancel” टाइप करा.';
+
+  @override
+  String get voiceDailyQuota =>
+      'आजची आवाज मर्यादा संपली आहे. स्टुडिओची बटणे वापरा किंवा उद्या पुन्हा प्रयत्न करा.';
+
+  @override
+  String voiceMoneySummary(String received, String outstanding) {
+    return 'या महिन्यात मिळाले: $received. थकबाकी: $outstanding.';
+  }
+
+  @override
+  String get voiceNoLowStock => 'कोणत्याही उत्पादनाचा साठा कमी नाही.';
+
+  @override
+  String get voiceNoTopProducts =>
+      'या महिन्यात कोणतेही उत्पादन विकले गेले नाही.';
+
+  @override
   String get sellerVerification => 'विक्रेता पडताळणी';
 
   @override
@@ -229,17 +257,14 @@ class AppLocalizationsMr extends AppLocalizations {
   }
 
   @override
-<<<<<<< HEAD
   String voiceMonthlySales(String amount) {
-    return 'या महिन्यातील विक्री $amount आहे.';
+    return 'या महिन्यातील डेमो विक्री $amount आहे.';
   }
 
   @override
   String get voiceDraftCancelled => 'मसुदा रद्द केला.';
 
   @override
-=======
->>>>>>> origin/main
   String get refreshButton => 'रिफ्रेश करा';
 
   @override
@@ -344,17 +369,10 @@ class AppLocalizationsMr extends AppLocalizations {
   String get continueInDemo => 'डेमो मोडमध्ये सुरू ठेवा';
 
   @override
-<<<<<<< HEAD
-  String get useAccount => 'कारीगर खाते वापरा';
-
-  @override
-  String get appTitle => 'कारीगर';
-=======
   String get useAccount => 'बोल दुकान खाते वापरा';
 
   @override
   String get appTitle => 'Bol Dukaan';
->>>>>>> origin/main
 
   @override
   String get welcomeHeadline => 'हाताने घडवलेले.\nमनापासून जपलेले.';

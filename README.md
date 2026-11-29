@@ -1,12 +1,6 @@
-<<<<<<< HEAD
-# Karigar · कारीगर
-
-Karigar is a Flutter marketplace for Indian artisans. Buyer Mode covers discovery, shops and simulated checkout. Seller Studio covers listings, orders, inventory and voice-assisted actions.
-=======
 # Bol Dukaan · India’s Handmade Marketplace
 
 Bol Dukaan is a Flutter marketplace for Indian artisans. Buyer Mode covers discovery, shops and simulated checkout. Seller Studio covers listings, orders, inventory and voice-assisted actions.
->>>>>>> origin/main
 
 ## Run with karigar-dev
 
@@ -36,11 +30,7 @@ flutter run -d <android-device-id> --dart-define-from-file=.env.dev.json
 
 Run `flutter build apk --debug --dart-define-from-file=.env.dev.json` to create `build/app/outputs/flutter-apk/app-debug.apk`. Flutter generates the Gradle wrapper and machine-local Android settings as needed. The ZIP uses the Android application ID `com.karigar.teammate`, so it installs separately from existing Karigar builds.
 
-<<<<<<< HEAD
-The included `.env.dev.json` is a hidden file with the existing `karigar-dev` URL and publishable key. The `SUPABASE_ANON_KEY` field is the name the Flutter app expects for that public key. On the Welcome screen, choose **Use a Karigar account** and sign in with your own test account, or create one if needed. **Continue in demo mode** uses local sample data.
-=======
 The included `.env.dev.json` is a hidden file with the existing `karigar-dev` URL and publishable key. The `SUPABASE_ANON_KEY` field is the name the Flutter app expects for that public key. When the configured backend is active, sign in with your own test account or choose **Continue in demo mode** on the sign-in screen. Demo mode uses local sample data. On a fresh demo install, the app opens directly to the Buyer Marketplace; tap **Creator Hub** in the bottom bar to open Seller Studio. The Seller Studio’s Explore destination returns to the marketplace.
->>>>>>> origin/main
 
 Running the app needs no Supabase dashboard account, server credentials, release keystore, database migration or fixture script. The included backend scripts are for maintainers. Checkout simulates payment.
 
@@ -50,12 +40,10 @@ Running the app needs no Supabase dashboard account, server credentials, release
 dart format --output=none --set-exit-if-changed lib test
 flutter analyze
 flutter test
-deno test supabase/functions
+deno test --allow-read=supabase/functions supabase/functions
 ```
 
 See the [setup guide](docs/SETUP.md) for optional local Supabase development, the [architecture overview](docs/ARCHITECTURE.md) for code navigation, and the [Android testing guide](docs/ANDROID_DEVICE_TESTING.md) for device QA. See [image credits](docs/IMAGE_CREDITS.md) for asset attribution.
-<<<<<<< HEAD
-=======
 
 ## Wireless Android testing (no USB cable)
 
@@ -81,4 +69,3 @@ The launcher builds a debug APK, starts Flutter's web preview on port `8080`, an
 - **Android APK** downloads the native debug build. Install it to test native microphone and speech behaviour.
 
 Press `q` in the Flutter terminal to stop the preview. The QR server is stopped automatically. Use `-SkipApkBuild` to skip rebuilding the APK when you only need the browser preview. See [mobile preview and QR testing](docs/MOBILE_PREVIEW_QR.md) for troubleshooting and the microphone note.
->>>>>>> origin/main

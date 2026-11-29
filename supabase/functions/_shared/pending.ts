@@ -4,7 +4,7 @@ import type { Field, MutationIntent, Slots } from "./intents.ts";
 export type Pending = {
   id: string;
   intent: MutationIntent;
-  payload: Slots & { nextField?: Field };
+  payload: Slots & { nextField?: Field; recentFields?: Field[][] };
   hmac: string | null;
   expires_at: string;
 };

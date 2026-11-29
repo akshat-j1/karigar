@@ -1,4 +1,9 @@
 import {
+  checkDailyQuota,
+  speechProvider,
+  trackProvider,
+} from "../_shared/provider_usage.ts";
+import {
   readBody,
   required,
   type VoiceContext,
@@ -34,44 +39,56 @@ export async function transcribe(request: Request, context: VoiceContext) {
   }
   const clip = await readBody(request, 44 + maxSamples * 2);
   validateWav(clip);
-  const apiKey = required(context.env, "SARVAM_API_KEY");
-  const form = new FormData();
-  form.set(
-    "file",
-    new Blob([new Uint8Array(clip)], { type: "audio/wav" }),
-    "voice.wav",
-  );
-  form.set("model", "saaras:v4");
-  form.set("mode", "codemix");
-  form.set("language_code", "unknown");
-  const started = performance.now();
-  let response: Response;
-  try {
-    response = await context.fetcher("https://api.sarvam.ai/speech-to-text", {
-      method: "POST",
-      headers: { "api-subscription-key": apiKey },
-      body: form,
-      signal: AbortSignal.timeout(12000),
-    });
-  } catch {
-    throw new VoiceError(503, "speech_unavailable");
-  }
-  if (response.status === 429) throw new VoiceError(503, "speech_busy");
-  if (!response.ok) throw new VoiceError(503, "speech_unavailable");
-  const result = await response.json().catch(() => null);
-  if (
-    typeof result?.transcript !== "string" || result.transcript.length > 2000
-  ) {
-    throw new VoiceError(502, "invalid_transcript");
-  }
-  const transcript = result.transcript.trim();
-  if (!transcript) throw new VoiceError(422, "no_speech");
-  return {
-    transcript,
-    languageCode:
-      result.language_code === "hi-IN" || result.language_code === "en-IN"
-        ? result.language_code
-        : (request.headers.get("x-language-code") === "hi" ? "hi-IN" : "en-IN"),
-    latencyMs: Math.round(performance.now() - started),
-  };
+  const provider = speechProvider(context, "STT");
+  if (!provider) throw new VoiceError(503, "provider_unconfigured");
+  await checkDailyQuota(context);
+  return trackProvider(context, {
+    stage: "stt",
+    provider,
+    model: "saaras:v4",
+    audio_seconds: (clip.length - 44) / 32000,
+  }, async () => {
+    const apiKey = required(context.env, "SARVAM_API_KEY");
+    const form = new FormData();
+    form.set(
+      "file",
+      new Blob([new Uint8Array(clip)], { type: "audio/wav" }),
+      "voice.wav",
+    );
+    form.set("model", "saaras:v4");
+    form.set("mode", "codemix");
+    form.set("language_code", "unknown");
+    const started = performance.now();
+    let response: Response;
+    try {
+      response = await context.fetcher("https://api.sarvam.ai/speech-to-text", {
+        method: "POST",
+        headers: { "api-subscription-key": apiKey },
+        body: form,
+        signal: AbortSignal.timeout(12000),
+      });
+    } catch {
+      throw new VoiceError(503, "speech_unavailable");
+    }
+    if (response.status === 429) throw new VoiceError(503, "speech_busy");
+    if (!response.ok) throw new VoiceError(503, "speech_unavailable");
+    const result = await response.json().catch(() => null);
+    if (
+      typeof result?.transcript !== "string" || result.transcript.length > 2000
+    ) {
+      throw new VoiceError(502, "invalid_transcript");
+    }
+    const transcript = result.transcript.trim();
+    if (!transcript) throw new VoiceError(422, "no_speech");
+    return {
+      transcript,
+      languageCode:
+        result.language_code === "hi-IN" || result.language_code === "en-IN"
+          ? result.language_code
+          : (request.headers.get("x-language-code") === "hi"
+            ? "hi-IN"
+            : "en-IN"),
+      latencyMs: Math.round(performance.now() - started),
+    };
+  });
 }

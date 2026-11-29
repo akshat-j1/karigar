@@ -100,6 +100,48 @@ abstract class AppLocalizations {
     Locale('mr'),
   ];
 
+  /// No description provided for @voiceActionRefused.
+  ///
+  /// In en, this message translates to:
+  /// **'Saathi can’t delete shops, send money, approve sellers, or publish restricted listings.'**
+  String get voiceActionRefused;
+
+  /// No description provided for @voiceVerifyInStudio.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Seller verification in your Studio profile to review and submit details.'**
+  String get voiceVerifyInStudio;
+
+  /// No description provided for @voiceTopicSwitch.
+  ///
+  /// In en, this message translates to:
+  /// **'You have an open draft. Say “cancel” to discard it before starting another request.'**
+  String get voiceTopicSwitch;
+
+  /// No description provided for @voiceDailyQuota.
+  ///
+  /// In en, this message translates to:
+  /// **'You’ve reached today’s voice limit. Use the Studio controls or try again tomorrow.'**
+  String get voiceDailyQuota;
+
+  /// No description provided for @voiceMoneySummary.
+  ///
+  /// In en, this message translates to:
+  /// **'Received this month: {received}. Outstanding: {outstanding}.'**
+  String voiceMoneySummary(String received, String outstanding);
+
+  /// No description provided for @voiceNoLowStock.
+  ///
+  /// In en, this message translates to:
+  /// **'No listings have low stock.'**
+  String get voiceNoLowStock;
+
+  /// No description provided for @voiceNoTopProducts.
+  ///
+  /// In en, this message translates to:
+  /// **'No products sold this month.'**
+  String get voiceNoTopProducts;
+
   /// No description provided for @sellerVerification.
   ///
   /// In en, this message translates to:
@@ -514,11 +556,10 @@ abstract class AppLocalizations {
   /// **'Today’s simulated sales are {amount}.'**
   String voiceEarnings(String amount);
 
-<<<<<<< HEAD
   /// No description provided for @voiceMonthlySales.
   ///
   /// In en, this message translates to:
-  /// **'This month’s sales are {amount}.'**
+  /// **'This month’s simulated sales are {amount}.'**
   String voiceMonthlySales(String amount);
 
   /// No description provided for @voiceDraftCancelled.
@@ -527,8 +568,6 @@ abstract class AppLocalizations {
   /// **'Draft cancelled.'**
   String get voiceDraftCancelled;
 
-=======
->>>>>>> origin/main
   /// No description provided for @refreshButton.
   ///
   /// In en, this message translates to:
@@ -730,21 +769,13 @@ abstract class AppLocalizations {
   /// No description provided for @useAccount.
   ///
   /// In en, this message translates to:
-<<<<<<< HEAD
-  /// **'Use a Karigar account'**
-=======
   /// **'Use a Bol Dukaan account'**
->>>>>>> origin/main
   String get useAccount;
 
   /// No description provided for @appTitle.
   ///
   /// In en, this message translates to:
-<<<<<<< HEAD
-  /// **'Karigar'**
-=======
   /// **'Bol Dukaan'**
->>>>>>> origin/main
   String get appTitle;
 
   /// No description provided for @welcomeHeadline.

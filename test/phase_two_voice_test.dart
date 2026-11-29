@@ -166,7 +166,7 @@ void main() {
       await tester.binding.setSurfaceSize(const Size(430, 960));
       addTearDown(() => tester.binding.setSurfaceSize(null));
       await tester.pumpWidget(KarigarApp(store: store));
-      await _tap(tester, find.byTooltip('Ask the studio'));
+      await _tap(tester, find.byTooltip('Ask the studio').hitTestable().first);
       await tester.enterText(find.byType(TextField), 'नया उत्पाद जोड़ो');
       await _tap(tester, find.text('Continue'));
       expect(find.text('Review voice action'), findsOneWidget);
@@ -182,7 +182,7 @@ void main() {
       expect(voice.confirmed, ['revised']);
       expect(find.text('Saved for review.'), findsOneWidget);
       await _tap(tester, find.text('Done'));
-      await _tap(tester, find.byTooltip('Ask the studio'));
+      await _tap(tester, find.byTooltip('Ask the studio').hitTestable().first);
       await tester.enterText(find.byType(TextField), 'आज कितने ऑर्डर आए?');
       await _tap(tester, find.text('Continue'));
       expect(find.textContaining('0 demo orders'), findsOneWidget);

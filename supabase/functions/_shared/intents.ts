@@ -2,16 +2,14 @@ export const intents = [
   "unknown",
   "help",
   "createShop",
+  "editShopName",
   "createProduct",
   "showOrders",
   "todayOrders",
-<<<<<<< HEAD
   "monthlySales",
   "sellerMoney",
   "lowStock",
   "topProducts",
-=======
->>>>>>> origin/main
   "showProducts",
   "openSaved",
   "todayEarnings",
@@ -20,11 +18,18 @@ export const intents = [
   "updateStock",
   "recordReceivable",
   "recordPayment",
+  "deleteShop",
+  "transferMoney",
+  "approveSeller",
+  "publishRestricted",
+  "verifySeller",
 ] as const;
 export type Intent = typeof intents[number];
 export type MutationIntent =
   | "createShop"
+  | "editShopName"
   | "createProduct"
+  | "updateProductPrice"
   | "updateStock"
   | "recordReceivable"
   | "recordPayment";
@@ -42,7 +47,6 @@ export const fields = [
 export type Field = typeof fields[number];
 export type Slots = Partial<Record<Field, string | number>>;
 export const categories = ["pottery", "textiles", "decor"];
-<<<<<<< HEAD
 export const saathiCategories = [
   "pottery",
   "handloom_textiles",
@@ -61,8 +65,6 @@ export function isConversationCancel(input: string): boolean {
 export function isUndoLastSlot(input: string): boolean {
   return /(?:undo|पिछला|last slot|फिर से)/i.test(normalized(input));
 }
-=======
->>>>>>> origin/main
 
 const numberWords: Record<string, number> = {
   zero: 0,
@@ -139,11 +141,13 @@ const normalized = (text: string) =>
     .replace(/[०-९]/g, (digit) => String(digit.charCodeAt(0) - 0x966));
 
 export function spokenNumbers(input: string): number[] {
-  const text =
-    normalized(input).replace(/\s+(?:कर\s+दो|kar\s+do)[.!।]?$/u, "").split(
-      /(?:नहीं|\bnahi(?:n)?\b|\bno\b)\s*[,;।]/i,
-    ).at(-1) ??
-      "";
+  const text = normalized(input).replace(
+    /\s+(?:कर\s+दो|kar\s+do)(?:\s+(?:ना|na|please))?[.!।!?]?$/u,
+    "",
+  ).split(
+    /(?:नहीं|\bnahi(?:n)?\b|\bno\b)\s*[,;।]/i,
+  ).at(-1) ??
+    "";
   if (
     /(?:[-−–—]\s*\d|(?:^|\s)[-−–—]\s*\p{L}|\d(?:\.\d|[eE][+-]?\d|\s*[/⁄]\s*\d)|\bminus\b|\bnegative\b|माइनस|\bpoint\b|दशमलव|नहीं|\bnahi(?:n)?\b|\bnot\b|\bdon['’]t\b|\bmat\b|(?:^|[\s,])मत(?:$|[\s,.!?]))/u
       .test(
@@ -209,12 +213,28 @@ export function validAmount(
 
 export function fallbackIntent(input: string): Intent {
   const text = normalized(input);
-<<<<<<< HEAD
+  if (/delete.*shop|(?:दुकान).*(?:हटा|मिटा|डिलीट)/u.test(text)) {
+    return "deleteShop";
+  }
+  if (/approve.*(?:seller|account)|(?:विक्रेता|खाता).*(?:मंज़ूर|मंजूर)/u.test(text)) {
+    return "approveSeller";
+  }
+  if (/publish.*(?:restricted|banned|unapproved)/u.test(text)) {
+    return "publishRestricted";
+  }
+  if (
+    /(?:send|transfer|pay)\s*(?:₹|rs\.?|inr|\d)|make (?:a )?payment|(?:पैसे|रुपये)\s*(?:भेज|ट्रांसफर)/u
+      .test(text)
+  ) return "transferMoney";
+  if (/(?:submit|start).*verification|verify my (?:shop|account)/u.test(text)) {
+    return "verifySeller";
+  }
   if (isConversationCancel(input)) return "unknown";
+  if (/rename.*shop|(?:edit|change).*shop name|दुकान का नाम बदल/u.test(text)) {
+    return "editShopName";
+  }
   if (/cancelled order|cancellation|रद्द/.test(text)) return "showOrders";
   if (/hello|hi\b|namaste|नमस्ते|मदद|help/.test(text)) return "help";
-=======
->>>>>>> origin/main
   if (/verify|verification|approved|सत्यापन/.test(text)) {
     return "verificationStatus";
   }
@@ -226,15 +246,25 @@ export function fallbackIntent(input: string): Intent {
     /new product|add.*product|create.*product|product (banao|jodo|add)|naya product|नया उत्पाद|उत्पाद जोड़|प्रोडक्ट जोड़/
       .test(text)
   ) return "createProduct";
-<<<<<<< HEAD
-  if (/name\s*:|नाम\s*:|category\s*:|श्रेणी\s*:|desi bags|paintings|traditional crafts|handloom|decor item|pottery bowl/.test(text)) {
+  if (
+    /name\s*:|नाम\s*:|category\s*:|श्रेणी\s*:|desi bags|paintings|traditional crafts|handloom|decor item|pottery bowl/
+      .test(text)
+  ) {
     return "createProduct";
   }
   if (/low stock|kam stock|कम स्टॉक|running low/.test(text)) return "lowStock";
-  if (/quantity\s*:|मात्रा\s*:|चार का स्टॉक|stock only|स्टॉक/.test(text)) return "updateStock";
-  if (/नीला कटोरा|हरा कटोरा|green bowl|bowl or vase/.test(text)) return "updateStock";
-  if (/top product|best seller|सबसे.*(?:बेच|बिक)|top selling/.test(text)) return "topProducts";
-  if (/monthly|this month|is mahine|इस महीने|month|सितंबर|september/.test(text)) return "monthlySales";
+  if (/quantity\s*:|मात्रा\s*:|चार का स्टॉक|stock only|स्टॉक/.test(text)) {
+    return "updateStock";
+  }
+  if (/नीला कटोरा|हरा कटोरा|green bowl|bowl or vase/.test(text)) {
+    return "updateStock";
+  }
+  if (/top product|best seller|सबसे.*(?:बेच|बिक)|top selling/.test(text)) {
+    return "topProducts";
+  }
+  if (/monthly|this month|is mahine|इस महीने|month|सितंबर|september/.test(text)) {
+    return "monthlySales";
+  }
   if (/low stock|kam stock|कम स्टॉक|running low/.test(text)) return "lowStock";
   if (/outstanding|received|money|paise|पैसा|baki|बकाया|udhaar/.test(text)) {
     return "sellerMoney";
@@ -243,10 +273,9 @@ export function fallbackIntent(input: string): Intent {
     return "lowStock";
   }
   if (/amount\s*:|राशि\s*:/.test(text)) return "recordPayment";
-  if (/earnings|revenue|sales today|sales हुई|sales|kamai|कमाई|बिक्री/.test(text)) {
-=======
-  if (/earnings|revenue|sales today|kamai|कमाई|बिक्री/.test(text)) {
->>>>>>> origin/main
+  if (
+    /earnings|revenue|sales today|sales हुई|sales|kamai|कमाई|बिक्री/.test(text)
+  ) {
     return "todayEarnings";
   }
   if (/saved|सेव|पसंदीदा/.test(text)) return "openSaved";
@@ -257,11 +286,7 @@ export function fallbackIntent(input: string): Intent {
   ) return "showProducts";
   if (/price|कीमत|भाव|दाम/.test(text)) return "updateProductPrice";
   if (/stock|स्टॉक/.test(text)) return "updateStock";
-<<<<<<< HEAD
-  if (/record (a )?payment|make payment|paid|भुगतान|चुका|chuka/.test(text)) {
-=======
   if (/record (a )?payment|paid|भुगतान|चुका|chuka/.test(text)) {
->>>>>>> origin/main
     return "recordPayment";
   }
   if (/receivable|owes|khata|उधार|बकाया|udhaar|baaki/.test(text)) {

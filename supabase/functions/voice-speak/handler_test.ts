@@ -9,8 +9,8 @@ Deno.test("spoken replies use the optional Hindi Bulbul MP3 contract", async () 
     {
       userId: "fixture",
       token: "fixture",
-      env: () => "fixture",
-      db: async () => null,
+      env: (name) => name === "SARVAM_API_KEY" ? "fixture" : undefined,
+      db: async () => true,
       fetcher: async (url, options) => {
         const body = JSON.parse(String(options?.body));
         if (

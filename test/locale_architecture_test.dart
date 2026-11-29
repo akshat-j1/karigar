@@ -89,7 +89,7 @@ void main() {
       expect(find.text('हस्तकला बाजार'), findsOneWidget);
       expect(find.text('बाजार पहा'), findsOneWidget);
 
-      await tester.tap(find.byTooltip('आवाजाने शोधा'));
+      await tester.tap(find.byTooltip('आवाजाने शोधा').hitTestable().first);
       await tester.pumpAndSettle();
       expect(
         find.text(

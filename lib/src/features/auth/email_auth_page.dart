@@ -63,11 +63,7 @@ class _EmailAuthPageState extends State<EmailAuthPage> {
             children: [
               Row(
                 children: [
-<<<<<<< HEAD
-                  const BrandMark(),
-=======
                   const BolDukaanMark(),
->>>>>>> origin/main
                   const SizedBox(width: 10),
                   Expanded(
                     child: Text(

@@ -10,6 +10,33 @@ class AppLocalizationsHi extends AppLocalizations {
   AppLocalizationsHi([String locale = 'hi']) : super(locale);
 
   @override
+  String get voiceActionRefused =>
+      'साथी दुकान नहीं हटा सकता, पैसे नहीं भेज सकता, विक्रेता को मंज़ूरी नहीं दे सकता या प्रतिबंधित सामान प्रकाशित नहीं कर सकता।';
+
+  @override
+  String get voiceVerifyInStudio =>
+      'जानकारी जाँचकर भेजने के लिए स्टूडियो प्रोफ़ाइल में विक्रेता सत्यापन खोलें।';
+
+  @override
+  String get voiceTopicSwitch =>
+      'एक ड्राफ़्ट खुला है। नया अनुरोध शुरू करने से पहले उसे हटाने के लिए “रहने दो” कहें।';
+
+  @override
+  String get voiceDailyQuota =>
+      'आज की आवाज़ सीमा पूरी हो गई है। स्टूडियो के बटन इस्तेमाल करें या कल फिर कोशिश करें।';
+
+  @override
+  String voiceMoneySummary(String received, String outstanding) {
+    return 'इस महीने मिले: $received। बकाया: $outstanding।';
+  }
+
+  @override
+  String get voiceNoLowStock => 'किसी उत्पाद का स्टॉक कम नहीं है।';
+
+  @override
+  String get voiceNoTopProducts => 'इस महीने कोई उत्पाद नहीं बिका।';
+
+  @override
   String get sellerVerification => 'विक्रेता सत्यापन';
 
   @override
@@ -229,17 +256,14 @@ class AppLocalizationsHi extends AppLocalizations {
   }
 
   @override
-<<<<<<< HEAD
   String voiceMonthlySales(String amount) {
-    return 'इस महीने की बिक्री $amount है।';
+    return 'इस महीने की डेमो बिक्री $amount है।';
   }
 
   @override
   String get voiceDraftCancelled => 'ड्राफ़्ट रद्द कर दिया गया।';
 
   @override
-=======
->>>>>>> origin/main
   String get refreshButton => 'रीफ़्रेश करें';
 
   @override
@@ -343,17 +367,10 @@ class AppLocalizationsHi extends AppLocalizations {
   String get continueInDemo => 'डेमो मोड में जारी रखें';
 
   @override
-<<<<<<< HEAD
-  String get useAccount => 'कारीगर खाते का उपयोग करें';
-
-  @override
-  String get appTitle => 'कारीगर';
-=======
   String get useAccount => 'बोल दुकान खाते का उपयोग करें';
 
   @override
   String get appTitle => 'Bol Dukaan';
->>>>>>> origin/main
 
   @override
   String get welcomeHeadline => 'हाथों से बना।\nदिल से चुना।';

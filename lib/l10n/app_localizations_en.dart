@@ -10,6 +10,33 @@ class AppLocalizationsEn extends AppLocalizations {
   AppLocalizationsEn([String locale = 'en']) : super(locale);
 
   @override
+  String get voiceActionRefused =>
+      'Saathi can’t delete shops, send money, approve sellers, or publish restricted listings.';
+
+  @override
+  String get voiceVerifyInStudio =>
+      'Open Seller verification in your Studio profile to review and submit details.';
+
+  @override
+  String get voiceTopicSwitch =>
+      'You have an open draft. Say “cancel” to discard it before starting another request.';
+
+  @override
+  String get voiceDailyQuota =>
+      'You’ve reached today’s voice limit. Use the Studio controls or try again tomorrow.';
+
+  @override
+  String voiceMoneySummary(String received, String outstanding) {
+    return 'Received this month: $received. Outstanding: $outstanding.';
+  }
+
+  @override
+  String get voiceNoLowStock => 'No listings have low stock.';
+
+  @override
+  String get voiceNoTopProducts => 'No products sold this month.';
+
+  @override
   String get sellerVerification => 'Seller verification';
 
   @override
@@ -228,17 +255,14 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-<<<<<<< HEAD
   String voiceMonthlySales(String amount) {
-    return 'This month’s sales are $amount.';
+    return 'This month’s simulated sales are $amount.';
   }
 
   @override
   String get voiceDraftCancelled => 'Draft cancelled.';
 
   @override
-=======
->>>>>>> origin/main
   String get refreshButton => 'Refresh';
 
   @override
@@ -341,17 +365,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get continueInDemo => 'Continue in demo mode';
 
   @override
-<<<<<<< HEAD
-  String get useAccount => 'Use a Karigar account';
-
-  @override
-  String get appTitle => 'Karigar';
-=======
   String get useAccount => 'Use a Bol Dukaan account';
 
   @override
   String get appTitle => 'Bol Dukaan';
->>>>>>> origin/main
 
   @override
   String get welcomeHeadline => 'Made by hand.\nFound by heart.';
