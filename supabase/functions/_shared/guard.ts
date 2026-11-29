@@ -1,3 +1,5 @@
+import { auditRefusal } from "./refusal_audit.ts";
+
 export class VoiceError extends Error {
   constructor(readonly status: number, readonly code: string) {
     super(code);
@@ -129,17 +131,14 @@ export function guard(
         throw new VoiceError(401, "unauthorized");
       }
       const suppliedTaskId = request.headers.get("x-voice-task-id");
-      if (
-        suppliedTaskId !== null &&
-        !/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(suppliedTaskId)
-      ) {
-        throw new VoiceError(400, "invalid_voice_task");
-      }
-      const taskId = suppliedTaskId ?? crypto.randomUUID();
+      const validTaskId = suppliedTaskId === null ||
+        /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(suppliedTaskId);
+      const taskId = (validTaskId ? suppliedTaskId : null) ?? crypto.randomUUID();
       const db: VoiceContext["db"] = async (path, body, asUser = false) => {
         const key = asUser ? anonKey : env("SUPABASE_SERVICE_ROLE_KEY") ??
           JSON.parse(env("SUPABASE_SECRET_KEYS") ?? "{}").default;
         if (!key) throw new VoiceError(503, "backend_unavailable");
+        const minimal = path === "saathi_audit_log" || path === "ai_usage_events";
         const response = await fetcher(`${url}/rest/v1/${path}`, {
           method: body === undefined ? "GET" : "POST",
           headers: {
@@ -148,9 +147,7 @@ export function guard(
               ? { authorization: asUser ? authorization : `Bearer ${key}` }
               : {}),
             "content-type": "application/json",
-            prefer: path === "saathi_audit_log" || path === "ai_usage_events"
-              ? "return=minimal"
-              : "return=representation",
+            prefer: minimal ? "return=minimal" : "return=representation",
           },
           body: body === undefined ? undefined : JSON.stringify(body),
           signal: AbortSignal.timeout(6000),
@@ -161,26 +158,29 @@ export function guard(
             "voice_action_unavailable",
           );
         }
-        if (response.status === 204) return null;
+        if (response.status === 204 || minimal) return null;
         return await response.json();
       };
+      const context = { userId: user.id, token, taskId, env, fetcher, db };
+      if (!validTaskId) {
+        if (route === "actions-execute") {
+          await auditRefusal(context, route, "invalid_voice_task");
+        }
+        throw new VoiceError(400, "invalid_voice_task");
+      }
       if (
         await db("rpc/consume_voice_limit", {
           p_user: user.id,
           p_route: route,
         }) !== true
       ) {
+        if (route === "actions-execute") {
+          await auditRefusal(context, route, "rate_limited");
+        }
         throw new VoiceError(429, "rate_limited");
       }
       return Response.json(
-        await handler(request, {
-          userId: user.id,
-          token,
-          taskId,
-          env,
-          fetcher,
-          db,
-        }),
+        await handler(request, context),
         {
           headers: {
             ...cors,

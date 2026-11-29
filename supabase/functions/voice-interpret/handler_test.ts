@@ -70,6 +70,7 @@ Deno.test("fallback fills slots, supersedes a correction and executes only the r
     },
     db: async (path, data, asUser) => {
       const args = data as Record<string, unknown>;
+      if (path === "saathi_audit_log") return null;
       if (path.startsWith("seller_profiles?")) return [{ id: "shop" }];
       if (path === "rpc/stage_voice_action") {
         if (args.p_previous) rows.delete(args.p_previous as string);

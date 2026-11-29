@@ -37,13 +37,16 @@ class SupabaseCatalogRepository implements CatalogRepository {
   }
 
   @override
-  Future<List<Product>> listSellerProducts(String shopId) async => _products(
-    await _client
-        .from('products')
-        .select()
-        .eq('shop_id', shopId)
-        .order('created_at'),
-  );
+  Future<List<Product>> listSellerProducts(String shopId) async {
+    await _retryDraftPhotoCleanup();
+    return _products(
+      await _client
+          .from('products')
+          .select()
+          .eq('shop_id', shopId)
+          .order('created_at'),
+    );
+  }
 
   @override
   Future<Product?> getProductById(String productId) async {
@@ -88,6 +91,43 @@ class SupabaseCatalogRepository implements CatalogRepository {
       'seller_delete_draft_product',
       params: {'p_product_id': productId},
     );
+    await _removeDraftPhotos(productId);
+  }
+
+  Future<void> _removeDraftPhotos(String productId) async {
+    final params = {'p_product_id': productId};
+    final paths = await _client.rpc<List<dynamic>>(
+      'seller_draft_photo_paths',
+      params: params,
+    );
+    final storage = _client.storage.from(SupabaseProductMediaUpload.bucket);
+    for (var offset = 0; offset < paths.length; offset += 1000) {
+      await storage.remove(
+        paths.skip(offset).take(1000).cast<String>().toList(),
+      );
+    }
+    await _client.rpc<void>(
+      'seller_finish_draft_photo_cleanup',
+      params: params,
+    );
+  }
+
+  Future<void> _retryDraftPhotoCleanup() async {
+    try {
+      final jobs = await _client
+          .from('draft_photo_cleanup')
+          .select('product_id')
+          .limit(10);
+      for (final job in jobs) {
+        try {
+          await _removeDraftPhotos(job['product_id'] as String);
+        } catch (_) {
+          // Keep this job available for the next seller catalog refresh.
+        }
+      }
+    } catch (_) {
+      // Catalog reads still work when cleanup is unavailable.
+    }
   }
 
   @override

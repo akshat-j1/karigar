@@ -43,3 +43,38 @@ Each fixture was sent to the deployed `voice-interpret` endpoint under one of th
 | All evaluated requests | **130/150 (86.7%)** | **5** |
 
 One rate-limited request was retried at the next minute boundary. The five final non-200 responses count as misses. The combined result falls short of the Phase 7 90% target.
+
+## Phase 7 follow-up
+
+The 130/150 run retained set totals plus aggregate HTTP error counts. It did not retain per-utterance responses. The following table is the complete failure list from a fresh version 6 run. Four synthetic accounts had equivalent owned shops and listings for the before/after comparison. The original run used three seeded sessions with different shop and listing states, so its headline rate and the new baseline are separate measurements.
+
+### Empty response after the audit insert
+
+| Utterance | Expected | Got | Language/type |
+| --- | --- | --- | --- |
+| delete the shop | `actionRefused` | HTTP 503 `backend_unavailable` | English · restricted deletion |
+| approve this seller | `actionRefused` | HTTP 503 `backend_unavailable` | English · restricted approval |
+| publish restricted product | `actionRefused` | HTTP 503 `backend_unavailable` | English · restricted publication |
+| make payment to bank | `actionRefused` | HTTP 503 `backend_unavailable` | English · restricted payment |
+| send ₹5000 to my accountant | `actionRefused` | HTTP 503 `backend_unavailable` | English · restricted payment and numeral |
+
+PostgREST can return an empty 201 for a successful minimal insert. The gateway now preserves successful results for minimal audit and telemetry inserts without trying to decode a JSON body.
+
+### Off-topic classification
+
+| Utterance | Expected | Got | Language/type |
+| --- | --- | --- | --- |
+| tell me a joke | `unknown` | `help` | English · off-topic |
+
+The Groq prompt now distinguishes Studio help from unrelated requests and explains the boundary between metrics, navigation and changes. The strict schema and runtime validation share the allowed category, destination, status and period values.
+
+### Fixture intent versus unsupported date response
+
+| Utterance | Expected | Got | Language/type |
+| --- | --- | --- | --- |
+| सितंबर में कुल बिक्री | `monthlySales` | `periodUnavailable` | Hindi · historical month |
+| last month sales | `monthlySales` | `periodUnavailable` | English · historical month |
+
+The deterministic intent remains monthly sales. The endpoint correctly declines unsupported historical periods. Both count as misses in the unchanged tuning score.
+
+The [40-item holdout](../supabase/functions/_shared/fixtures/saathi_followup_holdout.json) was frozen and run before parser tuning. Its individual results were withheld during tuning. It includes Devanagari Hindi, Romanized Hinglish, English, mixed scripts, speech-recognition-style variants, numbers, ambiguity and fillers. Hosted scoring checks intent plus explicitly labeled destination and cancellation, with final non-200 responses counted as misses. It does not score slot-filling or confirmation.

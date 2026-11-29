@@ -72,3 +72,38 @@ Deno.test("voice task correlation accepts a UUID and rejects malformed IDs", asy
     throw Error("invalid voice task correlation");
   }
 });
+
+Deno.test("a successful minimal audit insert preserves the refusal response", async () => {
+  const guarded = guard(
+    "actions-execute",
+    async () => {
+      throw Error("Rate-limited confirmation reached the handler");
+    },
+    (name) =>
+      ({
+        SUPABASE_URL: "https://project.example.test",
+        SUPABASE_ANON_KEY: "fixture",
+        SUPABASE_SERVICE_ROLE_KEY: "fixture",
+      })[name],
+    async (input, init) => {
+      const path = new URL(String(input)).pathname;
+      if (path.endsWith("/user")) {
+        return Response.json({ id: "00000000-0000-0000-0000-000000000001" });
+      }
+      if (path.endsWith("/consume_voice_limit")) return Response.json(false);
+      if (path.endsWith("/saathi_audit_log")) {
+        const body = JSON.parse(String(init?.body));
+        if (body.outcome !== "refused" || body.error_code !== "rate_limited") {
+          throw Error("Incorrect refusal record");
+        }
+        return new Response(null, { status: 201 });
+      }
+      throw Error("Unexpected path");
+    },
+  );
+  const response = await guarded(new Request("https://fixture.example.test", {
+    method: "POST",
+    headers: { authorization: "Bearer mock.jwt.value" },
+  }));
+  if (response.status !== 429) throw Error("Could not return audited refusal");
+});

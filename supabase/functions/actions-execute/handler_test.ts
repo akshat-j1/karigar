@@ -46,3 +46,41 @@ Deno.test("tampered stored price cannot reach the business RPC", async () => {
   }
   throw Error("tampered payload was accepted");
 });
+
+Deno.test("malformed, expired and failed confirmations each leave one refusal record", async () => {
+  const userId = "73000000-0000-0000-0000-000000000001";
+  const id = "73000000-0000-0000-0000-000000000002";
+  const env = () => "offline-test-signing-value-for-fixtures";
+  const payload = { productId: "fixture", price: 300 };
+  const hmac = await actionMac(env, userId, id, "updateProductPrice", payload);
+  for (const test of ["malformed", "expired", "downstream"]) {
+    const records: Record<string, unknown>[] = [];
+    const context: VoiceContext = {
+      userId,
+      env,
+      token: "fixture",
+      fetcher: () => { throw Error("network disabled"); },
+      db: async (path, body) => {
+        if (path === "saathi_audit_log") {
+          records.push(body as Record<string, unknown>);
+          return null;
+        }
+        if (path.startsWith("pending_actions?")) {
+          return [{
+            id, intent: "updateProductPrice", payload, hmac,
+            expires_at: new Date(Date.now() + (test === "expired" ? -1000 : 60000)).toISOString(),
+          }];
+        }
+        throw new VoiceError(409, "voice_action_unavailable");
+      },
+    };
+    const status = await execute(new Request("https://fixture.example.test", {
+      method: "POST",
+      body: JSON.stringify(test === "malformed" ? {} : { pendingActionId: id, decision: true }),
+    }), context).then(() => 200, (error) => (error as VoiceError).status);
+    if (status !== (test === "malformed" ? 400 : 409) ||
+      records.length !== 1 || records[0].outcome !== "refused") {
+      throw Error(`Missing refusal for ${test}`);
+    }
+  }
+});
