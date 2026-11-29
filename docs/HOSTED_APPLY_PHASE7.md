@@ -20,7 +20,7 @@ bash scripts/hosted_apply_phase7.sh --project-ref qbascxzkjnnkxfmksliz
 .\scripts\hosted_apply_phase7.ps1 --project-ref qbascxzkjnnkxfmksliz
 ```
 
-Record the actual version diff below. Before remote verification, the working assumption is that the 20 baseline migrations through `20261128002000` are applied and the Phase 7 migrations are pending. The candidate set is:
+The owner’s dry run on 2026-11-30 verified all 20 baseline migration versions and names through `20261128002000`. It listed the following four pending migrations:
 
 | Version | Migration |
 | --- | --- |
@@ -31,14 +31,15 @@ Record the actual version diff below. Before remote verification, the working as
 
 Stop on any migration version or name mismatch. Reconcile with the project owner before preparing a corrective migration. The rollout uses Supabase migration history to apply each migration once. The Phase 7 migrations add schema, grants and constraints compatible with existing allowed actions. The khata migration backfills historical paid rows from their entry timestamps because their actual settlement dates were never recorded. Review the original version of any migration already recorded remotely.
 
-Confirm `ACTION_HMAC_SECRET`, `SARVAM_API_KEY`, and `GROQ_API_KEY` by name. Use the Edge Function Secrets dashboard to fill missing names. Keep the existing action signing secret during this rollout. Record the previous release SHA using the project’s deployment records.
+The dry run confirmed `ACTION_HMAC_SECRET`, `SARVAM_API_KEY`, and `GROQ_API_KEY` by name. The CLI’s `production` label identifies the base branch of the explicitly selected project, `karigar-dev`. Confirm that this is the intended development target and record the previous release SHA before applying. [Supabase CLI target labels](https://supabase.com/docs/guides/local-development/local-and-hosted-projects)
 
 ## D2 · Apply and deploy
 
 After reviewing the dry run and approving the exact list, run:
 
 ```sh
-bash scripts/hosted_apply_phase7.sh --project-ref qbascxzkjnnkxfmksliz --apply --previous-commit <previous-full-sha>
+previous_commit='REPLACE_WITH_PREVIOUS_DEPLOYED_FULL_SHA'
+bash scripts/hosted_apply_phase7.sh --project-ref qbascxzkjnnkxfmksliz --apply --previous-commit "$previous_commit"
 ```
 
 The PowerShell launcher accepts the same arguments. The script repeats preflight, asks you to confirm the ref, and saves schema and data dumps to a private temporary directory outside the checkout. Move the backups to approved private storage. The script pushes migrations without seed, role or Vault updates, checks table RLS and RPC configuration/grants, then deploys the five functions using the existing JWT settings. Record function versions and times using `supabase functions list --remote=qbascxzkjnnkxfmksliz`. Check that the remote history matches the reviewed list.
@@ -74,9 +75,9 @@ Resolve database issues with a forward corrective migration. Restore a backup on
 
 | Stage | Status | Evidence |
 | --- | --- | --- |
-| D0 target and access | Needs owner | Local app host matches dev ref. Access token absent in audit session. |
-| D1 history, secret names, backup and dry run | Pending | Local Bash and Python preflight passed mocked-plan, wrong-ref and history-drift checks. The PowerShell launcher needs a Windows run. Confirm the real CLI plan and secret names in the owner’s shell. |
-| D2 migrations, catalog verification and Edge deploy | Pending | Record versions, function timestamps, release commit and rollback SHA. |
+| D0 target and access | Verified in owner terminal | Supabase CLI linked `karigar-dev` at `qbascxzkjnnkxfmksliz`, matching the app host. |
+| D1 history, secret names, backup and dry run | Dry run passed | Owner verified 20 applied versions and names, four pending migrations, and all three required secret names. Backup is pending the apply step. |
+| D2 migrations, catalog verification and Edge deploy | Pending approval | Confirm the four-migration plan and previous deployment SHA. Record versions, function timestamps and release commit after apply. |
 | D3 auth, SQL, price, replay, telemetry and isolation | Pending | Record HTTP codes, SQL outcomes, latency p50/p95 and post-cleanup counts. |
 | D4 rollback | Documented | Previous deployment SHA requires the owner’s deployment records. |
 | D5 device and handoff | Pending | Record operator, date, ref and deployed commit in [HANDOFF.md](HANDOFF.md). |

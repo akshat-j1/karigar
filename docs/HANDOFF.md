@@ -2,11 +2,11 @@
 
 ## Phase 7 audit · 2026-11-30
 
-- **State:** local gate passed on `phase-7-saathi`. The independent review is recorded, and its reproducible defects are fixed. Hosted preflight needs the owner. [Audit evidence](PHASE7_AUDIT.md)
-- **Assumptions:** `e47d865` contains the owner’s Bol Dukaan UI. Adoption preserves the existing `com.karigar.teammate` app ID. Remote migration history was unavailable, so the 20 baseline versions are assumed applied until the owner checks them. None were edited.
+- **State:** local gate passed on `phase-7-saathi`. The independent review is recorded, and its reproducible defects are fixed. The owner’s hosted dry run passed. [Audit evidence](PHASE7_AUDIT.md)
+- **Assumptions:** `e47d865` contains the owner’s Bol Dukaan UI. Adoption preserves the existing `com.karigar.teammate` app ID.
 - **Changed (`32b7b3b`, `b69d4f4`):** resolved committed markers, regenerated EN/HI/MR, restored refresh and accessibility, and added S4c, the signed pre-verification rename, SQL-backed answers, server refusals and provider usage/quota. The independent review also fixed price intent precedence, monthly read routing and khata settlement dates. Migration versions are 24 unique and ordered.
-- **Hosted apply:** Pending. No operator, deploy date or deployed SHA. Target `karigar-dev` (`qbascxzkjnnkxfmksliz`) matches the ignored app config. Local link metadata exists. Remote identity, history, secret names and deployment status are unverified. This session has no `SUPABASE_ACCESS_TOKEN`.
-- **Needs owner:** confirm Bol Dukaan and `com.karigar.teammate`, sign in with `supabase login` and run the [hosted dry run](HOSTED_APPLY_PHASE7.md), and provide the previous deployed commit SHA from deployment records. Connected device and usage verification follow deployment.
+- **Hosted apply:** Pending approval. The owner’s 2026-11-30 dry run targeted `karigar-dev` (`qbascxzkjnnkxfmksliz`), confirmed the 20 baseline migrations and all three required secret names, and previewed versions `20261129000100` through `20261129000400`. No migrations were applied. [Hosted runbook](HOSTED_APPLY_PHASE7.md)
+- **Needs owner:** approve the four-migration plan for `karigar-dev`, provide the previous deployed Edge Functions commit SHA for rollback, and confirm Bol Dukaan and `com.karigar.teammate`. Connected device and usage verification follow deployment.
 
 ### Audit gate output
 
