@@ -2,7 +2,6 @@
 """Review and optionally apply the verified Supabase Phase 7 release."""
 import argparse
 import json
-import os
 from pathlib import Path
 import re
 import subprocess
@@ -64,8 +63,6 @@ def main():
     url = urlsplit(config["SUPABASE_URL"])
     if url.scheme != "https" or url.hostname != f"{DEV_REF}.supabase.co":
         parser.error("The app config does not point to the expected karigar-dev project.")
-    if not os.getenv("SUPABASE_ACCESS_TOKEN"):
-        parser.error("Set SUPABASE_ACCESS_TOKEN in the owner's shell.")
     if args.apply:
         if not re.fullmatch(r"[0-9a-f]{40}", args.previous_commit or ""):
             parser.error("--apply requires the verified previous deployment SHA.")

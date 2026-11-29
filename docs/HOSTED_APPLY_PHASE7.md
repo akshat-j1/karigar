@@ -4,14 +4,13 @@
 
 ## D0–D1 · Read-only preflight
 
-Use Supabase CLI 3.4+, Python 3, and a shell with `SUPABASE_ACCESS_TOKEN` set. Create a personal access token in Supabase Account Settings. On macOS zsh, enter it without echo in your terminal:
+Use Supabase CLI 3.4+ and Python 3. Sign in with a Supabase account that has access to `karigar-dev`:
 
-```zsh
-read -rs 'SUPABASE_ACCESS_TOKEN?Supabase access token: '
-export SUPABASE_ACCESS_TOKEN
+```sh
+supabase login
 ```
 
-Keep credentials in that shell or the Supabase dashboard. Start from the verified Phase 7 commit. The default mode links local CLI metadata, compares applied versions and migration names, prints required secret names and runs a database dry run against the explicit dev ref.
+The script uses the CLI's saved credentials. For noninteractive use, the CLI also accepts `SUPABASE_ACCESS_TOKEN` from the shell environment. Start from the verified Phase 7 commit. The default mode links local CLI metadata, compares applied versions and migration names, prints required secret names and runs a database dry run against the explicit dev ref.
 
 ```sh
 bash scripts/hosted_apply_phase7.sh --project-ref qbascxzkjnnkxfmksliz
