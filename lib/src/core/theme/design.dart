@@ -133,19 +133,21 @@ ThemeData marketTheme() {
         padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
       ),
     ),
-    textTheme: base.textTheme.apply(bodyColor: ink, displayColor: ink).copyWith(
-      headlineLarge: base.textTheme.headlineLarge?.copyWith(
-        fontFamily: 'serif',
-        fontWeight: FontWeight.w700,
-      ),
-      headlineMedium: base.textTheme.headlineMedium?.copyWith(
-        fontFamily: 'serif',
-        fontWeight: FontWeight.w700,
-      ),
-      titleLarge: base.textTheme.titleLarge?.copyWith(
-        fontWeight: FontWeight.w800,
-      ),
-    ),
+    textTheme: base.textTheme
+        .apply(bodyColor: ink, displayColor: ink)
+        .copyWith(
+          headlineLarge: base.textTheme.headlineLarge?.copyWith(
+            fontFamily: 'serif',
+            fontWeight: FontWeight.w700,
+          ),
+          headlineMedium: base.textTheme.headlineMedium?.copyWith(
+            fontFamily: 'serif',
+            fontWeight: FontWeight.w700,
+          ),
+          titleLarge: base.textTheme.titleLarge?.copyWith(
+            fontWeight: FontWeight.w800,
+          ),
+        ),
   );
 }
 
@@ -520,7 +522,6 @@ class AppErrorState extends StatelessWidget {
   );
 }
 
-
 /// One visual bottom-navigation treatment shared by Buyer and Seller mode.
 /// Four destinations sit around a larger, always-visible voice action.
 class MarketBottomAction {
@@ -694,9 +695,7 @@ class BolDukaanMark extends StatelessWidget {
   @override
   Widget build(BuildContext context) => SizedBox.square(
     dimension: size,
-    child: CustomPaint(
-      painter: _BolDukaanPotPainter(light: light),
-    ),
+    child: CustomPaint(painter: _BolDukaanPotPainter(light: light)),
   );
 }
 
@@ -743,7 +742,9 @@ class _BolDukaanPotPainter extends CustomPainter {
     );
 
     final ornament = Paint()
-      ..color = light ? rustDark.withValues(alpha: 0.55) : const Color(0xffffd6b6)
+      ..color = light
+          ? rustDark.withValues(alpha: 0.55)
+          : const Color(0xffffd6b6)
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1.15
       ..strokeCap = StrokeCap.round;
@@ -751,9 +752,21 @@ class _BolDukaanPotPainter extends CustomPainter {
       ..moveTo(10, 25)
       ..quadraticBezierTo(21, 29, 32, 25);
     canvas.drawPath(band, ornament);
-    canvas.drawCircle(const Offset(15, 29), 1.05, Paint()..color = ornament.color);
-    canvas.drawCircle(const Offset(21, 30), 1.05, Paint()..color = ornament.color);
-    canvas.drawCircle(const Offset(27, 29), 1.05, Paint()..color = ornament.color);
+    canvas.drawCircle(
+      const Offset(15, 29),
+      1.05,
+      Paint()..color = ornament.color,
+    );
+    canvas.drawCircle(
+      const Offset(21, 30),
+      1.05,
+      Paint()..color = ornament.color,
+    );
+    canvas.drawCircle(
+      const Offset(27, 29),
+      1.05,
+      Paint()..color = ornament.color,
+    );
     canvas.restore();
   }
 

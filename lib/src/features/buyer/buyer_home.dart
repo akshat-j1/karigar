@@ -293,7 +293,8 @@ class _BuyerHomeState extends State<BuyerHome> {
                       SliverPadding(
                         padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
                         sliver: SliverMasonryGrid.count(
-                          crossAxisCount: switch (MediaQuery.sizeOf(context).width) {
+                          crossAxisCount: switch (MediaQuery.sizeOf(context)
+                              .width) {
                             >= 900 => 4,
                             >= 400 => 3,
                             _ => 2,
@@ -333,7 +334,8 @@ class _BuyerHomeState extends State<BuyerHome> {
                       SliverPadding(
                         padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
                         sliver: SliverMasonryGrid.count(
-                          crossAxisCount: switch (MediaQuery.sizeOf(context).width) {
+                          crossAxisCount: switch (MediaQuery.sizeOf(context)
+                              .width) {
                             >= 900 => 4,
                             >= 400 => 3,
                             _ => 2,
@@ -525,9 +527,7 @@ class _BuyerHomeState extends State<BuyerHome> {
   Widget _header(BuildContext context, AppLocalizations l10n) => LayoutBuilder(
     builder: (context, constraints) => Row(
       children: [
-        Expanded(
-          child: BolDukaanBrand(compact: constraints.maxWidth < 380),
-        ),
+        Expanded(child: BolDukaanBrand(compact: constraints.maxWidth < 380)),
         LanguageMenu(
           languageCode: store.languageCode,
           compact: constraints.maxWidth < 380,
@@ -535,9 +535,9 @@ class _BuyerHomeState extends State<BuyerHome> {
         ),
         CartIconButton(store: store, onTap: openCart),
         IconButton(
-          onPressed: () => ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text(l10n.refreshButton)),
-          ),
+          onPressed: () =>
+              ScaffoldMessenger.of(context)
+                  .showSnackBar(SnackBar(content: Text(l10n.refreshButton))),
           tooltip: l10n.refreshButton,
           icon: const Icon(Icons.notifications_none_rounded),
         ),
@@ -777,17 +777,13 @@ class _BuyerHomeState extends State<BuyerHome> {
             padding: const EdgeInsets.only(left: 2, bottom: 2),
             child: Text(
               l10n.exploreMarketHeading,
-              style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                fontWeight: FontWeight.w800,
-                fontFamily: 'serif',
-              ),
+              style: Theme.of(context).textTheme.titleLarge
+                  ?.copyWith(fontWeight: FontWeight.w800, fontFamily: 'serif'),
             ),
           ),
         ],
       );
-
 }
-
 
 class _CraftCategoryCard extends StatelessWidget {
   const _CraftCategoryCard({

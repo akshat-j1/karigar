@@ -28,8 +28,10 @@ class ProductTile extends StatelessWidget {
     final reduceMotion = MediaQuery.disableAnimationsOf(context);
     final screenWidth = MediaQuery.sizeOf(context).width;
     final columnCount = screenWidth >= 900 ? 4 : (screenWidth >= 400 ? 3 : 2);
-    final tileLogicalWidth =
-        ((screenWidth - 42) / columnCount).clamp(110.0, 320.0);
+    final tileLogicalWidth = ((screenWidth - 42) / columnCount).clamp(
+      110.0,
+      320.0,
+    );
     final photo = ListingPhoto(
       item,
       semanticLabel: store.title(item),
@@ -123,7 +125,10 @@ class ProductTile extends StatelessWidget {
                             padding: EdgeInsets.zero,
                             tooltip: l10n.visitShopButton,
                             onPressed: onOpenShop,
-                            icon: const Icon(Icons.more_horiz_rounded, size: 20),
+                            icon: const Icon(
+                              Icons.more_horiz_rounded,
+                              size: 20,
+                            ),
                           ),
                       ],
                     ),

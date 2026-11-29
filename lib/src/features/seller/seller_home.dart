@@ -381,7 +381,9 @@ class _SellerHomeState extends State<SellerHome> {
     final sales = store.cachedEarningsToday(DateTime.now());
     final shop = store.activeShop;
     final products = store.sellerProducts;
-    final addLabel = store.languageCode == 'hi' ? 'उत्पाद जोड़ें' : 'Add Product';
+    final addLabel = store.languageCode == 'hi'
+        ? 'उत्पाद जोड़ें'
+        : 'Add Product';
     final earningsLabel = store.languageCode == 'hi' ? 'कमाई' : 'Earnings';
     final photoLabel = store.languageCode == 'hi' ? 'फोटो लें' : 'Take Photo';
 
@@ -392,8 +394,7 @@ class _SellerHomeState extends State<SellerHome> {
           padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
           child: Text(l10n.voiceSimpleMode),
         ),
-      if (!store.isDemo && store.isRefreshing)
-        const LinearProgressIndicator(),
+      if (!store.isDemo && store.isRefreshing) const LinearProgressIndicator(),
       if (!store.isDemo && store.loadFailed)
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
@@ -439,7 +440,10 @@ class _SellerHomeState extends State<SellerHome> {
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
                       color: peach.withValues(alpha: 0.6),
-                      border: Border.all(color: const Color(0x55e3a88d), width: 8),
+                      border: Border.all(
+                        color: const Color(0x55e3a88d),
+                        width: 8,
+                      ),
                     ),
                     padding: const EdgeInsets.all(8),
                     child: DecoratedBox(
@@ -472,10 +476,8 @@ class _SellerHomeState extends State<SellerHome> {
             Text(
               l10n.askYourStudioHeading,
               textAlign: TextAlign.center,
-              style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                fontWeight: FontWeight.w800,
-                fontFamily: 'serif',
-              ),
+              style: Theme.of(context).textTheme.headlineSmall
+                  ?.copyWith(fontWeight: FontWeight.w800, fontFamily: 'serif'),
             ),
             const SizedBox(height: 4),
             Padding(
@@ -492,21 +494,22 @@ class _SellerHomeState extends State<SellerHome> {
                 Expanded(
                   child: _SellerQuickAction(
                     label: addLabel,
-                    subtitle: store.languageCode == 'hi' ? 'नया सामान' : 'New item',
+                    subtitle: store.languageCode == 'hi'
+                        ? 'नया सामान'
+                        : 'New item',
                     icon: Icons.add_box_outlined,
                     accent: const Color(0xffffded5),
-                    onTap: () => showSellerEditor(
-                      context,
-                      store,
-                      shop: shop == null,
-                    ),
+                    onTap: () =>
+                        showSellerEditor(context, store, shop: shop == null),
                   ),
                 ),
                 const SizedBox(width: 7),
                 Expanded(
                   child: _SellerQuickAction(
                     label: l10n.navOrders,
-                    subtitle: store.languageCode == 'hi' ? 'ऑर्डर सूची' : 'Order list',
+                    subtitle: store.languageCode == 'hi'
+                        ? 'ऑर्डर सूची'
+                        : 'Order list',
                     icon: Icons.inventory_2_outlined,
                     accent: const Color(0xffe4e3f5),
                     onTap: () => setState(() => tab = 1),
@@ -516,14 +519,18 @@ class _SellerHomeState extends State<SellerHome> {
                 Expanded(
                   child: _SellerQuickAction(
                     label: earningsLabel,
-                    subtitle: store.languageCode == 'hi' ? 'हिसाब-किताब' : 'Sales summary',
+                    subtitle: store.languageCode == 'hi'
+                        ? 'हिसाब-किताब'
+                        : 'Sales summary',
                     icon: Icons.currency_rupee_rounded,
                     accent: const Color(0xffdceee5),
                     onTap: () => showDialog<void>(
                       context: context,
                       builder: (dialogContext) => AlertDialog(
                         title: Text(earningsLabel),
-                        content: Text('${l10n.ordersTodayLabel}: ${today.length}\n${l10n.demoSalesTodayLabel}: ${store.formatPrice(sales)}'),
+                        content: Text(
+                          '${l10n.ordersTodayLabel}: ${today.length}\n${l10n.demoSalesTodayLabel}: ${store.formatPrice(sales)}',
+                        ),
                         actions: [
                           TextButton(
                             onPressed: () => Navigator.pop(dialogContext),
@@ -538,7 +545,9 @@ class _SellerHomeState extends State<SellerHome> {
                 Expanded(
                   child: _SellerQuickAction(
                     label: photoLabel,
-                    subtitle: store.languageCode == 'hi' ? 'उत्पाद फोटो' : 'Product photo',
+                    subtitle: store.languageCode == 'hi'
+                        ? 'उत्पाद फोटो'
+                        : 'Product photo',
                     icon: Icons.photo_camera_outlined,
                     accent: const Color(0xffffebce),
                     onTap: () async {
@@ -610,7 +619,9 @@ class _SellerHomeState extends State<SellerHome> {
                   onPressed: () => setState(() => tab = 2),
                   iconAlignment: IconAlignment.end,
                   icon: const Icon(Icons.arrow_forward_rounded, size: 18),
-                  label: Text(store.languageCode == 'hi' ? 'सभी देखें' : 'See all'),
+                  label: Text(
+                    store.languageCode == 'hi' ? 'सभी देखें' : 'See all',
+                  ),
                 ),
               ],
             ),
@@ -640,14 +651,20 @@ class _SellerHomeState extends State<SellerHome> {
                               children: [
                                 ListingPhoto(item, maxLogicalWidth: 142),
                                 if (!store.isDemo &&
-                                    (item.moderationStatus == ProductModerationStatus.pendingReview ||
-                                        item.moderationStatus == ProductModerationStatus.draft))
+                                    (item.moderationStatus ==
+                                            ProductModerationStatus
+                                                .pendingReview ||
+                                        item.moderationStatus ==
+                                            ProductModerationStatus.draft))
                                   Align(
                                     alignment: Alignment.topRight,
                                     child: IconButton.filledTonal(
-                                      icon: const Icon(Icons.add_a_photo_outlined),
+                                      icon: const Icon(
+                                        Icons.add_a_photo_outlined,
+                                      ),
                                       tooltip: l10n.productPhoto,
-                                      onPressed: () => showSellerPhoto(context, store, item),
+                                      onPressed: () =>
+                                          showSellerPhoto(context, store, item),
                                     ),
                                   ),
                               ],
@@ -659,14 +676,21 @@ class _SellerHomeState extends State<SellerHome> {
                               store.title(item),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 12),
+                              style: const TextStyle(
+                                fontWeight: FontWeight.w700,
+                                fontSize: 12,
+                              ),
                             ),
                           ),
                           Padding(
                             padding: const EdgeInsets.fromLTRB(9, 2, 9, 7),
                             child: Text(
                               store.formatPrice(item.price),
-                              style: const TextStyle(color: rustDark, fontWeight: FontWeight.w800, fontSize: 13),
+                              style: const TextStyle(
+                                color: rustDark,
+                                fontWeight: FontWeight.w800,
+                                fontSize: 13,
+                              ),
                             ),
                           ),
                         ],
@@ -684,11 +708,13 @@ class _SellerHomeState extends State<SellerHome> {
 
   Widget _sellerHeroHeader(BuildContext context, AppLocalizations l10n) {
     final shop = store.activeShop;
-    final artisanName = shop?.artisanName ?? store.currentUser?.displayName ?? 'Karigar';
+    final artisanName =
+        shop?.artisanName ?? store.currentUser?.displayName ?? 'Karigar';
     final shopName = shop?.shopName ?? l10n.navShop;
-    final location = [shop?.city, shop?.state]
-        .where((part) => part != null && part.trim().isNotEmpty)
-        .join(', ');
+    final location = [
+      shop?.city,
+      shop?.state,
+    ].where((part) => part != null && part.trim().isNotEmpty).join(', ');
 
     return ClipRRect(
       borderRadius: const BorderRadius.vertical(bottom: Radius.circular(30)),
@@ -804,7 +830,9 @@ class _SellerHomeState extends State<SellerHome> {
                           radius: 30,
                           backgroundColor: peach,
                           child: Text(
-                            artisanName.isEmpty ? 'K' : artisanName.substring(0, 1).toUpperCase(),
+                            artisanName.isEmpty
+                                ? 'K'
+                                : artisanName.substring(0, 1).toUpperCase(),
                             style: const TextStyle(
                               color: rustDark,
                               fontFamily: 'serif',
@@ -834,7 +862,11 @@ class _SellerHomeState extends State<SellerHome> {
                                   ),
                                   if (shop?.isApproved ?? false) ...[
                                     const SizedBox(width: 4),
-                                    const Icon(Icons.verified, color: Color(0xff3685d6), size: 18),
+                                    const Icon(
+                                      Icons.verified,
+                                      color: Color(0xff3685d6),
+                                      size: 18,
+                                    ),
                                   ],
                                 ],
                               ),
@@ -842,19 +874,29 @@ class _SellerHomeState extends State<SellerHome> {
                                 store.languageCode == 'hi'
                                     ? 'हस्तनिर्मित उत्पाद'
                                     : 'Handcrafted products',
-                                style: const TextStyle(color: ink, fontSize: 13),
+                                style: const TextStyle(
+                                  color: ink,
+                                  fontSize: 13,
+                                ),
                               ),
                               if (location.isNotEmpty)
                                 Row(
                                   children: [
-                                    const Icon(Icons.location_on_outlined, size: 15, color: ink),
+                                    const Icon(
+                                      Icons.location_on_outlined,
+                                      size: 15,
+                                      color: ink,
+                                    ),
                                     const SizedBox(width: 2),
                                     Expanded(
                                       child: Text(
                                         location,
                                         maxLines: 1,
                                         overflow: TextOverflow.ellipsis,
-                                        style: const TextStyle(color: muted, fontSize: 11),
+                                        style: const TextStyle(
+                                          color: muted,
+                                          fontSize: 11,
+                                        ),
                                       ),
                                     ),
                                   ],
@@ -870,12 +912,19 @@ class _SellerHomeState extends State<SellerHome> {
                       child: OutlinedButton.icon(
                         onPressed: () => setState(() => tab = 2),
                         icon: const Icon(Icons.open_in_new_rounded, size: 15),
-                        label: Text(store.languageCode == 'hi' ? 'मेरी दुकान देखें' : 'Manage my shop'),
+                        label: Text(
+                          store.languageCode == 'hi'
+                              ? 'मेरी दुकान देखें'
+                              : 'Manage my shop',
+                        ),
                         style: OutlinedButton.styleFrom(
                           foregroundColor: rustDark,
                           side: const BorderSide(color: rust),
                           visualDensity: VisualDensity.compact,
-                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 7,
+                          ),
                         ),
                       ),
                     ),
@@ -1084,4 +1133,3 @@ class _SellerQuickAction extends StatelessWidget {
     ),
   );
 }
-
