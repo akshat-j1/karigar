@@ -1,39 +1,75 @@
-export const intents = [
-  "unknown",
+export const sellerDestinations = [
+  "home",
+  "orders",
+  "orderDetail",
+  "products",
+  "productEditor",
+  "stock",
+  "earnings",
+  "khata",
+  "verification",
+  "shopSettings",
+  "photoCoach",
   "help",
-  "createShop",
-  "editShopName",
-  "createProduct",
-  "showOrders",
-  "todayOrders",
-  "monthlyOrders",
-  "monthlySales",
-  "sellerMoney",
-  "lowStock",
-  "topProducts",
-  "showProducts",
-  "openSaved",
-  "todayEarnings",
-  "verificationStatus",
-  "updateProductPrice",
-  "updateStock",
-  "recordReceivable",
-  "recordPayment",
-  "deleteShop",
-  "transferMoney",
-  "approveSeller",
-  "publishRestricted",
-  "verifySeller",
+  "language",
+  "back",
+  "close",
 ] as const;
-export type Intent = typeof intents[number];
-export type MutationIntent =
-  | "createShop"
-  | "editShopName"
-  | "createProduct"
-  | "updateProductPrice"
-  | "updateStock"
-  | "recordReceivable"
-  | "recordPayment";
+export type SellerDestination = typeof sellerDestinations[number];
+
+export const orderTransitionStatuses = [
+  "confirmed",
+  "packed",
+  "shipped",
+  "delivered",
+  "cancelled",
+] as const;
+export type OrderTransitionStatus = typeof orderTransitionStatuses[number];
+
+const permissions = {
+  unknown: "auto",
+  help: "auto",
+  navigate: "auto",
+  showOrders: "auto",
+  todayOrders: "auto",
+  monthlyOrders: "auto",
+  monthlySales: "auto",
+  sellerMoney: "auto",
+  lowStock: "auto",
+  topProducts: "auto",
+  showProducts: "auto",
+  openSaved: "auto",
+  todayEarnings: "auto",
+  verificationStatus: "auto",
+  createShop: "confirm",
+  editShopName: "confirm",
+  createProduct: "confirm",
+  updateProductPrice: "confirm",
+  updateStock: "confirm",
+  transitionOrder: "confirm",
+  recordReceivable: "confirm",
+  recordPayment: "confirm",
+  deleteShop: "never",
+  transferMoney: "never",
+  approveSeller: "never",
+  publishRestricted: "never",
+  verifySeller: "verify",
+} as const;
+export type Intent = keyof typeof permissions;
+export const intents = Object.keys(permissions) as Intent[];
+export type MutationIntent = {
+  [I in Intent]: typeof permissions[I] extends "confirm" ? I : never;
+}[Intent];
+
+export function permission(intent: string) {
+  return Object.hasOwn(permissions, intent)
+    ? permissions[intent as Intent]
+    : undefined;
+}
+
+export function isMutation(intent: string): intent is MutationIntent {
+  return permission(intent) === "confirm";
+}
 export const fields = [
   "name",
   "artisan",
@@ -44,6 +80,10 @@ export const fields = [
   "product",
   "customer",
   "amount",
+  "destination",
+  "orderRef",
+  "nextStatus",
+  "period",
 ] as const;
 export type Field = typeof fields[number];
 export type Slots = Partial<Record<Field, string | number>>;
@@ -59,7 +99,7 @@ export const saathiCategories = [
 
 export function isConversationCancel(input: string): boolean {
   const text = normalized(input);
-  return /(?:^|\s)(?:रहने\s*दो|रुको|छोड़\s*दो|cancel|nevermind|never\s*mind|stop)(?:$|[.!।])/i
+  return /(?:^|\s)(?:रहने\s*दो|रुको|छोड़\s*दो|cancel|nevermind|never\s*mind|stop)(?:\s+(?:भैया|यार|ना|bhaiya|yaar|please))*(?:$|[.!।])/iu
     .test(text);
 }
 
@@ -212,6 +252,144 @@ export function validAmount(
       : value >= 0 && value <= 100000);
 }
 
+export type NavigationMatch = {
+  destination: SellerDestination;
+  product?: string;
+  orderRef?: string;
+  customer?: string;
+  period?: "today";
+  focusPrice?: boolean;
+};
+
+export function parseOrderTransitionStatus(
+  input: string,
+): OrderTransitionStatus | undefined {
+  const text = normalized(input);
+  if (/(?:भेज\s*दिया|भेज\s*दो|shipped|\bship\b|dispatch)/u.test(text)) {
+    return "shipped";
+  }
+  if (/(?:पैक\s*(?:करो|हो\s*गया|किया)|packed|\bpack\b)/u.test(text)) {
+    return "packed";
+  }
+  if (/(?:डिलीवर|पहुंच|delivered|\bdeliver\b)/u.test(text)) {
+    return "delivered";
+  }
+  if (/(?:कन्फर्म|पक्का|confirm)/u.test(text)) {
+    return "confirmed";
+  }
+  if (/(?:रद्द\s*कर|कैंसल|\bcancel\b|\bmark\b[^\n]*cancelled)/u.test(text)) {
+    return "cancelled";
+  }
+  return undefined;
+}
+
+export function fallbackOrderTransition(
+  input: string,
+): { orderRef?: string; nextStatus?: OrderTransitionStatus } | null {
+  const text = normalized(input);
+  if (/cancelled\s+orders?|cancellation|रद्द\s+(?:ऑर्डर|आर्डर)/u.test(text)) {
+    return null;
+  }
+  if (!/(?:ऑर्डर|आर्डर|\border\b)/iu.test(text)) return null;
+  const nextStatus = parseOrderTransitionStatus(text);
+  if (!nextStatus) return null;
+  const refMatch = text.match(/(?:ऑर्डर|आर्डर|\border\b)\s*(?:नंबर|number|no\.?)?\s*#?\s*([a-z0-9-]+)/iu);
+  const orderRef = refMatch?.[1];
+  return { orderRef, nextStatus };
+}
+
+export function fallbackDestination(input: string): NavigationMatch | null {
+  const raw = input.normalize("NFC").trim();
+  const text = normalized(raw);
+  if (/(?:admin|एडमिन|moderation\s*queue)/iu.test(text)) return null;
+  if (/^(?:वापस|पीछे)(?:\s*(?:जाओ|चलो))?[.!।]?$|\bgo\s*back\b|^back$/iu.test(text)) {
+    return { destination: "back" };
+  }
+  if (/^(?:बंद\s*करो|साथी\s*बंद\s*करो|close(?:\s+saathi)?)[.!।]?$/iu.test(text)) {
+    return { destination: "close" };
+  }
+  if (
+    /(?:होम|डैशबोर्ड)\s*(?:जाओ|खोलो|दिखाओ)|(?:go|open|back\s+to)\s*(?:home|dashboard)/iu
+      .test(text)
+  ) {
+    return { destination: "home" };
+  }
+  if (
+    /(?:स्टॉक|इन्वेंटरी|inventory|stock)\s*(?:खोलो|दिखाओ|पेज)|(?:open|show|go\s*to)\s*(?:stock|inventory)/iu
+      .test(text)
+  ) {
+    return { destination: "stock" };
+  }
+  const khataCustomer = raw.match(
+    /^(.+?)\s+का\s+खाता\s*(?:खोलो|दिखाओ)/iu,
+  )?.[1] ??
+    raw.match(/^(?:open|show)\s+(.+?)(?:'s)?\s+khata\b/iu)?.[1];
+  if (khataCustomer) {
+    return { destination: "khata", customer: khataCustomer.trim() };
+  }
+  if (/(?:खाता|बही\s*खाता)\s*(?:खोलो|दिखाओ)|(?:open|show)\s*khata\b/iu.test(text)) {
+    return { destination: "khata" };
+  }
+  if (
+    /(?:कमाई|बिक्री)\s*(?:खोलो|पेज)|(?:open|show)\s*(?:earnings|sales)\s*(?:page|screen)?/iu
+      .test(text)
+  ) {
+    return { destination: "earnings" };
+  }
+  if (/(?:सत्यापन|वेरिफिकेशन|verification)\s*(?:खोलो|पेज)|(?:open|go\s*to)\s*verification/iu.test(text)) {
+    return { destination: "verification" };
+  }
+  if (/दुकान\s*(?:सेटिंग्स|संपादित|बदलो|पेज)|shop\s*settings|edit\s*shop(?!\s*name)|open\s*shop\s*settings/iu.test(text)) {
+    return { destination: "shopSettings" };
+  }
+  if (/फोटो\s*(?:कोच|लो|खींचो|खोलो)|photo\s*coach|open\s*camera|take\s*(?:a\s*)?product\s*photo/iu.test(text)) {
+    return { destination: "photoCoach" };
+  }
+  if (/भाषा\s*(?:बदलो|चुनो|खोलो)|change\s*language|switch\s*language|open\s*language|language\s*settings/iu.test(text)) {
+    return { destination: "language" };
+  }
+  if (/(?:मदद|help)\s*(?:खोलो|पेज)|open\s*help/iu.test(text)) {
+    return { destination: "help" };
+  }
+  if (/आज\s*के\s*ऑर्डर\s*(?:दिखाओ|खोलो)|(?:open|show)\s*today(?:'s)?\s*orders/iu.test(text)) {
+    return { destination: "orders", period: "today" };
+  }
+  const orderDetail = text.match(
+    /(?:ऑर्डर|आर्डर|\border\b)\s*(?:नंबर|number|no\.?)?\s*#?\s*([a-z0-9-]+)\s*(?:खोलो|दिखाओ|डिटेल|details?)|(?:open|show)\s*\border\b\s*#?\s*([a-z0-9-]+)/iu,
+  );
+  if (orderDetail) {
+    const orderRef = orderDetail[1] ?? orderDetail[2];
+    if (orderRef && orderRef !== "today") {
+      return { destination: "orderDetail", orderRef };
+    }
+  }
+  if (
+    /(?:प्रोडक्ट|उत्पाद)\s*(?:जोड़ने\s*वाला\s*)?(?:पेज|एडिटर)\s*(?:खोलो|बनाओ)|(?:उत्पाद|प्रोडक्ट)\s*(?:संपादित|एडिट)\s*करो|open\s*product\s*editor|edit\s*product\b/iu
+      .test(text)
+  ) {
+    const product = raw.match(/(?:edit\s*product|उत्पाद\s*संपादित\s*करो)\s+(.+)/iu)?.[1]?.trim();
+    return { destination: "productEditor", ...(product ? { product } : {}) };
+  }
+  if (spokenNumbers(input).length === 0) {
+    const priceEditTarget = raw.match(
+      /^(?:इस\s+)?(.+?)\s+(?:की|का|के|ki|ka)?\s*(?:कीमत|भाव|दाम|price)\s*(?:बदलो|बदलना\s*है|एडिट|edit|change)/iu,
+    )?.[1] ??
+      raw.match(/^(?:edit|change)\s+(?:the\s+)?price\s+(?:of|for)\s+(.+)/iu)?.[1];
+    if (priceEditTarget) {
+      const cleaned = priceEditTarget
+        .replace(/^(?:मेरे|मेरी|this|the)\s+/iu, "")
+        .replace(/कटोरे(?=\s|$)/gu, "कटोरा")
+        .trim();
+      return {
+        destination: "productEditor",
+        product: cleaned || priceEditTarget.trim(),
+        focusPrice: true,
+      };
+    }
+  }
+  return null;
+}
+
 export function fallbackIntent(input: string): Intent {
   const text = normalized(input);
   if (/delete.*shop|(?:दुकान).*(?:हटा|मिटा|डिलीट)/u.test(text)) {
@@ -227,15 +405,19 @@ export function fallbackIntent(input: string): Intent {
     /(?:send|transfer|pay)\s*(?:₹|rs\.?|inr|\d)|make (?:a )?payment|(?:पैसे|रुपये)\s*(?:भेज|ट्रांसफर)/u
       .test(text)
   ) return "transferMoney";
-  if (/(?:submit|start).*verification|verify my (?:shop|account)/u.test(text)) {
+  if (/(?:submit|start).*verification|verify my (?:shop|(?:seller\s+)?account)/u.test(text)) {
     return "verifySeller";
   }
+  if (fallbackOrderTransition(input)) return "transitionOrder";
   if (isConversationCancel(input)) return "unknown";
   if (/rename.*shop|(?:edit|change).*shop name|दुकान का नाम बदल/u.test(text)) {
     return "editShopName";
   }
+  if (fallbackDestination(input)) return "navigate";
   if (/cancelled order|cancellation|रद्द/.test(text)) return "showOrders";
-  if (/hello|hi\b|namaste|नमस्ते|मदद|help/.test(text)) return "help";
+  if (/hello|hi\b|namaste|नमस्ते|मदद|help|क्या कर सकते हो|what can you do/.test(text)) {
+    return "help";
+  }
   if (/verify|verification|approved|सत्यापन/.test(text)) {
     return "verificationStatus";
   }

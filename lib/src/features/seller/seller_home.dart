@@ -4,11 +4,13 @@ import 'package:karigar/l10n/app_localizations.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/contracts/contracts.dart';
+import '../../core/contracts/seller_tools.dart';
 import '../../core/localization/language_capabilities.dart';
 import '../../core/localization/localized_labels.dart';
 import '../../core/market_store.dart';
 import '../../core/theme/design.dart';
 import '../../core/widgets/voice_sheet.dart';
+import 'saathi_chrome.dart';
 import 'seller_metric_card.dart';
 import 'seller_editor.dart';
 import 'seller_admin_page.dart';
@@ -36,9 +38,18 @@ class _SellerHomeState extends State<SellerHome> {
   bool _simpleMode = false;
   bool _speakReplies = false;
   bool _handsFree = false;
+  bool _ordersTodayOnly = false;
+  VoiceSessionState _saathiState = VoiceSessionState.idle;
   int _replyGeneration = 0;
   final _scroll = ScrollController();
+  final _productsSectionKey = GlobalKey();
   late int _lastMarketVersion;
+
+  SellerScreenContext get _currentScreenContext => switch (tab) {
+    1 => SellerScreenContext.orders,
+    2 => SellerScreenContext.shop,
+    _ => SellerScreenContext.home,
+  };
 
   @override
   void initState() {
@@ -71,11 +82,30 @@ class _SellerHomeState extends State<SellerHome> {
     super.dispose();
   }
 
-  Future<void> askStudio() async {
+  void _setSaathiState(
+    VoiceSessionState state, [
+    ValueChanged<VoiceSessionState>? onStateChanged,
+  ]) {
+    if (mounted) setState(() => _saathiState = state);
+    onStateChanged?.call(state);
+  }
+
+  void _finishVoiceTurn(ValueChanged<VoiceSessionState>? onStateChanged) {
+    if (mounted) setState(() => _voiceBusy = false);
+    _setSaathiState(VoiceSessionState.idle, onStateChanged);
+  }
+
+  Future<void> askStudio({
+    String? prefilledCommand,
+    SellerScreenContext? screenContext,
+    ValueChanged<VoiceSessionState>? onStateChanged,
+    Future<bool> Function(SellerNavigationTarget target)? onLocalNavigate,
+  }) async {
     if (_voiceBusy) return;
     final l10n = AppLocalizations.of(context)!;
     const limits = VoiceSessionConfig();
-    setState(() => _voiceBusy = true);
+    if (mounted) setState(() => _voiceBusy = true);
+    _setSaathiState(VoiceSessionState.listening, onStateChanged);
     var failures = 0;
     var idleTurns = 0;
     String? clarify;
@@ -83,6 +113,7 @@ class _SellerHomeState extends State<SellerHome> {
     VoiceRevision? edit;
     var hint = l10n.sellerVoicePromptHint;
     var errorFallback = l10n.voiceTryTyped;
+    var pendingPrefill = prefilledCommand;
     try {
       var automaticTurns = 0;
       while (true) {
@@ -95,21 +126,34 @@ class _SellerHomeState extends State<SellerHome> {
             idleTurns < limits.maxHandsFreeIdleTurns;
         if (automatic) automaticTurns++;
         final revision = edit;
-        final input =
-            revision?.transcript ??
-            await openVoiceSheet(
-              context,
-              speechService: store.speechCapture,
-              languageCode: store.languageCode,
-              hint: hint,
-              usesProviderCheck: !store.isDemo,
-              onCaptureFailure: () => failures++,
-              config: VoiceSessionConfig(handsFreeEnabled: automatic),
-            );
+        final prefill = pendingPrefill;
+        pendingPrefill = null;
+        final sheetResult = revision != null
+            ? VoiceSheetResult(
+                transcript: revision.transcript,
+                source: VoiceInputSource.typed,
+              )
+            : prefill != null
+            ? VoiceSheetResult(
+                transcript: prefill,
+                source: VoiceInputSource.touchChoice,
+              )
+            : await openVoiceInputSheet(
+                context,
+                speechService: store.speechCapture,
+                languageCode: store.languageCode,
+                hint: hint,
+                usesProviderCheck: !store.isDemo,
+                onCaptureFailure: () => failures++,
+                config: VoiceSessionConfig(handsFreeEnabled: automatic),
+              );
         edit = null;
-        if (!mounted || input == null) return;
+        if (!mounted || sheetResult == null) return;
+        _setSaathiState(VoiceSessionState.interpreting, onStateChanged);
+        final input = sheetResult.transcript;
         final response = await store.askSellerStudio(
           input,
+          source: sheetResult.source,
           clarifyToken: clarify,
           conversationToken: continuation,
           replaceTranscript: revision?.replaceTranscript ?? false,
@@ -133,7 +177,7 @@ class _SellerHomeState extends State<SellerHome> {
           continuation = response.conversationToken;
           clarify = null;
           if (continuation != null) {
-            await _speak(hint);
+            await _speak(hint, onStateChanged: onStateChanged);
             continue;
           }
           await _reply(hint);
@@ -147,11 +191,24 @@ class _SellerHomeState extends State<SellerHome> {
           clarify = question.clarifyToken;
           continuation = response.conversationToken;
           hint = l10n.voiceClarify(voiceFieldLabel(l10n, question.field));
-          await _speak(hint);
+          await _speak(hint, onStateChanged: onStateChanged);
           continue;
         }
         if (response.confirmation case final confirmation?
-            when !response.isSimulated) {
+            when !response.isSimulated ||
+                (store.isDemo &&
+                    response.sellerIntent == SellerIntent.transitionOrder)) {
+          final demoTransition =
+              store.isDemo &&
+              response.sellerIntent == SellerIntent.transitionOrder;
+          final orderRef = response.parameters['orderRef'] as String?;
+          final demoOrder = demoTransition && orderRef != null
+              ? _matchOrder(orderRef)
+              : null;
+          if (demoTransition && demoOrder == null) {
+            await _reply(l10n.voiceToolNotFound);
+            return;
+          }
           final decision = await reviewVoiceAction(context, response, input);
           if (!mounted) return;
           if (decision is VoiceRevision || decision == VoiceEdit.speak) {
@@ -160,6 +217,22 @@ class _SellerHomeState extends State<SellerHome> {
             edit = decision is VoiceRevision ? decision : null;
             hint = l10n.voiceSpeakCorrection;
             continue;
+          }
+          if (demoTransition && decision == true) {
+            final statusName = response.parameters['nextStatus'] as String?;
+            final nextStatus = OrderStatus.values.asNameMap()[statusName];
+            final order = store.sellerOrderRecords
+                .where((candidate) => candidate.id == demoOrder!.id)
+                .firstOrNull;
+            if (order != null &&
+                nextStatus != null &&
+                nextSellerOrderStatuses(order.status).contains(nextStatus)) {
+              await store.transitionSellerOrder(order, nextStatus);
+              if (mounted) await _reply(l10n.orderTransitionSaved);
+            } else {
+              if (mounted) await _reply(l10n.toolsError);
+            }
+            return;
           }
           await store.confirmSellerVoice(
             confirmation.pendingActionId,
@@ -170,39 +243,67 @@ class _SellerHomeState extends State<SellerHome> {
               response.sellerIntent == SellerIntent.createShop ||
                       response.sellerIntent == SellerIntent.createProduct
                   ? l10n.voiceSavedForReview
+                  : response.sellerIntent == SellerIntent.transitionOrder
+                  ? l10n.orderTransitionSaved
                   : l10n.voiceBusinessSaved,
             );
           }
           return;
         }
         switch (response.action) {
+          case VoiceActionType.navigateToDestination:
+            _finishVoiceTurn(onStateChanged);
+            final target = response.navigationTarget;
+            if (target != null) {
+              if (onLocalNavigate != null && await onLocalNavigate(target)) {
+                return;
+              }
+              await _handleNavigationTarget(target);
+              return;
+            }
+            await _openHelpSheet(
+              isUnknownCommand: true,
+              screenContext: screenContext,
+              onLocalNavigate: onLocalNavigate,
+              onStateChanged: onStateChanged,
+            );
+            return;
           case VoiceActionType.navigateToOrders:
-            setState(() => tab = 1);
+            _finishVoiceTurn(onStateChanged);
+            const target = SellerNavigationTarget(
+              destination: SellerDestination.orders,
+            );
+            if (onLocalNavigate != null && await onLocalNavigate(target)) {
+              return;
+            }
+            if (onLocalNavigate != null && !mounted) return;
+            setState(() {
+              tab = 1;
+              _ordersTodayOnly = false;
+            });
             return;
           case VoiceActionType.navigateToSaved:
+            _finishVoiceTurn(onStateChanged);
             await store.openSavedListings();
             return;
           case VoiceActionType.openProductDraft:
-            setState(() => tab = 0);
-            WidgetsBinding.instance.addPostFrameCallback((_) {
-              if (mounted && _scroll.hasClients) {
-                final duration = motionDuration(
-                  context,
-                  const Duration(milliseconds: 250),
-                );
-                if (duration == Duration.zero) {
-                  _scroll.jumpTo(_scroll.position.maxScrollExtent);
-                } else {
-                  unawaited(
-                    _scroll.animateTo(
-                      _scroll.position.maxScrollExtent,
-                      duration: duration,
-                      curve: Curves.easeOut,
-                    ),
-                  );
-                }
-              }
-            });
+            _finishVoiceTurn(onStateChanged);
+            const target = SellerNavigationTarget(
+              destination: SellerDestination.products,
+            );
+            if (onLocalNavigate != null && await onLocalNavigate(target)) {
+              return;
+            }
+            _scrollToProducts();
+            return;
+          case VoiceActionType.showHelp:
+            _finishVoiceTurn(onStateChanged);
+            await _openHelpSheet(
+              isUnknownCommand: response.intentName != 'help',
+              screenContext: screenContext,
+              onLocalNavigate: onLocalNavigate,
+              onStateChanged: onStateChanged,
+            );
             return;
           default:
             if (response.kind == VoiceResponseKind.cancelled) {
@@ -218,7 +319,8 @@ class _SellerHomeState extends State<SellerHome> {
             final known =
                 response.intentName == 'todayOrders' ||
                 response.intentName == 'todayEarnings' ||
-                response.intentName == 'monthlySales';
+                response.intentName == 'monthlySales' ||
+                response.intentName == 'verificationStatus';
             if (response.intentName == 'todayEarnings' &&
                 !response.isSimulated &&
                 !store.isDemo) {
@@ -242,6 +344,10 @@ class _SellerHomeState extends State<SellerHome> {
               'todayEarnings' => l10n.voiceEarnings(store.formatPrice(sales)),
               'monthlySales' => l10n.voiceMonthlySales(
                 store.formatPrice(sales),
+              ),
+              'verificationStatus' => verificationExplanation(
+                l10n,
+                store.activeShop,
               ),
               'periodUnavailable' => l10n.voicePeriodUnavailable,
               'createShopFirst' => l10n.voiceCreateShopFirst,
@@ -273,16 +379,309 @@ class _SellerHomeState extends State<SellerHome> {
         );
       }
     } finally {
-      if (mounted) setState(() => _voiceBusy = false);
+      if (mounted) {
+        setState(() => _voiceBusy = false);
+      }
+      _setSaathiState(VoiceSessionState.idle, onStateChanged);
     }
   }
 
-  Future<void> _speak(String message) async {
+  void _scrollToProducts() {
+    setState(() => tab = 0);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final productsCtx = _productsSectionKey.currentContext;
+      if (productsCtx != null) {
+        unawaited(Scrollable.ensureVisible(productsCtx));
+      } else if (_scroll.hasClients) {
+        final duration = motionDuration(
+          context,
+          const Duration(milliseconds: 250),
+        );
+        if (duration == Duration.zero) {
+          _scroll.jumpTo(_scroll.position.maxScrollExtent);
+        } else {
+          unawaited(
+            _scroll.animateTo(
+              _scroll.position.maxScrollExtent,
+              duration: duration,
+              curve: Curves.easeOut,
+            ),
+          );
+        }
+      }
+    });
+  }
+
+  Product? _matchProduct(String? query) {
+    final products = store.sellerProducts;
+    if (products.isEmpty) return null;
+    if (query == null || query.trim().isEmpty) return null;
+    final needle = query.trim().toLowerCase();
+    final exact = products.where(
+      (p) => p.en.toLowerCase() == needle || p.hi.toLowerCase() == needle,
+    );
+    if (exact.isNotEmpty) return exact.length == 1 ? exact.single : null;
+    final partial = products.where(
+      (p) =>
+          p.en.toLowerCase().contains(needle) ||
+          p.hi.toLowerCase().contains(needle),
+    );
+    return partial.length == 1 ? partial.single : null;
+  }
+
+  Order? _matchOrder(String ref) {
+    final orders = store.sellerOrderRecords;
+    final needle = ref.trim().toLowerCase();
+    if (needle.isEmpty || orders.isEmpty) return null;
+    final matching = orders.where((order) {
+      final id = order.id.toLowerCase();
+      return id == needle ||
+          order.shortReference.toLowerCase() == needle ||
+          (needle.length >= 2 &&
+              (id.startsWith(needle) || id.endsWith(needle)));
+    });
+    if (matching.length == 1) return matching.single;
+    if (matching.isEmpty) {
+      final index = int.tryParse(needle);
+      if (index != null && index >= 1 && index <= orders.length) {
+        return orders[index - 1];
+      }
+    }
+    return null;
+  }
+
+  Future<void> _openSellerTools({
+    SellerToolsSection? section,
+    String? highlightCustomer,
+  }) async {
+    if (store.activeShop == null) {
+      await showSellerEditor(context, store, shop: true);
+      return;
+    }
+    await Navigator.of(context).push<void>(
+      adaptiveMarketRoute(
+        context,
+        (_) => SellerBusinessPage(
+          store: store,
+          initialSection: section,
+          highlightCustomer: highlightCustomer,
+          onAskSaathi: askStudio,
+        ),
+      ),
+    );
+  }
+
+  Future<void> _openHelpSheet({
+    required bool isUnknownCommand,
+    SellerScreenContext? screenContext,
+    Future<bool> Function(SellerNavigationTarget target)? onLocalNavigate,
+    ValueChanged<VoiceSessionState>? onStateChanged,
+  }) => showSaathiHelpSheet(
+    context,
+    languageCode: store.languageCode,
+    screenContext: screenContext ?? _currentScreenContext,
+    isUnknownCommand: isUnknownCommand,
+    hasShop: store.activeShop != null,
+    hasProducts: store.sellerProducts.isNotEmpty,
+    onSelectChip: (chip) {
+      if (chip.destination != null) {
+        final target = SellerNavigationTarget(
+          destination: chip.destination!,
+          todayOnly: chip.commandEn.contains('today'),
+        );
+        unawaited(() async {
+          if (onLocalNavigate != null && await onLocalNavigate(target)) return;
+          if (!mounted) return;
+          await _handleNavigationTarget(target);
+        }());
+        return;
+      }
+      unawaited(
+        askStudio(
+          prefilledCommand: chip.command(store.languageCode),
+          screenContext: screenContext,
+          onStateChanged: onStateChanged,
+          onLocalNavigate: onLocalNavigate,
+        ),
+      );
+    },
+    onGoBack: () {
+      if (onLocalNavigate != null) {
+        unawaited(
+          onLocalNavigate(
+            const SellerNavigationTarget(destination: SellerDestination.back),
+          ),
+        );
+        return;
+      }
+      _goBack();
+    },
+  );
+
+  void _runChip(SellerPromptChip chip) {
+    if (chip.destination != null) {
+      unawaited(
+        _handleNavigationTarget(
+          SellerNavigationTarget(
+            destination: chip.destination!,
+            todayOnly: chip.commandEn.contains('today'),
+          ),
+        ),
+      );
+      return;
+    }
+    unawaited(askStudio(prefilledCommand: chip.command(store.languageCode)));
+  }
+
+  void _goBack() {
+    if (Navigator.of(context).canPop()) {
+      Navigator.of(context).pop();
+      return;
+    }
+    if (tab != 0) {
+      setState(() {
+        tab = 0;
+        _ordersTodayOnly = false;
+      });
+    }
+  }
+
+  Future<void> _openLanguageDialog() async {
+    final l10n = AppLocalizations.of(context)!;
+    final selected = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) => SimpleDialog(
+        title: Text(l10n.languageLabel),
+        children: [
+          for (final option in LanguageCapabilities.uiSelectable)
+            SimpleDialogOption(
+              onPressed: () => Navigator.pop(dialogContext, option.code),
+              child: Text(option.nativeName),
+            ),
+        ],
+      ),
+    );
+    if (selected != null && mounted) {
+      await store.setLanguageCode(selected);
+    }
+  }
+
+  Future<void> _handleNavigationTarget(SellerNavigationTarget target) async {
+    final l10n = AppLocalizations.of(context)!;
+    switch (target.destination) {
+      case SellerDestination.home:
+        setState(() {
+          tab = 0;
+          _ordersTodayOnly = false;
+        });
+      case SellerDestination.orders:
+        setState(() {
+          tab = 1;
+          _ordersTodayOnly = target.todayOnly;
+        });
+      case SellerDestination.orderDetail:
+        setState(() => tab = 1);
+        final orders = store.sellerOrderRecords;
+        final matched = target.orderRef != null
+            ? _matchOrder(target.orderRef!)
+            : (orders.length == 1 ? orders.first : null);
+        if (matched != null) {
+          await showSellerOrder(context, store, matched);
+        } else {
+          await _reply(
+            orders.isEmpty ? l10n.ordersEmptySaathi : l10n.voiceToolNotFound,
+          );
+        }
+      case SellerDestination.products:
+        _scrollToProducts();
+      case SellerDestination.productEditor:
+        if (store.activeShop == null) {
+          await showSellerEditor(context, store, shop: true);
+          return;
+        }
+        final matched = _matchProduct(target.productQuery);
+        if (target.productQuery != null && matched == null) {
+          _scrollToProducts();
+          await _reply(l10n.voiceToolNotFound);
+          return;
+        }
+        await showSellerEditor(
+          context,
+          store,
+          shop: false,
+          existingProduct: matched,
+          focusPrice: target.focusPrice,
+        );
+      case SellerDestination.stock:
+        await _openSellerTools(section: SellerToolsSection.inventory);
+      case SellerDestination.earnings:
+        await _openSellerTools(section: SellerToolsSection.earnings);
+      case SellerDestination.khata:
+        await _openSellerTools(
+          section: SellerToolsSection.khata,
+          highlightCustomer: target.customerQuery,
+        );
+      case SellerDestination.verification:
+        setState(() => tab = 2);
+        final shop = store.activeShop;
+        if (!store.isDemo &&
+            (shop == null ||
+                shop.approvalStatus == SellerApprovalStatus.rejected ||
+                (shop.approvalStatus == SellerApprovalStatus.pending &&
+                    shop.verificationSubmittedAt == null))) {
+          await showSellerOnboarding(
+            context,
+            store,
+            speakPrompts:
+                _speakReplies &&
+                LanguageCapabilities.supportsTextToSpeech(store.languageCode),
+          );
+        } else {
+          await _reply(verificationExplanation(l10n, shop));
+        }
+      case SellerDestination.shopSettings:
+        if (store.activeShop == null) {
+          await showSellerEditor(context, store, shop: true);
+        } else {
+          await showSellerShopEditor(context, store);
+        }
+      case SellerDestination.photoCoach:
+        final matched = target.productQuery == null
+            ? store.sellerProducts.firstOrNull
+            : _matchProduct(target.productQuery);
+        if (matched != null) {
+          await showSellerPhoto(context, store, matched);
+        } else if (target.productQuery != null) {
+          _scrollToProducts();
+          await _reply(l10n.voiceToolNotFound);
+        } else {
+          await showSellerEditor(
+            context,
+            store,
+            shop: store.activeShop == null,
+          );
+        }
+      case SellerDestination.help:
+        await _openHelpSheet(isUnknownCommand: false);
+      case SellerDestination.language:
+        await _openLanguageDialog();
+      case SellerDestination.back:
+      case SellerDestination.close:
+        _goBack();
+    }
+  }
+
+  Future<void> _speak(
+    String message, {
+    ValueChanged<VoiceSessionState>? onStateChanged,
+  }) async {
     if (!_speakReplies ||
         !LanguageCapabilities.supportsTextToSpeech(store.languageCode)) {
       return;
     }
     final generation = ++_replyGeneration;
+    _setSaathiState(VoiceSessionState.speaking, onStateChanged);
     try {
       await store.speechCapture.cancel();
       if (!mounted || generation != _replyGeneration) return;
@@ -298,6 +697,11 @@ class _SellerHomeState extends State<SellerHome> {
       }
     } catch (_) {
       // The exact same response stays available as text.
+    } finally {
+      if (generation == _replyGeneration &&
+          _saathiState == VoiceSessionState.speaking) {
+        _setSaathiState(VoiceSessionState.idle, onStateChanged);
+      }
     }
   }
 
@@ -380,7 +784,7 @@ class _SellerHomeState extends State<SellerHome> {
           child: ListView(
             physics: const AlwaysScrollableScrollPhysics(),
             controller: _scroll,
-            key: PageStorageKey(tab),
+            key: PageStorageKey('seller_tab_$tab'),
             padding: EdgeInsets.zero,
             children: [
               if (tab == 0) ..._dashboard(context, l10n),
@@ -503,6 +907,7 @@ class _SellerHomeState extends State<SellerHome> {
         ),
         child: Column(
           children: [
+            SaathiStateBadge(state: _saathiState),
             SizedBox(
               height: 148,
               child: Stack(
@@ -581,7 +986,15 @@ class _SellerHomeState extends State<SellerHome> {
                 style: const TextStyle(color: muted, fontSize: 13),
               ),
             ),
-            const SizedBox(height: 17),
+            const SizedBox(height: 10),
+            SaathiSuggestionChips(
+              screen: SellerScreenContext.home,
+              languageCode: store.languageCode,
+              hasShop: shop != null,
+              hasProducts: products.isNotEmpty,
+              onSelect: _runChip,
+            ),
+            const SizedBox(height: 14),
             Row(
               children: [
                 Expanded(
@@ -605,7 +1018,10 @@ class _SellerHomeState extends State<SellerHome> {
                         : 'Order list',
                     icon: Icons.inventory_2_outlined,
                     accent: const Color(0xffe4e3f5),
-                    onTap: () => setState(() => tab = 1),
+                    onTap: () => setState(() {
+                      tab = 1;
+                      _ordersTodayOnly = false;
+                    }),
                   ),
                 ),
                 const SizedBox(width: 7),
@@ -617,21 +1033,8 @@ class _SellerHomeState extends State<SellerHome> {
                         : 'Sales summary',
                     icon: Icons.currency_rupee_rounded,
                     accent: const Color(0xffdceee5),
-                    onTap: () => showDialog<void>(
-                      context: context,
-                      builder: (dialogContext) => AlertDialog(
-                        title: Text(earningsLabel),
-                        content: Text(
-                          '${l10n.ordersTodayLabel}: ${today.length}\n${l10n.demoSalesTodayLabel}: ${store.formatPrice(sales)}',
-                        ),
-                        actions: [
-                          TextButton(
-                            onPressed: () => Navigator.pop(dialogContext),
-                            child: Text(l10n.doneButton),
-                          ),
-                        ],
-                      ),
-                    ),
+                    onTap: () =>
+                        _openSellerTools(section: SellerToolsSection.earnings),
                   ),
                 ),
                 const SizedBox(width: 7),
@@ -668,7 +1071,10 @@ class _SellerHomeState extends State<SellerHome> {
                     icon: Icons.shopping_bag_outlined,
                     color: const Color(0xffbd6746),
                     foregroundColor: Colors.white,
-                    onTap: () => setState(() => tab = 1),
+                    onTap: () => setState(() {
+                      tab = 1;
+                      _ordersTodayOnly = true;
+                    }),
                   ),
                 ),
                 const SizedBox(width: 10),
@@ -679,25 +1085,22 @@ class _SellerHomeState extends State<SellerHome> {
                     icon: Icons.payments_outlined,
                     color: plum,
                     foregroundColor: Colors.white,
-                    onTap: () => showDialog<void>(
-                      context: context,
-                      builder: (dialogContext) => AlertDialog(
-                        title: Text(earningsLabel),
-                        content: Text(store.formatPrice(sales)),
-                        actions: [
-                          TextButton(
-                            onPressed: () => Navigator.pop(dialogContext),
-                            child: Text(l10n.doneButton),
-                          ),
-                        ],
-                      ),
-                    ),
+                    onTap: () =>
+                        _openSellerTools(section: SellerToolsSection.earnings),
                   ),
                 ),
               ],
             ),
+            if (!store.saathiTourCompleted) ...[
+              const SizedBox(height: 12),
+              SaathiTourCard(
+                onComplete: () => unawaited(store.completeSaathiTour()),
+                onSpeakStep: (text) => unawaited(_speak(text)),
+              ),
+            ],
             const SizedBox(height: 19),
             Row(
+              key: _productsSectionKey,
               children: [
                 Expanded(
                   child: Text(
@@ -719,107 +1122,157 @@ class _SellerHomeState extends State<SellerHome> {
               ],
             ),
             const SizedBox(height: 7),
-            SizedBox(
-              height:
-                  170 +
-                  (MediaQuery.textScalerOf(context).scale(13) - 13) * 3 +
-                  (store.isDemo ? 0 : 23),
-              child: ListView.separated(
-                scrollDirection: Axis.horizontal,
-                itemCount: products.length,
-                separatorBuilder: (context, index) => const SizedBox(width: 10),
-                itemBuilder: (context, index) {
-                  final item = products[index];
-                  return SizedBox(
-                    width: 142,
-                    child: Material(
-                      color: paper,
-                      borderRadius: BorderRadius.circular(18),
-                      clipBehavior: Clip.antiAlias,
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
+            if (products.isEmpty) ...[
+              Card(
+                color: paper,
+                child: Padding(
+                  padding: const EdgeInsets.all(14),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Text(l10n.productsEmptySaathi),
+                      const SizedBox(height: 10),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
                         children: [
-                          SizedBox(
-                            height: 104,
-                            width: double.infinity,
-                            child: Stack(
-                              fit: StackFit.expand,
-                              children: [
-                                ListingPhoto(item, maxLogicalWidth: 142),
-                                if (!store.isDemo &&
-                                    (item.moderationStatus ==
-                                            ProductModerationStatus
-                                                .pendingReview ||
-                                        item.moderationStatus ==
-                                            ProductModerationStatus.draft))
-                                  Align(
-                                    alignment: Alignment.topRight,
-                                    child: IconButton.filledTonal(
-                                      icon: const Icon(
-                                        Icons.add_a_photo_outlined,
-                                      ),
-                                      tooltip: l10n.productPhoto,
-                                      onPressed: () =>
-                                          showSellerPhoto(context, store, item),
-                                    ),
-                                  ),
-                              ],
+                          FilledButton.tonal(
+                            onPressed: () => showSellerEditor(
+                              context,
+                              store,
+                              shop: shop == null,
                             ),
+                            child: Text(addLabel),
                           ),
-                          Padding(
-                            padding: const EdgeInsets.fromLTRB(9, 7, 9, 0),
-                            child: Text(
-                              store.title(item),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                fontWeight: FontWeight.w700,
-                                fontSize: 12,
-                              ),
+                          OutlinedButton.icon(
+                            onPressed: () => askStudio(
+                              prefilledCommand: store.hindi
+                                  ? 'नया उत्पाद जोड़ो'
+                                  : 'add a new product',
                             ),
+                            icon: const Icon(Icons.graphic_eq_rounded),
+                            label: Text(l10n.saathiLabel),
                           ),
-                          Padding(
-                            padding: const EdgeInsets.fromLTRB(9, 2, 9, 7),
-                            child: Text(
-                              store.formatPrice(item.price),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                color: rustDark,
-                                fontWeight: FontWeight.w800,
-                                fontSize: 13,
-                              ),
-                            ),
-                          ),
-                          if (!store.isDemo)
-                            Padding(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 9,
-                              ),
-                              child: Text(
-                                switch (item.moderationStatus) {
-                                  ProductModerationStatus.draft =>
-                                    l10n.statusDraft,
-                                  ProductModerationStatus.pendingReview =>
-                                    l10n.statusPending,
-                                  ProductModerationStatus.approved =>
-                                    l10n.statusApproved,
-                                  ProductModerationStatus.rejected =>
-                                    l10n.statusRejected,
-                                  ProductModerationStatus.removed =>
-                                    l10n.statusRemoved,
-                                },
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                            ),
                         ],
                       ),
-                    ),
-                  );
-                },
+                    ],
+                  ),
+                ),
               ),
-            ),
+            ] else
+              SizedBox(
+                height:
+                    170 +
+                    (MediaQuery.textScalerOf(context).scale(13) - 13) * 3 +
+                    (store.isDemo ? 0 : 23),
+                child: ListView.separated(
+                  scrollDirection: Axis.horizontal,
+                  itemCount: products.length,
+                  separatorBuilder: (context, index) =>
+                      const SizedBox(width: 10),
+                  itemBuilder: (context, index) {
+                    final item = products[index];
+                    return SizedBox(
+                      width: 142,
+                      child: Material(
+                        color: paper,
+                        borderRadius: BorderRadius.circular(18),
+                        clipBehavior: Clip.antiAlias,
+                        child: InkWell(
+                          onTap: () => showSellerEditor(
+                            context,
+                            store,
+                            shop: false,
+                            existingProduct: item,
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              SizedBox(
+                                height: 104,
+                                width: double.infinity,
+                                child: Stack(
+                                  fit: StackFit.expand,
+                                  children: [
+                                    ListingPhoto(item, maxLogicalWidth: 142),
+                                    if (!store.isDemo &&
+                                        (item.moderationStatus ==
+                                                ProductModerationStatus
+                                                    .pendingReview ||
+                                            item.moderationStatus ==
+                                                ProductModerationStatus.draft))
+                                      Align(
+                                        alignment: Alignment.topRight,
+                                        child: IconButton.filledTonal(
+                                          icon: const Icon(
+                                            Icons.add_a_photo_outlined,
+                                          ),
+                                          tooltip: l10n.productPhoto,
+                                          onPressed: () => showSellerPhoto(
+                                            context,
+                                            store,
+                                            item,
+                                          ),
+                                        ),
+                                      ),
+                                  ],
+                                ),
+                              ),
+                              Padding(
+                                padding: const EdgeInsets.fromLTRB(9, 7, 9, 0),
+                                child: Text(
+                                  store.title(item),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.w700,
+                                    fontSize: 12,
+                                  ),
+                                ),
+                              ),
+                              Padding(
+                                padding: const EdgeInsets.fromLTRB(9, 2, 9, 7),
+                                child: Text(
+                                  store.formatPrice(item.price),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    color: rustDark,
+                                    fontWeight: FontWeight.w800,
+                                    fontSize: 13,
+                                  ),
+                                ),
+                              ),
+                              if (!store.isDemo)
+                                Padding(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 9,
+                                  ),
+                                  child: Text(
+                                    switch (item.moderationStatus) {
+                                      ProductModerationStatus.draft =>
+                                        l10n.statusDraft,
+                                      ProductModerationStatus.pendingReview =>
+                                        l10n.statusPending,
+                                      ProductModerationStatus.approved =>
+                                        l10n.statusApproved,
+                                      ProductModerationStatus.rejected =>
+                                        l10n.statusRejected,
+                                      ProductModerationStatus.removed =>
+                                        l10n.statusRemoved,
+                                    },
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    );
+                  },
+                ),
+              ),
           ],
         ),
       ),
@@ -1058,45 +1511,96 @@ class _SellerHomeState extends State<SellerHome> {
     );
   }
 
-  List<Widget> _orders(BuildContext context, AppLocalizations l10n) => [
-    Text(
-      l10n.demoOrdersHeading,
-      style: Theme.of(context).textTheme.headlineMedium,
-    ),
-    const SizedBox(height: 12),
-    if (store.sellerOrders.isEmpty) Text(l10n.sellerOrdersEmpty),
-    if (!store.isDemo)
-      for (final order in store.sellerOrderRecords)
+  List<Widget> _orders(BuildContext context, AppLocalizations l10n) {
+    final now = DateTime.now();
+    final orders = _ordersTodayOnly
+        ? store.sellerOrderRecords.where((order) {
+            final placed = order.placedAt.toLocal();
+            return placed.year == now.year &&
+                placed.month == now.month &&
+                placed.day == now.day;
+          }).toList()
+        : store.sellerOrderRecords;
+    return [
+      Text(
+        l10n.demoOrdersHeading,
+        style: Theme.of(context).textTheme.headlineMedium,
+      ),
+      const SizedBox(height: 8),
+      Align(
+        alignment: AlignmentDirectional.centerStart,
+        child: SaathiStateBadge(state: _saathiState),
+      ),
+      const SizedBox(height: 8),
+      SaathiSuggestionChips(
+        screen: SellerScreenContext.orders,
+        languageCode: store.languageCode,
+        hasShop: store.activeShop != null,
+        hasProducts: store.sellerProducts.isNotEmpty,
+        onSelect: _runChip,
+      ),
+      if (_ordersTodayOnly) ...[
+        const SizedBox(height: 8),
+        Wrap(
+          spacing: 8,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            Chip(label: Text(l10n.todayOrdersFilterActive)),
+            TextButton(
+              onPressed: () => setState(() => _ordersTodayOnly = false),
+              child: Text(l10n.showAllOrdersButton),
+            ),
+          ],
+        ),
+      ],
+      const SizedBox(height: 12),
+      if (orders.isEmpty) ...[
+        Text(
+          store.isDemo && store.sellerOrders.isEmpty
+              ? l10n.sellerOrdersEmpty
+              : l10n.ordersEmptySaathi,
+        ),
+        const SizedBox(height: 8),
+        OutlinedButton.icon(
+          onPressed: () => askStudio(
+            prefilledCommand: store.hindi
+                ? 'आज कितने ऑर्डर आए?'
+                : 'How many orders today?',
+          ),
+          icon: const Icon(Icons.graphic_eq_rounded),
+          label: Text(l10n.askStudioTooltip),
+        ),
+      ],
+      for (var i = 0; i < orders.length; i++)
         Card(
           child: ListTile(
+            leading: const Icon(Icons.shopping_bag_outlined),
             title: Text(
-              order.items
+              orders[i].items
                   .map(
                     (item) => store.t(item.productTitleEn, item.productTitleHi),
                   )
                   .join(', '),
             ),
-            subtitle: Text(sellerOrderStatus(l10n, order.status)),
-            trailing: Text(store.formatPrice(order.totalInr)),
-            onTap: () => showSellerOrder(context, store, order),
-          ),
-        ),
-    if (store.isDemo)
-      for (final order in store.sellerOrders)
-        Card(
-          child: ListTile(
-            leading: const Icon(Icons.shopping_bag_outlined),
-            title: Text(
-              store.t(order.item.productTitleEn, order.item.productTitleHi),
-            ),
             subtitle: Text(
-              MaterialLocalizations.of(context)
-                  .formatShortDate(order.placedAt.toLocal()),
+              '${sellerOrderStatus(l10n, orders[i].status)} · ${MaterialLocalizations.of(context).formatShortDate(orders[i].placedAt.toLocal())}',
             ),
-            trailing: Text(store.formatPrice(order.totalInr)),
+            trailing: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                Text(store.formatPrice(orders[i].totalInr)),
+                Text(
+                  '#${orders[i].shortReference}',
+                  style: Theme.of(context).textTheme.labelSmall,
+                ),
+              ],
+            ),
+            onTap: () => showSellerOrder(context, store, orders[i]),
           ),
         ),
-  ];
+    ];
+  }
 
   List<Widget> _shop(BuildContext context, AppLocalizations l10n) => [
     Text(
@@ -1104,6 +1608,19 @@ class _SellerHomeState extends State<SellerHome> {
       style: Theme.of(context).textTheme.headlineMedium,
     ),
     const SizedBox(height: 8),
+    Align(
+      alignment: AlignmentDirectional.centerStart,
+      child: SaathiStateBadge(state: _saathiState),
+    ),
+    const SizedBox(height: 8),
+    SaathiSuggestionChips(
+      screen: SellerScreenContext.shop,
+      languageCode: store.languageCode,
+      hasShop: store.activeShop != null,
+      hasProducts: store.sellerProducts.isNotEmpty,
+      onSelect: _runChip,
+    ),
+    const SizedBox(height: 10),
     if (store.isDemo) Text(l10n.samplePotteryDescription),
     if (store.canReview)
       OutlinedButton(
@@ -1112,13 +1629,16 @@ class _SellerHomeState extends State<SellerHome> {
         ),
         child: Text(l10n.adminReviews),
       ),
-    if (!store.isDemo && store.activeShop != null)
+    if (store.activeShop != null) ...[
       OutlinedButton(
-        onPressed: () => Navigator.of(context).push<void>(
-          adaptiveMarketRoute(context, (_) => SellerBusinessPage(store: store)),
-        ),
+        onPressed: () => _openSellerTools(),
         child: Text(l10n.openSellerTools),
       ),
+      OutlinedButton(
+        onPressed: () => showSellerShopEditor(context, store),
+        child: Text(l10n.editShopTitle),
+      ),
+    ],
     if (!store.isDemo &&
         (store.activeShop == null ||
             store.activeShop?.approvalStatus == SellerApprovalStatus.rejected ||
@@ -1134,16 +1654,16 @@ class _SellerHomeState extends State<SellerHome> {
         ),
         child: Text(l10n.sellerVerification),
       ),
-    if (store.activeShop?.reviewOutcomeReason case final String reason)
-      Text(reason),
-    if (!store.isDemo)
-      if (store.activeShop case final shop?)
-        Text(switch (shop.approvalStatus) {
-          SellerApprovalStatus.pending => l10n.statusPending,
-          SellerApprovalStatus.approved => l10n.statusApproved,
-          SellerApprovalStatus.rejected => l10n.statusRejected,
-          SellerApprovalStatus.suspended => l10n.statusSuspended,
-        }),
+    if (!store.isDemo && store.activeShop != null) ...[
+      const SizedBox(height: 6),
+      Text(switch (store.activeShop!.approvalStatus) {
+        SellerApprovalStatus.pending => l10n.statusPending,
+        SellerApprovalStatus.approved => l10n.statusApproved,
+        SellerApprovalStatus.rejected => l10n.statusRejected,
+        SellerApprovalStatus.suspended => l10n.statusSuspended,
+      }, style: Theme.of(context).textTheme.titleMedium),
+      Text(verificationExplanation(l10n, store.activeShop)),
+    ],
     if (!store.isDemo) ...[
       SwitchListTile(
         title: Text(l10n.voiceSpokenReplies),

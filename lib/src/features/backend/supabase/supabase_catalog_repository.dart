@@ -56,18 +56,38 @@ class SupabaseCatalogRepository implements CatalogRepository {
   }
 
   @override
-  Future<Product> saveSellerProduct(Product product) async {
+  Future<Product> saveSellerProduct(
+    Product product, {
+    Product? original,
+  }) async {
     final table = _client.from('products');
+    final fields = productFields(product);
+    if (original != null) {
+      final before = productFields(original);
+      fields.removeWhere((key, value) => before[key] == value);
+      if (fields.isEmpty) return original;
+    }
     final mutation = product.id.isEmpty
-        ? table.insert({...productFields(product), 'shop_id': product.shopId})
-        : table.update(productFields(product)).eq('id', product.id);
-    final row = await mutation.select().single();
+        ? table.insert({...fields, 'shop_id': product.shopId})
+        : table.update(fields).eq('id', product.id);
+    final guardedUpdate = original != null && fields.containsKey('stock_count')
+        ? mutation.eq('stock_count', original.stockCount)
+        : mutation;
+    final row = await guardedUpdate.select().single();
     final shop = await _client
         .from('seller_profiles')
         .select()
         .eq('id', row['shop_id'] as String)
         .single();
     return productFromRow(row, shopFromRow(shop));
+  }
+
+  @override
+  Future<void> deleteDraftProduct(String productId) async {
+    await _client.rpc<void>(
+      'seller_delete_draft_product',
+      params: {'p_product_id': productId},
+    );
   }
 
   @override

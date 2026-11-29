@@ -84,7 +84,10 @@ class _FakeCatalog extends LocalCatalogRepository {
       _products.values.where((product) => product.shopId == shopId).toList();
 
   @override
-  Future<Product> saveSellerProduct(Product product) async {
+  Future<Product> saveSellerProduct(
+    Product product, {
+    Product? original,
+  }) async {
     final id = product.id.isEmpty
         ? 'listing-${_products.length + 1}'
         : product.id;

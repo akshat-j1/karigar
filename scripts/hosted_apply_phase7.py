@@ -4,6 +4,7 @@ import argparse
 import json
 from pathlib import Path
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -16,18 +17,33 @@ FUNCTIONS = [
     "voice-capabilities",
 ]
 SECRETS = {"ACTION_HMAC_SECRET", "SARVAM_API_KEY", "GROQ_API_KEY"}
+PHASE7_MIGRATIONS = {
+    "20261129000100": "saathi_read_usage_audit",
+    "20261129000200": "voice_price_actions",
+    "20261129000300": "voice_daily_quota",
+    "20261129000400": "saathi_khata_paid_at",
+    "20261130000100": "ai_usage_input_path",
+    "20261130000200": "seller_voice_nav_and_draft_delete",
+    "20261130000300": "saathi_write_audit",
+}
 
 VERIFY_SQL = """
 select
   (select count(*) = 3 and bool_and(relrowsecurity)
    from pg_class where relnamespace = 'public'::regnamespace and relname in
    ('saathi_audit_log','ai_usage_events','voice_daily_quota')) as tables_ok,
-  (select count(*) = 8 and bool_and(prosecdef and
+  (select count(*) = 9 and bool_and(prosecdef and
      exists(select 1 from unnest(proconfig) entry where entry like 'search_path=%')
      and not has_function_privilege('anon', oid, 'EXECUTE'))
    from pg_proc where pronamespace = 'public'::regnamespace and proname in
    ('seller_orders_summary','seller_sales_summary','seller_money_summary','seller_low_stock',
-    'seller_top_products','ai_task_summary','cancel_pending_voice_action','execute_voice_action')) as rpc_ok
+    'seller_top_products','ai_task_summary','cancel_pending_voice_action','execute_voice_action',
+    'seller_delete_draft_product')) as rpc_ok,
+  (select count(*) = 1 and bool_and(not prosecdef and
+     not has_function_privilege('anon', oid, 'EXECUTE') and
+     has_function_privilege('authenticated', oid, 'EXECUTE'))
+   from pg_proc where pronamespace = 'public'::regnamespace and
+     proname = 'seller_voice_order_reference') as order_ref_ok
 """
 
 
@@ -38,7 +54,11 @@ def run(*args, capture=False):
 
 
 def cli(*args, capture=False):
-    return run("supabase", "--agent=no", *args, capture=capture)
+    npm_windows_cli = ROOT / "node_modules/@supabase/cli-windows-x64/bin/supabase.exe"
+    command = str(npm_windows_cli) if npm_windows_cli.is_file() else shutil.which("supabase")
+    if command is None:
+        raise FileNotFoundError("Supabase CLI")
+    return run(command, "--agent=no", *args, capture=capture)
 
 
 def db_rows(ref, sql):
@@ -90,6 +110,8 @@ def main():
     if not remote_versions.issuperset(v for v in migrations if v <= "20261128002000"):
         parser.error("One or more expected pre-Phase 7 migrations are missing from hosted history.")
     pending = sorted(set(migrations) - remote_versions)
+    if any(PHASE7_MIGRATIONS.get(v) != migrations[v] for v in pending):
+        parser.error("Pending migrations include files outside the reviewed Phase 7 list.")
     if remote_versions and any(v < max(remote_versions) for v in pending):
         parser.error("Hosted history has a gap before an applied migration.")
     print("Pending migration filenames", flush=True)
@@ -121,7 +143,7 @@ def main():
         parser.error("A database backup is empty.")
     cli("db", "push", f"--remote={DEV_REF}", "--skip-vault")
     verified = db_rows(DEV_REF, VERIFY_SQL)
-    if len(verified) != 1 or not all(verified[0].get(key) is True for key in ("tables_ok", "rpc_ok")):
+    if len(verified) != 1 or not all(verified[0].get(key) is True for key in ("tables_ok", "rpc_ok", "order_ref_ok")):
         parser.error("Hosted catalog checks failed. Stop before deploying functions.")
     cli("functions", "deploy", *FUNCTIONS, f"--remote={DEV_REF}", "--use-api")
     print("Functions deployed. Complete the live checks in docs/HOSTED_APPLY_PHASE7.md.")

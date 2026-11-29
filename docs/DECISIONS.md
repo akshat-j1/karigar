@@ -50,3 +50,22 @@ Append new entries at the bottom. Format: context → choice → consequence.
 - Choice: use the owner’s Bol Dukaan UI, demo entry, labels and Android icons. Restore functional refresh, accessible category controls and shop links, seller creation and moderation details, and Saathi cancellation and monthly replies. Regenerate EN/HI/MR from the merged ARBs. Retain the existing `com.karigar.teammate` namespace and application ID pending owner confirmation.
 - Choice: keep the Phase 7 interpreter, SQL read coverage and earlier documentation entries. Use separate new versions for price and daily quota, with remote filename checks before applying. The owner’s current deployment history is unavailable in this session.
 - Choice: keep exact bilingual title matching for confirmed price writes and clarify whenever a title is missing or non-unique. The shop name action uses the existing verification freeze. SQL-derived read summaries go directly to localized client templates.
+
+## D8 — Wispr Flow as an equal keyboard/dictation input path (verified 2026-11-30)
+
+- Context: Karigar ships both a native Sarvam mic path (`saaras:v4`) and a typed command path, and `WisprSpeechServiceStub` remains partner-gated (`D4`). We checked Wispr Flow’s current public documentation instead of assuming its Android behavior.
+- Verified from Wispr Flow public docs:
+  - **Android capabilities:** Wispr Flow for Android (Android 13+) works as a floating bubble overlay on top of the user’s existing keyboard (e.g., Gboard or Samsung Keyboard), using microphone, "Display over other apps", and Android Accessibility service permissions to insert cleaned/punctuated text into standard text fields rather than replacing the keyboard app.
+  - **Hindi & Hinglish:** Flow supports **Hindi** (Devanagari) and **Hinglish** (Romanized Hindi-English code-switching) as mutually exclusive selections in Flow settings.
+  - **Developer Voice Interface API:** `platform.wisprflow.ai` documents REST (`/api/v1/dash/api`) and WebSocket (`/api/v1/dash/ws`) endpoints accepting Base64 16 kHz WAV audio, gated behind organization/enterprise approval (`enterprise@wisprflow.ai`). This project has no Wispr API key or partner access.
+- Assumed / platform boundary:
+  - Because Android text-field/Accessibility insertion does not expose which keyboard or overlay produced the text, Karigar cannot distinguish Wispr Flow dictation from manual typing.
+  - Physical Android behavior with Flow’s floating bubble remains to be exercised on-device during the phone demo run.
+- Choice: keep `WisprSpeechServiceStub` unconfigured (`isConfigured: false`, `isAvailable: false`) behind `AudioTranscriptionService`, make the Saathi `VoiceSheet` typed path first-class and Flow/IME-friendly (multiline, `autocorrect: false`, `enableSuggestions: false`, `textCapitalization: TextCapitalization.none`, `autofillHints: null`, optional autofocus, configurable pause auto-submit) alongside `"🎙 Saathi mic (Sarvam)"` and `"⌨️ Dictate with Wispr Flow / keyboard"`, and record `ai_usage_events.input_path` as `'sarvam_mic'` or `'typed_or_flow'`.
+- Consequence: both input methods run the exact same `voice-interpret` → editable transcript/confirmation → `actions-execute` pipeline with zero unverified Wispr API claims.
+## D9 — Phase 7 integration and order references · 2026-11-30
+
+- The repaired main export superseded the old Phase 7 source. It preserves the owner’s Karigar UI and the `com.karigar.teammate` install ID, with 7b and 7c already layered on top. The earlier experimental price migration shares a version with an applied read/usage migration. Its functionality and tests are carried forward under the repaired version. No applied migration is edited.
+- The Orders card shows an eight-character reference and details show the full ID. Confirmed transitions resolve the reference against the signed-in seller’s own orders, require a unique match and bind the exact ID to the proposal. Demo orders use their stable local reference.
+- A price-only edit sends only the changed price. A stock edit includes the starting stock as an update condition so a checkout during editing cannot silently overwrite the inventory. The editor currently edits the English description and preserves the separate Hindi value.
+- Keep the Asia/Kolkata 120-attempt daily quota and leave dictation auto-submit off by default. A physical phone run will cover the optional dictation debounce and short order reference entry.

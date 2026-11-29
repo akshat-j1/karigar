@@ -1,4 +1,5 @@
 import 'product.dart';
+import 'seller_destination.dart';
 
 class DailyVoiceQuotaExceeded implements Exception {
   const DailyVoiceQuotaExceeded();
@@ -56,10 +57,12 @@ enum SellerIntent {
   addProductDraft,
   verificationStatus,
   createShop,
+  editShopName,
   createProduct,
   publishProduct,
   updateProductPrice,
   updateStock,
+  transitionOrder,
   recordPurchase,
   recordPayment,
   recordReceivable,
@@ -79,10 +82,12 @@ enum SellerIntent {
   /// and therefore requires explicit user confirmation before execution.
   bool get isMutating => const {
     SellerIntent.createShop,
+    SellerIntent.editShopName,
     SellerIntent.createProduct,
     SellerIntent.publishProduct,
     SellerIntent.updateProductPrice,
     SellerIntent.updateStock,
+    SellerIntent.transitionOrder,
     SellerIntent.recordPurchase,
     SellerIntent.recordPayment,
     SellerIntent.recordReceivable,
@@ -99,9 +104,11 @@ enum VoiceActionType {
   filterCatalog,
   navigateToOrders,
   navigateToSaved,
+  navigateToDestination,
   openProductDraft,
   requestClarification,
   requestConfirmation,
+  showHelp,
   showGuidance,
 }
 
@@ -125,6 +132,9 @@ class VoiceSessionConfig {
     this.preferredProvider = SpeechProviderId.device,
     this.handsFreeEnabled = false,
     this.speakResponses = false,
+    this.autoFocusTypedInput = false,
+    this.autoSubmitOnPause = false,
+    this.dictationPauseDuration = const Duration(milliseconds: 1500),
     this.maxFailuresBeforeManual = 2,
     this.maxRecordingDuration = const Duration(seconds: 25),
     this.echoTailDelay = const Duration(milliseconds: 280),
@@ -138,11 +148,26 @@ class VoiceSessionConfig {
   /// Hands-free mode is strictly opt-in; touch & typed paths stay available.
   final bool handsFreeEnabled;
   final bool speakResponses;
+
+  /// Opt-in keyboard autofocus when opening the sheet for dictation/typing.
+  final bool autoFocusTypedInput;
+
+  /// Opt-in auto-submit after a dictation pause in the typed command field.
+  final bool autoSubmitOnPause;
+  final Duration dictationPauseDuration;
   final int maxFailuresBeforeManual;
   final Duration maxRecordingDuration;
   final Duration echoTailDelay;
   final int maxHandsFreeTurns;
   final int maxHandsFreeIdleTurns;
+}
+
+/// Result returned by the voice/dictation input sheet.
+class VoiceSheetResult {
+  const VoiceSheetResult({required this.transcript, required this.source});
+
+  final String transcript;
+  final VoiceInputSource source;
 }
 
 /// Selectable quick-reply chip offered during clarification turns.
@@ -288,6 +313,7 @@ class VoiceResponse {
     this.categoryFilter,
     this.sellerIntent,
     this.buyerIntent,
+    this.navigationTarget,
     this.clarification,
     this.confirmation,
     this.followUp,
@@ -313,6 +339,7 @@ class VoiceResponse {
   final Category? categoryFilter;
   final SellerIntent? sellerIntent;
   final BuyerIntent? buyerIntent;
+  final SellerNavigationTarget? navigationTarget;
   final VoiceClarification? clarification;
   final VoiceConfirmation? confirmation;
   final VoiceFollowUp? followUp;

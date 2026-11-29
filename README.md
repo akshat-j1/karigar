@@ -1,6 +1,6 @@
 # Karigar · India’s Handmade Marketplace
 
-Karigar is a Flutter marketplace for Indian artisans. Buyer Mode covers discovery, shops and simulated checkout. Seller Studio covers listings, orders, inventory and voice-assisted actions.
+Karigar is a Flutter marketplace for Indian artisans. Buyer Mode covers discovery, shops and simulated checkout. Seller Studio covers listings, orders, inventory and voice-assisted actions. Works with Wispr Flow dictation as an input method; native Sarvam mic path for hands-free.
 
 ## Run with karigar-dev
 

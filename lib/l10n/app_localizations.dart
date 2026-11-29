@@ -1141,8 +1141,26 @@ abstract class AppLocalizations {
   /// No description provided for @useMicrophoneButton.
   ///
   /// In en, this message translates to:
-  /// **'Use microphone'**
+  /// **'🎙 Saathi mic (Sarvam)'**
   String get useMicrophoneButton;
+
+  /// No description provided for @dictateKeyboardButton.
+  ///
+  /// In en, this message translates to:
+  /// **'⌨️ Dictate with Wispr Flow / keyboard'**
+  String get dictateKeyboardButton;
+
+  /// No description provided for @dictateInputHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Speak with Wispr Flow or type in Hindi, Hinglish, or English'**
+  String get dictateInputHint;
+
+  /// No description provided for @autoSendOnPauseLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto-send after dictation pause'**
+  String get autoSendOnPauseLabel;
 
   /// No description provided for @speechUnavailableError.
   ///
@@ -1551,6 +1569,240 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Microphone speech input is not available for this language yet. You can type your command below.'**
   String get voiceUnsupportedLanguageNotice;
+
+  /// No description provided for @editProductTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit product'**
+  String get editProductTitle;
+
+  /// No description provided for @deleteDraftButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete draft'**
+  String get deleteDraftButton;
+
+  /// No description provided for @deleteDraftConfirmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete unpublished product?'**
+  String get deleteDraftConfirmTitle;
+
+  /// No description provided for @deleteDraftConfirmBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This removes the draft listing. Published or ordered products cannot be deleted.'**
+  String get deleteDraftConfirmBody;
+
+  /// No description provided for @editShopTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Shop settings'**
+  String get editShopTitle;
+
+  /// No description provided for @shopDescriptionEnField.
+  ///
+  /// In en, this message translates to:
+  /// **'Shop description (English)'**
+  String get shopDescriptionEnField;
+
+  /// No description provided for @shopDescriptionHiField.
+  ///
+  /// In en, this message translates to:
+  /// **'Shop description (Hindi)'**
+  String get shopDescriptionHiField;
+
+  /// No description provided for @shopStateField.
+  ///
+  /// In en, this message translates to:
+  /// **'State'**
+  String get shopStateField;
+
+  /// No description provided for @verificationLockedNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Shop name, artisan name, and city stay locked while verification is pending review or approved.'**
+  String get verificationLockedNote;
+
+  /// No description provided for @verificationNotSubmittedDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'Submit your shop city and craft category so an admin can review your studio.'**
+  String get verificationNotSubmittedDetail;
+
+  /// No description provided for @verificationPendingDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'Your verification is waiting for admin review. Approved listings become public once both shop and product pass review.'**
+  String get verificationPendingDetail;
+
+  /// No description provided for @verificationApprovedDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'Your studio is verified. Any approved product with stock is visible to buyers.'**
+  String get verificationApprovedDetail;
+
+  /// No description provided for @verificationRejectedDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'Verification needs changes. Review the reason below and resubmit your shop details.'**
+  String get verificationRejectedDetail;
+
+  /// No description provided for @verificationSuspendedDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'Your studio is currently paused from public listings. Contact support or review admin notes.'**
+  String get verificationSuspendedDetail;
+
+  /// No description provided for @khataReceivedTotal.
+  ///
+  /// In en, this message translates to:
+  /// **'Received: {amount}'**
+  String khataReceivedTotal(String amount);
+
+  /// No description provided for @khataOutstandingTotal.
+  ///
+  /// In en, this message translates to:
+  /// **'Outstanding: {amount}'**
+  String khataOutstandingTotal(String amount);
+
+  /// No description provided for @khataCustomerFilter.
+  ///
+  /// In en, this message translates to:
+  /// **'Showing entries for {name}'**
+  String khataCustomerFilter(String name);
+
+  /// No description provided for @todayOrdersFilterActive.
+  ///
+  /// In en, this message translates to:
+  /// **'Showing today’s orders'**
+  String get todayOrdersFilterActive;
+
+  /// No description provided for @showAllOrdersButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Show all orders'**
+  String get showAllOrdersButton;
+
+  /// No description provided for @productsEmptySaathi.
+  ///
+  /// In en, this message translates to:
+  /// **'No products yet. Add your first craft or ask Saathi to create one.'**
+  String get productsEmptySaathi;
+
+  /// No description provided for @ordersEmptySaathi.
+  ///
+  /// In en, this message translates to:
+  /// **'No orders yet. Ask Saathi for today’s summary or check back after a buyer orders.'**
+  String get ordersEmptySaathi;
+
+  /// No description provided for @inventoryEmptySaathi.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a product first to manage stock here, or ask Saathi to add one.'**
+  String get inventoryEmptySaathi;
+
+  /// No description provided for @saathiLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Saathi'**
+  String get saathiLabel;
+
+  /// No description provided for @saathiStateIdle.
+  ///
+  /// In en, this message translates to:
+  /// **'Ready'**
+  String get saathiStateIdle;
+
+  /// No description provided for @saathiStateListening.
+  ///
+  /// In en, this message translates to:
+  /// **'Listening'**
+  String get saathiStateListening;
+
+  /// No description provided for @saathiStateThinking.
+  ///
+  /// In en, this message translates to:
+  /// **'Thinking'**
+  String get saathiStateThinking;
+
+  /// No description provided for @saathiStateSpeaking.
+  ///
+  /// In en, this message translates to:
+  /// **'Speaking'**
+  String get saathiStateSpeaking;
+
+  /// No description provided for @saathiTourTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Welcome to Saathi'**
+  String get saathiTourTitle;
+
+  /// No description provided for @saathiTourStep1.
+  ///
+  /// In en, this message translates to:
+  /// **'1. Tap Saathi on any seller screen to speak or type with Wispr Flow / keyboard.'**
+  String get saathiTourStep1;
+
+  /// No description provided for @saathiTourStep2.
+  ///
+  /// In en, this message translates to:
+  /// **'2. Every price, stock, khata, or order update asks you to review and confirm first.'**
+  String get saathiTourStep2;
+
+  /// No description provided for @saathiTourStep3.
+  ///
+  /// In en, this message translates to:
+  /// **'3. Say “help” or “go back” anytime if you feel lost.'**
+  String get saathiTourStep3;
+
+  /// No description provided for @skipTourButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Skip'**
+  String get skipTourButton;
+
+  /// No description provided for @nextStepButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Next'**
+  String get nextStepButton;
+
+  /// No description provided for @saathiHelpTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'What Saathi can do here'**
+  String get saathiHelpTitle;
+
+  /// No description provided for @saathiUnknownWithOptions.
+  ///
+  /// In en, this message translates to:
+  /// **'I can’t do that yet, but here’s what I can help with on this screen:'**
+  String get saathiUnknownWithOptions;
+
+  /// No description provided for @saathiGoBackLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Go back'**
+  String get saathiGoBackLabel;
+
+  /// No description provided for @orderTransitionSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Order status updated.'**
+  String get orderTransitionSaved;
+
+  /// No description provided for @voiceOrderRef.
+  ///
+  /// In en, this message translates to:
+  /// **'Order'**
+  String get voiceOrderRef;
+
+  /// No description provided for @voiceNextStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'New status'**
+  String get voiceNextStatus;
 }
 
 class _AppLocalizationsDelegate

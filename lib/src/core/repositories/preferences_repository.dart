@@ -13,4 +13,7 @@ abstract class PreferencesRepository {
 
   List<String> get savedProductIds;
   Future<void> setSavedProductIds(List<String> ids);
+
+  bool get saathiTourCompleted;
+  Future<void> setSaathiTourCompleted(bool completed);
 }

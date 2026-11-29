@@ -61,6 +61,7 @@ class _SellerOrderState extends State<_SellerOrder> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(sellerOrderStatus(l10n, order.status)),
+            SelectableText('${l10n.orderReferenceLabel}: ${order.id}'),
             Text(l10n.demoOrdersHeading),
             for (final item in order.items)
               Text(

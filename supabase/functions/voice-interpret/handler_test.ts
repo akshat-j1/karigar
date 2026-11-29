@@ -226,6 +226,10 @@ Deno.test("Groq uses strict structured output but mismatched amounts still requi
               product: null,
               customer: null,
               amount: null,
+              destination: null,
+              orderRef: null,
+              nextStatus: null,
+              period: null,
             }),
           },
         }],
@@ -245,12 +249,17 @@ Deno.test("Groq uses strict structured output but mismatched amounts still requi
 });
 
 Deno.test("restricted commands and JSON-in-text never reach Groq or the staging RPC", async () => {
+  const refusals: unknown[] = [];
   const context: VoiceContext = {
     userId: "fixture",
     token: "fixture",
     env: () => "fixture",
-    db: () => {
-      throw Error("restricted command reached the database");
+    db: async (path, body) => {
+      if (path !== "saathi_audit_log") {
+        throw Error("restricted command reached a business RPC");
+      }
+      refusals.push(body);
+      return null;
     },
     fetcher: () => {
       throw Error("restricted command reached the provider");
@@ -272,6 +281,16 @@ Deno.test("restricted commands and JSON-in-text never reach Groq or the staging 
     if (result.kind !== "answer" || result.intent !== "actionRefused") {
       throw Error("restricted command was not refused");
     }
+  }
+  const verification = await interpret(
+    request({ scope: "seller", transcript: "verify my shop" }),
+    context,
+  );
+  if (verification.intent !== "verifyInStudio" || refusals.length !== 6 ||
+    !refusals.every((event) =>
+      (event as Record<string, unknown>).outcome === "refused"
+    )) {
+    throw Error("restricted requests must be audited");
   }
 });
 
@@ -391,5 +410,206 @@ Deno.test("monthly orders, receipts, and unsupported historical sales use distin
   }
   if (paths.join() !== "rpc/seller_money_summary,rpc/seller_orders_summary") {
     throw Error("wrong RPC selection");
+  }
+});
+
+Deno.test("records sarvam_mic and typed_or_flow inputPath in ai_usage_events and rejects invalid values", async () => {
+  const events: Record<string, unknown>[] = [];
+  const context: VoiceContext = {
+    userId: "fixture",
+    token: "fixture",
+    env: (name) => name === "GROQ_API_KEY" ? "fixture" : undefined,
+    db: async (path, body) => {
+      if (path === "rpc/consume_voice_daily_quota") return true;
+      if (path === "ai_usage_events") {
+        events.push(body as Record<string, unknown>);
+        return null;
+      }
+      throw Error(`unexpected database path: ${path}`);
+    },
+    fetcher: async () =>
+      Response.json({
+        usage: { prompt_tokens: 10, completion_tokens: 5 },
+        choices: [{
+          message: {
+            content: JSON.stringify({
+              intent: "help",
+              name: null,
+              artisan: null,
+              product: null,
+              category: null,
+              price: null,
+              quantity: null,
+              description: null,
+              customer: null,
+              amount: null,
+              destination: null,
+              orderRef: null,
+              nextStatus: null,
+              period: null,
+            }),
+          },
+        }],
+      }),
+  };
+
+  await interpret(
+    request({ scope: "seller", transcript: "kya madad milegi", inputPath: "sarvam_mic" }),
+    context,
+  );
+  await interpret(
+    request({ scope: "seller", transcript: "kya madad milegi", inputPath: "typed_or_flow" }),
+    context,
+  );
+  await interpret(
+    request({ scope: "seller", transcript: "kya madad milegi" }),
+    context,
+  );
+
+  if (
+    events.length !== 3 ||
+    events[0].input_path !== "sarvam_mic" ||
+    events[1].input_path !== "typed_or_flow" ||
+    events[2].input_path !== "typed_or_flow"
+  ) {
+    throw Error(`unexpected input_path events: ${JSON.stringify(events)}`);
+  }
+
+  try {
+    await interpret(
+      request({ scope: "seller", transcript: "help", inputPath: "wispr_api" }),
+      context,
+    );
+    throw Error("invalid inputPath was accepted");
+  } catch (error) {
+    if (!(error instanceof VoiceError) || error.code !== "invalid_input_path") {
+      throw error;
+    }
+  }
+});
+
+Deno.test("navigation validates allowlisted destinations, blocks free-form admin routes, and confirms order transitions", async () => {
+  const staged = new Map<string, Record<string, unknown>>();
+  const context: VoiceContext = {
+    userId: "fixture",
+    token: "fixture",
+    env: (name) =>
+      name === "ACTION_HMAC_SECRET"
+        ? "fixture-signing-value-for-offline-tests"
+        : name === "GROQ_API_KEY"
+        ? "fixture"
+        : undefined,
+    db: async (path, body) => {
+      if (path === "rpc/consume_voice_daily_quota") return true;
+      if (path === "ai_usage_events") return null;
+      if (path.startsWith("seller_profiles?")) return [{ id: "shop-1" }];
+      if (path === "rpc/seller_voice_order_reference") {
+        return (body as { p_reference: string }).p_reference === "abcd1212"
+          ? [{ id: "89ab0000-0000-0000-0000-0000abcd1212", status: "packed" }]
+          : [];
+      }
+      if (path === "rpc/stage_voice_action") {
+        const args = body as Record<string, unknown>;
+        staged.set(args.p_id as string, args);
+        return true;
+      }
+      throw Error(`unexpected db call: ${path}`);
+    },
+    fetcher: async () =>
+      Response.json({
+        choices: [{
+          message: {
+            content: JSON.stringify({
+              intent: "navigate",
+              name: null,
+              artisan: null,
+              category: null,
+              description: null,
+              price: null,
+              quantity: null,
+              product: null,
+              customer: null,
+              amount: null,
+              destination: "adminReviews",
+              orderRef: null,
+              nextStatus: null,
+              period: null,
+            }),
+          },
+        }],
+      }),
+  };
+
+  const stockNav = await interpret(
+    request({ scope: "seller", transcript: "स्टॉक खोलो" }),
+    context,
+  );
+  if (stockNav.kind !== "navigate" || stockNav.destination !== "stock") {
+    throw Error(`unexpected stock nav: ${JSON.stringify(stockNav)}`);
+  }
+
+  const khataNav = await interpret(
+    request({ scope: "seller", transcript: "रमेश का खाता खोलो" }),
+    context,
+  );
+  if (
+    khataNav.kind !== "navigate" ||
+    khataNav.destination !== "khata" ||
+    khataNav.slots?.customer !== "रमेश"
+  ) {
+    throw Error(`unexpected khata nav: ${JSON.stringify(khataNav)}`);
+  }
+
+  const unallowlisted = await interpret(
+    request({ scope: "seller", transcript: "open secret admin page" }),
+    context,
+  );
+  if (unallowlisted.kind !== "answer" || unallowlisted.intent !== "unknown") {
+    throw Error(`unallowlisted destination leaked: ${JSON.stringify(unallowlisted)}`);
+  }
+
+  const transition = await interpret(
+    request({ scope: "seller", transcript: "ऑर्डर abcd1212 भेज दिया" }),
+    context,
+  );
+  if (
+    transition.kind !== "confirmation" ||
+    transition.intent !== "transitionOrder" ||
+    transition.slots?.nextStatus !== "shipped" ||
+    transition.slots.orderRef !== "abcd1212"
+  ) {
+    throw Error(`unexpected order transition: ${JSON.stringify(transition)}`);
+  }
+  const stagedRow = staged.get(transition.pendingActionId!);
+  if ((stagedRow?.p_payload as Record<string, unknown>)?.orderId !== "89ab0000-0000-0000-0000-0000abcd1212") {
+    throw Error("order transition did not bind orderId");
+  }
+  const position = await interpret(
+    request({ scope: "seller", transcript: "ऑर्डर 1 भेज दिया" }),
+    context,
+  );
+  if (position.kind !== "clarify" || position.field !== "orderRef") {
+    throw Error("order transitions must use a stable reference");
+  }
+
+  const priceEditNav = await interpret(
+    request({ scope: "seller", transcript: "इस कटोरे की कीमत बदलो" }),
+    context,
+  );
+  if (
+    priceEditNav.kind !== "navigate" ||
+    priceEditNav.destination !== "productEditor" ||
+    priceEditNav.slots?.product !== "कटोरा" ||
+    priceEditNav.slots?.name !== "focusPrice"
+  ) {
+    throw Error(`unexpected bowl price nav: ${JSON.stringify(priceEditNav)}`);
+  }
+
+  const cancelledFilter = await interpret(
+    request({ scope: "seller", transcript: "cancelled order" }),
+    context,
+  );
+  if (cancelledFilter.kind !== "navigate" || cancelledFilter.intent !== "showOrders") {
+    throw Error(`unexpected cancelled order intent: ${JSON.stringify(cancelledFilter)}`);
   }
 });

@@ -565,7 +565,18 @@ class AppLocalizationsMr extends AppLocalizations {
   String get stopListeningButton => 'ऐकणे थांबवा';
 
   @override
-  String get useMicrophoneButton => 'मायक्रोफोन वापरा';
+  String get useMicrophoneButton => '🎙 साथी माइक (Sarvam)';
+
+  @override
+  String get dictateKeyboardButton =>
+      '⌨️ Wispr Flow / कीबोर्डने बोलून टाइप करा';
+
+  @override
+  String get dictateInputHint =>
+      'Wispr Flow ने बोला किंवा हिंदी, हिंग्लिश किंवा इंग्रजी टाइप करा';
+
+  @override
+  String get autoSendOnPauseLabel => 'बोलणे थांबल्यावर आपोआप पाठवा';
 
   @override
   String get speechUnavailableError =>
@@ -844,4 +855,141 @@ class AppLocalizationsMr extends AppLocalizations {
   @override
   String get voiceUnsupportedLanguageNotice =>
       'या भाषेसाठी मायक्रोफोन आवाज इनपुट अद्याप उपलब्ध नाही. तुम्ही खाली आदेश टाइप करू शकता.';
+
+  @override
+  String get editProductTitle => 'उत्पादन संपादित करा';
+
+  @override
+  String get deleteDraftButton => 'मसुदा हटवा';
+
+  @override
+  String get deleteDraftConfirmTitle => 'अप्रकाशित उत्पादन हटवायचे?';
+
+  @override
+  String get deleteDraftConfirmBody =>
+      'हा मसुदा सूचीतून काढला जाईल. मंजूर किंवा ऑर्डर केलेली उत्पादने हटवता येत नाहीत.';
+
+  @override
+  String get editShopTitle => 'दुकान सेटिंग्ज';
+
+  @override
+  String get shopDescriptionEnField => 'दुकानाचे वर्णन (इंग्रजी)';
+
+  @override
+  String get shopDescriptionHiField => 'दुकानाचे वर्णन (हिंदी)';
+
+  @override
+  String get shopStateField => 'राज्य';
+
+  @override
+  String get verificationLockedNote =>
+      'पडताळणी प्रलंबित किंवा मंजूर असताना दुकानाचे नाव, कारागिराचे नाव आणि शहर बदलता येत नाही.';
+
+  @override
+  String get verificationNotSubmittedDetail =>
+      'प्रशासक समीक्षेसाठी तुमच्या दुकानाचे शहर आणि कला श्रेणी पाठवा.';
+
+  @override
+  String get verificationPendingDetail =>
+      'तुमची पडताळणी प्रशासक समीक्षेच्या प्रतीक्षेत आहे. दुकान आणि उत्पादन दोन्ही मंजूर झाल्यावर वस्तू दिसतात.';
+
+  @override
+  String get verificationApprovedDetail =>
+      'तुमचे दुकान सत्यापित आहे. साठा असलेली मंजूर उत्पादने खरेदीदारांना दिसतात.';
+
+  @override
+  String get verificationRejectedDetail =>
+      'पडताळणीमध्ये बदल आवश्यक आहेत. खालील कारण तपासून तपशील पुन्हा पाठवा.';
+
+  @override
+  String get verificationSuspendedDetail =>
+      'तुमचे दुकान सध्या सार्वजनिक सूचीतून तात्पुरते थांबवले आहे.';
+
+  @override
+  String khataReceivedTotal(String amount) {
+    return 'मिळाले: $amount';
+  }
+
+  @override
+  String khataOutstandingTotal(String amount) {
+    return 'थकबाकी: $amount';
+  }
+
+  @override
+  String khataCustomerFilter(String name) {
+    return '$name साठी नोंदी';
+  }
+
+  @override
+  String get todayOrdersFilterActive => 'आजचे ऑर्डर दिसत आहेत';
+
+  @override
+  String get showAllOrdersButton => 'सर्व ऑर्डर दाखवा';
+
+  @override
+  String get productsEmptySaathi =>
+      'अद्याप कोणतेही उत्पादन नाही. पहिली कलाकृती जोडा किंवा साथीला सांगा.';
+
+  @override
+  String get ordersEmptySaathi =>
+      'अद्याप ऑर्डर नाहीत. आजच्या माहितीसाठी साथीला विचारा.';
+
+  @override
+  String get inventoryEmptySaathi =>
+      'साठा व्यवस्थापित करण्यासाठी आधी उत्पादन जोडा किंवा साथीला सांगा.';
+
+  @override
+  String get saathiLabel => 'साथी';
+
+  @override
+  String get saathiStateIdle => 'तयार';
+
+  @override
+  String get saathiStateListening => 'ऐकत आहे';
+
+  @override
+  String get saathiStateThinking => 'समजत आहे';
+
+  @override
+  String get saathiStateSpeaking => 'बोलत आहे';
+
+  @override
+  String get saathiTourTitle => 'साथीमध्ये स्वागत आहे';
+
+  @override
+  String get saathiTourStep1 =>
+      '1. कोणत्याही विक्रेता स्क्रीनवर साथी दाबून बोला किंवा Wispr Flow / कीबोर्डने टाइप करा.';
+
+  @override
+  String get saathiTourStep2 =>
+      '2. किंमत, साठा, खाते किंवा ऑर्डर बदलण्यापूर्वी नेहमी पडताळणी आणि पुष्टी दिसेल.';
+
+  @override
+  String get saathiTourStep3 =>
+      '3. अडकल्यास कधीही “मदत” किंवा “मागे जा” निवडा.';
+
+  @override
+  String get skipTourButton => 'वगळा';
+
+  @override
+  String get nextStepButton => 'पुढे';
+
+  @override
+  String get saathiHelpTitle => 'येथे साथी काय करू शकतो';
+
+  @override
+  String get saathiUnknownWithOptions =>
+      'मी ते अद्याप करू शकत नाही, पण या स्क्रीनवर हे करू शकतो:';
+
+  @override
+  String get saathiGoBackLabel => 'मागे जा';
+
+  @override
+  String get orderTransitionSaved => 'ऑर्डर स्थिती अद्यतनित झाली.';
+
+  @override
+  String get voiceOrderRef => 'ऑर्डर';
+
+  @override
+  String get voiceNextStatus => 'नवीन स्थिती';
 }

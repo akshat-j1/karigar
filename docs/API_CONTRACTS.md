@@ -4,11 +4,11 @@
 
 - `AuthRepository`: `currentUser`, `watchAuthState()`, `signUp(email, password)`, `signIn(email, password)`, `signInDemo()`, `signOut()`, `updateLanguagePreference()`. Signup returns null if the account must confirm its email.
 - `SellerRepository`: `getShopById()`, `getShopForOwner()`, `upsertShopProfile()`, `submitForVerification()`.
-- `CatalogRepository`: `currentPublicCatalog`, `listPublicCatalog()`, `listSellerProducts()`, `getProductById()`, `saveSellerProduct()`, `listSavedProductIds()`, `toggleSavedProduct()`.
+- `CatalogRepository`: `currentPublicCatalog`, `listPublicCatalog()`, `listSellerProducts()`, `getProductById()`, `saveSellerProduct()`, `deleteDraftProduct()`, `listSavedProductIds()`, `toggleSavedProduct()`.
 - `OrderRepository`: `cachedOrders`, `listOrdersForShop()`, `listOrdersForBuyer()`, `placeSingleProductOrder()`, `placeCartOrder()`.
 - `CartRepository`: `cachedCart`, `loadCart()`, `saveCart()`, `clearCart()`.
 - `SocialRepository`: `currentStories`, `currentFollowedShopIds`, `currentFollowerCounts`, `listStories()`, `listFollowedShopIds()`, `toggleFollowShop()`, `getFollowerCounts()`.
-- `PreferencesRepository`: `languageCode`, `setLanguageCode()`, `isHindi`, `setHindi()`, `selectedExperience`, `setSelectedExperience()`, `savedProductIds`, `setSavedProductIds()`.
+- `PreferencesRepository`: `languageCode`, `setLanguageCode()`, `isHindi`, `setHindi()`, `selectedExperience`, `setSelectedExperience()`, `savedProductIds`, `setSavedProductIds()`, `saathiTourCompleted`, `setSaathiTourCompleted()`.
 - `SpeechCaptureService`, `AudioTranscriptionService`, `VoiceAssistantService`, `TextToSpeechService`: interchangeable live/recorded STT, multi-turn intent resolution + confirmation, and optional TTS playback.
 
 ## Supabase API used by the app
@@ -27,6 +27,8 @@
 | `is_market_admin()` | Reads the signed-in profile's admin capability. Admins can list pending shops and products and view attached draft photos. |
 | `admin_review_seller(p_shop_id, p_status, p_reason, p_expected_submission)` and `admin_review_product(p_product_id, p_status, p_reason, p_expected_revision)` | Apply independent decisions to the reviewed versions. Rejection requires a reason. Refresh the queue when a version has changed. |
 | `seller_transition_order(p_order_id, p_status)` | The seller can progress pending orders through confirmed, packed, shipped, and delivered. Cancelling a nonterminal order restores its quantities once. |
+| `seller_voice_order_reference(p_reference)` | Resolves an owned order by full UUID or unambiguous 8-hex-character short reference (`SECURITY INVOKER`, `search_path = ''`, `authenticated` execute). |
+| `seller_delete_draft_product(p_product_id)` | Owner (`auth.uid()`) deletes an owned non-approved (`draft`, `pending_review`, `rejected`) listing that has zero `order_items` (`SECURITY DEFINER`, `search_path = ''`) and logs to `saathi_audit_log`. |
 | `seller_set_stock(p_product_id, p_stock)` | Owner sets an integer from 0 to 100,000. Zero inventory hides an otherwise eligible listing. |
 | `seller_earnings(p_shop_id)` | Returns integer INR fields `today`, `seven_days`, and `thirty_days` from order snapshots, excluding cancellations. Windows include the current day in Asia/Kolkata. |
 | `khata_entries`, `seller_mark_khata_paid` | Owners can list and add entries for their shop, and settle an outstanding entry by ID. |
@@ -39,8 +41,8 @@ All voice calls require the signed-in user's Supabase JWT. Errors use `{error: {
 | --- | --- | --- |
 | `voice-capabilities` | Empty JSON object | Provider availability for transcription and spoken replies |
 | `voice-transcribe` | Raw `audio/wav`, canonical mono 16 kHz PCM16, up to 25 seconds | `{transcript, languageCode, latencyMs}` |
-| `voice-interpret` | `{transcript, scope, clarifyToken?, conversationToken?, replaceTranscript?}` | `{kind, intent, simpleMode}` with a missing `field` and continuation IDs, a `pendingActionId` and reviewable `slots`, or SQL-derived `summary` for seller reads |
-| `actions-execute` | `{pendingActionId, decision}`, with a boolean decision | `{kind, intent, entityId}`. Confirms pending creation, a stock edit, a receivable, or settlement of the specific outstanding entry bound to the proposal. Cancellation consumes the proposal. |
+| `voice-interpret` | `{transcript, scope, inputPath?, clarifyToken?, conversationToken?, replaceTranscript?}` (`inputPath`: `'sarvam_mic'` \| `'typed_or_flow'`) | `{kind, intent, simpleMode}` with allowlisted `destination` (`navigate`), a missing `field` and continuation IDs, a `pendingActionId` and reviewable `slots` (including `transitionOrder`), or SQL-derived `summary` for seller reads |
+| `actions-execute` | `{pendingActionId, decision}`, with a boolean decision | `{kind, intent, entityId}`. Confirms pending creation, price/stock/order-status edits (`seller_transition_order`), a receivable, or settlement of the specific outstanding entry bound to the proposal. Cancellation consumes the proposal. |
 | `voice-speak` | `{text, languageCode}`, up to 400 characters | `{audio, mimeType}` with base64 MP3 |
 
 The authenticated client cannot read stored signatures or write pending action rows. Clarification and correction replace the prior continuation. Numeric slots require an unambiguous spoken value within INR and stock bounds. Field edits use explicit labels such as `price: 25` and `quantity: 2` on separate lines. A full transcript replacement derives the slots again and requests any missing fields.

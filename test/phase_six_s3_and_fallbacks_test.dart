@@ -108,7 +108,10 @@ class _SharedCatalog extends LocalCatalogRepository {
       _products.values.where((p) => p.shopId == shopId).toList();
 
   @override
-  Future<Product> saveSellerProduct(Product product) async {
+  Future<Product> saveSellerProduct(
+    Product product, {
+    Product? original,
+  }) async {
     final id = product.id.isEmpty ? 'prod_${_products.length + 1}' : product.id;
     return _products[id] = product.copyWith(id: id);
   }
@@ -731,7 +734,7 @@ void main() {
 
         // Denied microphone still keeps typed input working, and 5xx enables Simple mode.
         await _tap(tester, find.byTooltip('स्टूडियो से पूछें').last);
-        await _tap(tester, find.text('माइक्रोफ़ोन चालू करें'));
+        await _tap(tester, find.text('🎙 साथी माइक (Sarvam)'));
         expect(find.byType(TextField), findsOneWidget);
         await tester.enterText(find.byType(TextField), 'आज कितने ऑर्डर आए?');
         await _tap(tester, find.text('आगे बढ़ें'));
