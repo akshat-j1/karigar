@@ -1,0 +1,83 @@
+# Apply Phase 7 to karigar-dev
+
+**Needs owner.** Target is the development project `karigar-dev` (`qbascxzkjnnkxfmksliz`). The app’s ignored `.env.dev.json` already points to this project and contains only the URL and public client key. The rollout leaves that file unchanged. The owner must confirm the project and the exact commit currently deployed before applying.
+
+## D0–D1 · Read-only preflight
+
+Use Supabase CLI 3.4+, Python 3, and a shell with `SUPABASE_ACCESS_TOKEN` set. Create a personal access token in Supabase Account Settings. On macOS zsh, enter it without echo in your terminal:
+
+```zsh
+read -rs 'SUPABASE_ACCESS_TOKEN?Supabase access token: '
+export SUPABASE_ACCESS_TOKEN
+```
+
+Keep credentials in that shell or the Supabase dashboard. Start from the verified Phase 7 commit. The default mode links local CLI metadata, compares applied versions and migration names, prints required secret names and runs a database dry run against the explicit dev ref.
+
+```sh
+bash scripts/hosted_apply_phase7.sh --project-ref qbascxzkjnnkxfmksliz
+```
+
+```powershell
+.\scripts\hosted_apply_phase7.ps1 --project-ref qbascxzkjnnkxfmksliz
+```
+
+Record the actual version diff below. Before remote verification, the working assumption is that the 20 baseline migrations through `20261128002000` are applied and the Phase 7 migrations are pending. The candidate set is:
+
+| Version | Migration |
+| --- | --- |
+| `20261129000100` | `saathi_read_usage_audit` |
+| `20261129000200` | `voice_price_actions` |
+| `20261129000300` | `voice_daily_quota` |
+| `20261129000400` | `saathi_khata_paid_at` |
+
+Stop on any migration version or name mismatch. Reconcile with the project owner before preparing a corrective migration. The rollout uses Supabase migration history to apply each migration once. The Phase 7 migrations add schema, grants and constraints compatible with existing allowed actions. The khata migration backfills historical paid rows from their entry timestamps because their actual settlement dates were never recorded. Review the original version of any migration already recorded remotely.
+
+Confirm `ACTION_HMAC_SECRET`, `SARVAM_API_KEY`, and `GROQ_API_KEY` by name. Use the Edge Function Secrets dashboard to fill missing names. Keep the existing action signing secret during this rollout. Record the previous release SHA using the project’s deployment records.
+
+## D2 · Apply and deploy
+
+After reviewing the dry run and approving the exact list, run:
+
+```sh
+bash scripts/hosted_apply_phase7.sh --project-ref qbascxzkjnnkxfmksliz --apply --previous-commit <previous-full-sha>
+```
+
+The PowerShell launcher accepts the same arguments. The script repeats preflight, asks you to confirm the ref, and saves schema and data dumps to a private temporary directory outside the checkout. Move the backups to approved private storage. The script pushes migrations without seed, role or Vault updates, checks table RLS and RPC configuration/grants, then deploys the five functions using the existing JWT settings. Record function versions and times using `supabase functions list --remote=qbascxzkjnnkxfmksliz`. Check that the remote history matches the reviewed list.
+
+## D3 · Live verification
+
+- POST to each of the five function URLs without an authorization header. Record HTTP 401 or 403. After scoped demo seeding, sign in as the demo pottery seller. Call `voice-capabilities` with the authenticated session and verify the configured provider flags.
+
+  ```sh
+  for route in voice-interpret actions-execute voice-transcribe voice-speak voice-capabilities; do
+    curl -sS -o /dev/null -w "$route %{http_code}\n" -X POST \
+      "https://qbascxzkjnnkxfmksliz.supabase.co/functions/v1/$route"
+  done
+  ```
+- Ask **आज कितने ऑर्डर आए?** in the typed Studio input. Compare `summary.orders` to `seller_orders_summary('today')` as that seller. Stage a price change with an existing fixture title, for example `product: <title>` and `price: 300` on separate lines. Confirm once, check the owned listing’s price, stock, product approval and audit row, and expect 409 on replay.
+- Record at least 20 connected turns that invoke STT, Groq classification and TTS. Use a command requiring classification or slot extraction for the Groq leg. For API tests, generate one UUID per turn and send it as `x-voice-task-id` on all three requests. As an admin, compare `ai_task_summary` against `ai_usage_events`. Record stage latency p50 and p95 using `percentile_cont(array[0.5, 0.95]) within group (order by latency_ms)` for the demo account and test interval. Verify provider, model, audio duration, available token counts, character counts and outcome. The current phone client obtains a separate request ID per provider call.
+- As a second seller, verify that the first seller’s price confirmation audit is invisible and that each seller RPC returns only the caller’s figures. An anonymous account must fail the RPC privilege checks. Run `supabase/tests/*.sql` remotely only after verifying each suite’s enclosing `begin;` and final `rollback;` and checking fixture IDs for collisions.
+- Obtain approval for the existing fixture cleanup scope. Run `bash scripts/demo_karigar_dev.sh reset` then `bash scripts/demo_karigar_dev.sh status`. Verify zero demo user, shop, product and order counts and zero residues from transactional tests. Re-seed for the [phone run](DEVICE_RUN_SHEET.md) with `bash scripts/demo_karigar_dev.sh seed` and record the expected counts again.
+
+## D4 · Rollback
+
+Use the verified previous deployment SHA recorded before D2. Create a separate checkout of that commit, confirm its function sources and configuration, then redeploy the five old functions against the explicit ref. This keeps the audited workspace intact.
+
+```sh
+git worktree add --detach <private-rollback-checkout> <previous-full-sha>
+cd <private-rollback-checkout>
+supabase functions deploy voice-interpret actions-execute voice-transcribe voice-speak voice-capabilities --remote=qbascxzkjnnkxfmksliz --use-api
+```
+
+Resolve database issues with a forward corrective migration. Restore a backup only with explicit owner approval and a reviewed restore scope.
+
+## D5 · Results
+
+| Stage | Status | Evidence |
+| --- | --- | --- |
+| D0 target and access | Needs owner | Local app host matches dev ref. Access token absent in audit session. |
+| D1 history, secret names, backup and dry run | Pending | Local Bash and Python preflight passed mocked-plan, wrong-ref and history-drift checks. The PowerShell launcher needs a Windows run. Confirm the real CLI plan and secret names in the owner’s shell. |
+| D2 migrations, catalog verification and Edge deploy | Pending | Record versions, function timestamps, release commit and rollback SHA. |
+| D3 auth, SQL, price, replay, telemetry and isolation | Pending | Record HTTP codes, SQL outcomes, latency p50/p95 and post-cleanup counts. |
+| D4 rollback | Documented | Previous deployment SHA requires the owner’s deployment records. |
+| D5 device and handoff | Pending | Record operator, date, ref and deployed commit in [HANDOFF.md](HANDOFF.md). |

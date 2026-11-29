@@ -50,3 +50,5 @@ Only `approved` products owned by an `approved` seller with `stockCount > 0` may
 Seller fulfillment progresses from a placed or pending order through confirmed, packed, shipped and delivered. Nonterminal orders can be cancelled. Simulated payment status is independent of fulfillment.
 
 Stored demo receipts distinguish orders that affect seed inventory. Stock is derived from receipts until cancellation, including after restart. Older receipts without that marker continue to load. Edits to the demo seed stock last for the current session.
+
+- **Saathi** stores signed private proposals in `pending_actions` and owner-readable confirmation outcomes in `saathi_audit_log`. Provider metadata is written to service-only `ai_usage_events`, with admin reads through `ai_task_summary`. The service-only `voice_daily_quota` row tracks provider requests by user and Asia/Kolkata date. `khata_entries.paid_at` records when an entry becomes paid and remains empty while outstanding. Historical paid rows use their entry timestamp as a proxy.

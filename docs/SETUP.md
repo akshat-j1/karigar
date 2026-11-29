@@ -106,7 +106,14 @@ psql postgresql://postgres@127.0.0.1:54322/postgres -v ON_ERROR_STOP=1 -f supaba
 psql postgresql://postgres@127.0.0.1:54322/postgres -v ON_ERROR_STOP=1 -f supabase/tests/social_rls.sql
 ```
 
-If reusing a stack or verifying against hosted dev (`karigar-dev`), use `supabase migration list --local` (or `--remote`) to check it has all 20 migrations through `20261128002000_profile_language_marathi.sql`. Apply pending migrations with `supabase db push --local` (or `--remote`). [Supabase local development](https://supabase.com/docs/guides/local-development/cli-workflows)
+If reusing a local stack, use `supabase migration list` and `supabase db push` with CLI 3.4+ to verify and apply pending versions. For the Phase 7 hosted rollout, follow [Hosted Apply](HOSTED_APPLY_PHASE7.md). [Supabase local development](https://supabase.com/docs/guides/local-development/cli-workflows)
+
+To run fresh PostgreSQL migration and SQL suites with Supabase auth/storage stubs:
+
+```sh
+npm install --prefix /tmp/karigar-phase7-sql --no-audit --no-fund @electric-sql/pglite@0.6.1
+KARIGAR_PGLITE_MODULE=/tmp/karigar-phase7-sql/node_modules/@electric-sql/pglite/dist/index.js node scripts/verify_phase7_sql.mjs
+```
 
 For S1, use separate seller and buyer sessions. Submit seller verification in Seller Studio, then create a listing with quantity 1. As the admin account, approve the seller and listing separately through the admin queue. Confirm the buyer feed stays empty until both reviews pass. Refresh Buyer Mode, place a demo order, then refresh Seller Studio and open Orders. Check that the order remains visible after the listing sells out. See [HANDOFF](HANDOFF.md) for verification results.
 
@@ -123,8 +130,10 @@ npx supabase secrets list                           # names/digests only; confir
 
 - Sarvam: create an account at https://www.sarvam.ai and generate an API key in the dashboard.
 - Groq: https://console.groq.com → API Keys.
-- Wispr Flow: partner-gated and unconfirmed. Not required; the Sarvam path is the default.
-- Deno 2 can run the vendor mocks without keys or network via `deno test supabase/functions`. Run the SQL confirmation tests on a disposable database via `psql … -v ON_ERROR_STOP=1 -f supabase/tests/voice_actions.sql` after the migrations.
+- Required project-managed Edge secrets are `ACTION_HMAC_SECRET`, `SARVAM_API_KEY` and `GROQ_API_KEY`. Keep the existing signing secret on deployed projects.
+- Supabase runtime supplies `SUPABASE_URL` and a public key via `SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_ANON_KEY` or the default entry of `SUPABASE_PUBLISHABLE_KEYS`. The server uses `SUPABASE_SERVICE_ROLE_KEY` or the default entry of `SUPABASE_SECRET_KEYS`. These alternative names cover both runtime formats.
+- Optional `STT_PROVIDER` and `TTS_PROVIDER` default to `sarvam`. Other values report the respective speech capability as unavailable. The typed Studio input remains available.
+- Run offline vendor mocks with `deno test --allow-read=supabase/functions supabase/functions` and type-check with `deno check supabase/functions/*/*.ts`. Apply migrations to a disposable database before running every `supabase/tests/*.sql` file. Alternatively use the PGlite harness below.
 - Use the linked dev database setup in §4 before deploying these functions. For a local Supabase stack, `npx supabase functions serve --env-file supabase/.env.local` reads ignored server-only configuration.
 - On an Android phone, sign in and prepare a shop. In Seller Studio, tap the mic, record a Hindi creation command, complete the requested fields, then say “नहीं, बीस नहीं, पच्चीस रुपये” before confirming. Verify the pending listing shows ₹25 and ask “आज कितने ऑर्डर आए?” Verify the typed path with microphone permission denied.
 

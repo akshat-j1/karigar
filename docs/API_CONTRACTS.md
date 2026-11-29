@@ -33,13 +33,13 @@
 
 ## Seller voice Edge Functions
 
-All voice calls require the signed-in user's Supabase JWT. Errors use `{error: {code}}`. The server verifies the caller, rate limits by user and route, and avoids recording request bodies in logs.
+All voice calls require the signed-in user's Supabase JWT. Errors use `{error: {code}}`. The server verifies the caller, rate limits by user and route, and avoids recording request bodies in logs. Send the same optional UUID as `x-voice-task-id` to correlate provider usage across requests. Successful responses echo it or supply a new request ID.
 
 | Function | Input | Output |
 | --- | --- | --- |
 | `voice-capabilities` | Empty JSON object | Provider availability for transcription and spoken replies |
 | `voice-transcribe` | Raw `audio/wav`, canonical mono 16 kHz PCM16, up to 25 seconds | `{transcript, languageCode, latencyMs}` |
-| `voice-interpret` | `{transcript, scope, clarifyToken?, conversationToken?, replaceTranscript?}` | `{kind, intent, simpleMode}` with a missing `field` and continuation IDs, or a `pendingActionId` and reviewable `slots` |
+| `voice-interpret` | `{transcript, scope, clarifyToken?, conversationToken?, replaceTranscript?}` | `{kind, intent, simpleMode}` with a missing `field` and continuation IDs, a `pendingActionId` and reviewable `slots`, or SQL-derived `summary` for seller reads |
 | `actions-execute` | `{pendingActionId, decision}`, with a boolean decision | `{kind, intent, entityId}`. Confirms pending creation, a stock edit, a receivable, or settlement of the specific outstanding entry bound to the proposal. Cancellation consumes the proposal. |
 | `voice-speak` | `{text, languageCode}`, up to 400 characters | `{audio, mimeType}` with base64 MP3 |
 
@@ -51,3 +51,7 @@ The authenticated client cannot read stored signatures or write pending action r
 
 1. **Photography guidance**:
    - `PhotoQualityReport` (`lib/src/core/contracts/photo_quality.dart`) uses these pixel thresholds (`minWidth: 700`, `brightness: 55..215`, `minContrast: 18`, `minSharpness: 90`) for native Android camera/upload coaching before sending compressed images (`<= 512 KB`) to private draft storage.
+
+Phase 7 seller reads call the owner-scoped order, sales, money, low-stock and top-product RPCs. The client renders the returned fields using localized templates. A confirmed price write binds one owned product and validates an integer INR price from 1 through 10,000,000. Rename uses the existing seller verification lock. Provider calls share a 120-call account allowance per Asia/Kolkata day and return `daily_voice_quota` when exhausted.
+
+The money summary counts settled entries by `paid_at` and keeps the outstanding balance separate. Migration backfill uses the original entry date for historically paid records with no settlement time.

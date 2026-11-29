@@ -43,3 +43,10 @@ Append new entries at the bottom. Format: context → choice → consequence.
 - The in-app reviewer is an admin capability on the existing account. Submitted shops join the seller queue, and pending products join a separate queue. Neither approval grants the other.
 - Android uses `image_picker` for camera and gallery. The `image` package decodes, checks, and compresses on a Dart isolate. Reuse the private `product-media` bucket, retaining draft ownership policies and limiting uploads to 512 KiB. [Flutter Image Picker](https://pub.dev/packages/image_picker) · [Dart image library](https://pub.dev/packages/image)
 - Earnings windows use Asia/Kolkata and immutable order prices. Khata is sample bookkeeping. A voice payment settles a unique matching outstanding entry, while the typed form can select a specific entry when names and amounts repeat.
+
+## Phase 7 audit merge repair (2026-11-30)
+
+- Context: `95958ca` committed two-sided conflict markers to `main`. The index had no unmerged entries and there was no `MERGE_HEAD`. The owner design is visible in ancestor `e47d865`.
+- Choice: use the owner’s Bol Dukaan UI, demo entry, labels and Android icons. Restore functional refresh, accessible category controls and shop links, seller creation and moderation details, and Saathi cancellation and monthly replies. Regenerate EN/HI/MR from the merged ARBs. Retain the existing `com.karigar.teammate` namespace and application ID pending owner confirmation.
+- Choice: keep the Phase 7 interpreter, SQL read coverage and earlier documentation entries. Use separate new versions for price and daily quota, with remote filename checks before applying. The owner’s current deployment history is unavailable in this session.
+- Choice: keep exact bilingual title matching for confirmed price writes and clarify whenever a title is missing or non-unique. The shop name action uses the existing verification freeze. SQL-derived read summaries go directly to localized client templates.
