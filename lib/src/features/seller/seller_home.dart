@@ -82,6 +82,7 @@ class _SellerHomeState extends State<SellerHome> {
     String? continuation;
     VoiceRevision? edit;
     var hint = l10n.sellerVoicePromptHint;
+    var errorFallback = l10n.voiceTryTyped;
     try {
       var automaticTurns = 0;
       while (true) {
@@ -186,19 +187,24 @@ class _SellerHomeState extends State<SellerHome> {
             final known =
                 response.intentName == 'todayOrders' ||
                 response.intentName == 'todayEarnings';
-            if (known && !response.isSimulated && !store.isDemo) {
+            if (response.intentName == 'todayEarnings' &&
+                !response.isSimulated &&
+                !store.isDemo) {
               await store.refresh();
               if (!mounted) return;
             }
-            final now = DateTime.now();
+            var count = 0;
+            if (response.intentName == 'todayOrders') {
+              errorFallback = l10n.toolsError;
+              count = await store.voiceOrderCountToday();
+              errorFallback = l10n.voiceTryTyped;
+            }
             final sales = response.intentName == 'todayEarnings'
-                ? await store.voiceEarningsToday(now)
+                ? await store.voiceEarningsToday(DateTime.now())
                 : 0;
             if (!mounted) return;
             final message = switch (response.intentName) {
-              'todayOrders' => l10n.sellerTodayOrdersReply(
-                store.orderCountOn(now),
-              ),
+              'todayOrders' => l10n.sellerTodayOrdersReply(count),
               'todayEarnings' => l10n.voiceEarnings(store.formatPrice(sales)),
               'createShopFirst' => l10n.voiceCreateShopFirst,
               'businessTargetMissing' => l10n.voiceToolNotFound,
@@ -224,7 +230,7 @@ class _SellerHomeState extends State<SellerHome> {
             l10n,
             error,
             isDemo: store.isDemo,
-            fallback: l10n.voiceTryTyped,
+            fallback: errorFallback,
           ),
         );
       }

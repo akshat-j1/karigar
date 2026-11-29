@@ -44,7 +44,7 @@ flutter build apk --debug
 
 ## Roadmap and the self-loop
 
-Phases are in `docs/ROADMAP.md`; the launch prompt for each is in `prompts/`. Order: 1 Auth and shared backend (highest priority) → 2 Voice Seller Studio → 3 Seller verification and business tools → 4 Buyer marketplace → 5 Multilingual and polish → 6 Integration, testing, demo.
+See [ROADMAP.md](docs/ROADMAP.md) and the [prompt index](prompts/README.md). Phase order runs from 1 Auth and shared backend through 2 Voice Seller Studio, 3 Verification and business tools, 4 Buyer marketplace, 5 Multilingual and polish, 6 Integration and demo, 6.5 Verification and spine fixes, 7 Saathi, 8 Photo Studio, 9H Hackathon ship, 9 Post-hackathon identity and moderation, and 10 Production readiness.
 
 Build thin end-to-end first: spine milestones S1 (typed path on real backend, end of Phase 1), S2 (same journey by voice, end of Phase 2), S3 (full demo script, Phase 6) are checked before a phase is "done". Do not finish a phase in isolation if the spine is broken.
 

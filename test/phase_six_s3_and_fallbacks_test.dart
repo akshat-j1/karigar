@@ -137,14 +137,17 @@ class _SharedOrders extends LocalOrderRepository {
   int placeCalls = 0;
   Completer<void>? holdCheckout;
   Object? nextError;
+  bool failShopOrders = false;
 
   @override
   Future<List<Order>> listOrdersForBuyer(String buyerUserId) async =>
       _orders.where((o) => o.buyerUserId == buyerUserId).toList();
 
   @override
-  Future<List<Order>> listOrdersForShop(String shopId) async =>
-      _orders.where((o) => o.shopId == shopId).toList();
+  Future<List<Order>> listOrdersForShop(String shopId) async {
+    if (failShopOrders) throw StateError('Network unreachable');
+    return _orders.where((o) => o.shopId == shopId).toList();
+  }
 
   @override
   Future<Order> placeSingleProductOrder({
@@ -290,13 +293,11 @@ class _S3VoiceTransport implements SupabaseVoiceTransport {
   _S3VoiceTransport({
     required this.sellers,
     required this.catalog,
-    required this.orders,
     required this.currentUserId,
   });
 
   final _SharedSellers sellers;
   final _SharedCatalog catalog;
-  final _SharedOrders orders;
   final String Function() currentUserId;
 
   bool failInterpret = false;
@@ -321,15 +322,7 @@ class _S3VoiceTransport implements SupabaseVoiceTransport {
       if (failInterpret) throw StateError('HTTP 500 Internal Server Error');
       final text = (map['transcript'] as String).trim();
       if (text.contains('ऑर्डर')) {
-        final shop = await sellers.getShopForOwner(currentUserId());
-        final shopOrders = shop == null
-            ? const <Order>[]
-            : await orders.listOrdersForShop(shop.id);
-        return {
-          'kind': 'reply',
-          'intent': 'todayOrders',
-          'slots': {'count': shopOrders.length},
-        };
+        return {'kind': 'answer', 'intent': 'todayOrders'};
       }
       if (map['clarifyToken'] == 'clarify_city' || text.contains('दुकान')) {
         if (map['clarifyToken'] == null) {
@@ -503,13 +496,12 @@ void main() {
       final prefs = await SharedPreferences.getInstance();
       final auth = _SharedAuth();
       final sellers = _SharedSellers();
-      final catalog = _SharedCatalog(sellers);
+      final catalog = _FailingRefreshCatalog(sellers);
       final orders = _SharedOrders(prefs, catalog);
       final tools = _SharedTools(sellers, catalog, orders);
       final voiceTransport = _S3VoiceTransport(
         sellers: sellers,
         catalog: catalog,
-        orders: orders,
         currentUserId: () => auth.currentUser?.id ?? '',
       );
 
@@ -539,7 +531,7 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      await _tap(tester, find.byTooltip('स्टूडियो से पूछें'));
+      await _tap(tester, find.byTooltip('स्टूडियो से पूछें').last);
       await tester.enterText(find.byType(TextField), 'मेरी दुकान खोलो');
       await _tap(tester, find.text('आगे बढ़ें'));
       expect(find.byType(BottomSheet), findsOneWidget);
@@ -554,7 +546,7 @@ void main() {
       await _tap(tester, find.text('ठीक है'));
 
       // Create visible-after-approval listing via voice.
-      await _tap(tester, find.byTooltip('स्टूडियो से पूछें'));
+      await _tap(tester, find.byTooltip('स्टूडियो से पूछें').last);
       await tester.enterText(find.byType(TextField), 'टेराकोटा दीया जोड़ो');
       await _tap(tester, find.text('आगे बढ़ें'));
       await _tap(tester, find.text('पुष्टि करके सहेजें'));
@@ -640,10 +632,26 @@ void main() {
         KarigarApp(key: const ValueKey('s3-seller-post'), store: sellerStore),
       );
       await tester.pumpAndSettle();
-      await _tap(tester, find.byTooltip('स्टूडियो से पूछें'));
+      // Another checkout arrives after the cached seller snapshot. A catalog
+      // outage must neither block the order lookup nor return the cached one.
+      await orders.placeSingleProductOrder(buyerUserId: 'buyer', product: diya);
+      catalog.failPublic = true;
+      await _tap(tester, find.byTooltip('स्टूडियो से पूछें').last);
       await tester.enterText(find.byType(TextField), 'आज कितने ऑर्डर आए?');
       await _tap(tester, find.text('आगे बढ़ें'));
-      expect(find.textContaining('1'), findsWidgets);
+      expect(find.text('आज आपको 2 डेमो ऑर्डर मिले।'), findsOneWidget);
+      await _tap(tester, find.text('ठीक है'));
+
+      // A failed order read must show a retry message, even with cached orders.
+      orders.failShopOrders = true;
+      await _tap(tester, find.byTooltip('स्टूडियो से पूछें').last);
+      await tester.enterText(find.byType(TextField), 'आज कितने ऑर्डर आए?');
+      await _tap(tester, find.text('आगे बढ़ें'));
+      expect(
+        find.text('अनुरोध पूरा नहीं हुआ। फिर कोशिश करें।'),
+        findsOneWidget,
+      );
+      expect(find.textContaining('डेमो ऑर्डर मिले'), findsNothing);
     },
   );
 
@@ -702,7 +710,6 @@ void main() {
         final voiceTransport = _S3VoiceTransport(
           sellers: sellers,
           catalog: catalog,
-          orders: orders,
           currentUserId: () => auth.currentUser?.id ?? '',
         )..failInterpret = true;
 
@@ -723,7 +730,7 @@ void main() {
         await tester.pumpAndSettle();
 
         // Denied microphone still keeps typed input working, and 5xx enables Simple mode.
-        await _tap(tester, find.byTooltip('स्टूडियो से पूछें'));
+        await _tap(tester, find.byTooltip('स्टूडियो से पूछें').last);
         await _tap(tester, find.text('माइक्रोफ़ोन चालू करें'));
         expect(find.byType(TextField), findsOneWidget);
         await tester.enterText(find.byType(TextField), 'आज कितने ऑर्डर आए?');
@@ -732,7 +739,7 @@ void main() {
         await _tap(tester, find.text('ठीक है'));
 
         // Mutating voice command during 5xx must not auto-create any shop/product.
-        await _tap(tester, find.byTooltip('स्टूडियो से पूछें'));
+        await _tap(tester, find.byTooltip('स्टूडियो से पूछें').last);
         await tester.enterText(find.byType(TextField), 'नया उत्पाद जोड़ो');
         await _tap(tester, find.text('आगे बढ़ें'));
         expect(catalog._products, isEmpty);
@@ -742,7 +749,7 @@ void main() {
         voiceTransport
           ..failInterpret = false
           ..expireExecute = true;
-        await _tap(tester, find.byTooltip('स्टूडियो से पूछें'));
+        await _tap(tester, find.byTooltip('स्टूडियो से पूछें').last);
         await tester.enterText(find.byType(TextField), 'मेरी दुकान खोलो');
         await _tap(tester, find.text('आगे बढ़ें'));
         await tester.enterText(find.byType(TextField), 'जयपुर');
@@ -903,14 +910,11 @@ void main() {
     });
 
     test('SarvamTextToSpeech safely no-ops for non-TTS locales (mr)', () async {
-      final prefs = await SharedPreferences.getInstance();
       final sellers = _SharedSellers();
       final catalog = _SharedCatalog(sellers);
-      final orders = _SharedOrders(prefs, catalog);
       final transport = _S3VoiceTransport(
         sellers: sellers,
         catalog: catalog,
-        orders: orders,
         currentUserId: () => 'seller_1',
       );
       final tts = SarvamTextToSpeech(transport);
