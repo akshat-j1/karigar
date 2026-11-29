@@ -1,6 +1,15 @@
 # Karigar Developer Handoff Log
 
-## Phase 7c — Complete Seller Studio & voice navigation · 2026-11-30
+## Full Phase 7 audit · 2026-11-30
+
+- **Checkout:** `phase-7-integrate` contains the repaired main baseline followed by 7b and 7c. The audit preserved the working Seller Studio refinements found at start. See [Decisions](DECISIONS.md).
+- **Repairs:** Stable seller order references, sparse product edits with a stock snapshot guard, ambiguous product navigation fallback, a shared Edge permission registry, refusal and delete auditing, and Hindi cancellation with trailing fillers. New migration `20261130000300` preserves deployed migration files. The SQL gate covers all write branches and the telemetry summary keys.
+- **Local gate:** Flutter 3.50.1 and Dart 3.14.0. `Formatted 106 files (0 changed)`. Flutter analyze returned `No issues found!` and Flutter tests returned `+89: All tests passed!`. Native Deno 2.9.6 returned `20 passed | 0 failed`. `deno check` exited 0 for 21 TypeScript files. PGlite reported `Applied 27 migrations` and PASS for all seven suites. [Audit and test details](PHASE7_AUDIT.md)
+- **Hosted:** At owner approval, backed up `karigar-dev`, applied `20261130000100` through `20261130000300`, and deployed all five functions from `b6dd60c`. Supabase CLI 3.4.0 verified 27 migrations, five active functions at version 6 and the three configured secret names in SETUP. Rollback source `e463514` matches 14/14 of the prior deployed TypeScript files. [Hosted evidence](HOSTED_APPLY_PHASE7.md)
+- **Measured:** 20 synthetic three-stage voice turns, p50 1,574 ms and p95 2,091 ms across the complete HTTP pipeline. Mean Groq usage was 473 input and 131 output tokens. The hosted fixture score was 130/150 (86.7%), below target. All five unauthenticated calls returned 401 and the connected typed price, read, navigation and audit-isolation checks passed. The approved demo reset reached four zero counts and reseeding restored five users, two shops, four products and one order. [Evaluation](SAATHI_EVAL.md)
+- **Pending:** Physical phone timing and dialog coverage. Keep the current 120-attempt daily quota, default-off auto-submit and Karigar app identity. [Saathi device script](SAATHI_DEVICE_SCRIPT.md)
+
+## Historical Phase 7c implementation · 2026-11-30
 
 - **State:** Phase 7c slices N1–N7 implemented on branch `phase-7c-seller-voice-nav` (branched from `phase-7b-wispr-flow` at `d151c01`), plus independent-review fixes and audit/optimistic-lock hardening. Flutter format/analyze/test gate (`+89`), local 27-migration PGlite SQL harness (7/7 suites), and Edge Function TypeScript fixture/handler checks under Node `--experimental-transform-types` passed. `deno` CLI is not installed in this Windows environment, so native `deno test` / `deno check`, hosted push of migrations `20261130000100`–`20261130000300` + updated Edge Functions, and physical device traversal in [SELLER_VOICE_DEVICE_SCRIPT.md](SELLER_VOICE_DEVICE_SCRIPT.md) remain Pending.
 - **What changed:**
@@ -381,6 +390,8 @@ When finished demonstrating or testing, clean synthetic demo rows with `./script
 - **Phases 4–6 (`5d8dee8`, `5301488`, `cd5fed8`):** Live `karigar-dev` + Sarvam + Groq bring-up, Buyer Cart/Checkout/ProductDetail/Storefront/Social Stories (`PR #2`), EN/HI/MR localization + a11y + performance (`PR #3`), S3 fallback suite + security/artifact audit + repeatable demo scripts + Android release signing prep (`PR #4`). Details in [DEVELOPMENT_PROGRESS.md](DEVELOPMENT_PROGRESS.md) and [CURRENT_STATUS.md](CURRENT_STATUS.md).
 
 ## Session log
+
+- **2026-11-30 · Full Phase 7 audit** — Verified the integrated Flutter, native Deno and SQL gates. Applied the three approved migrations to karigar-dev and verified version 6 of all five functions with synthetic fixtures. Physical Android run remains pending.
 
 - **2026-11-30 · Phase 7 S1/S2/S3 continuation** — Added a 77-item Saathi deterministic fixture/eval, monthly-sales and cancellation handling, owner-scoped SQL read RPCs for orders/sales/money/low-stock/top-products, and audit/usage schema foundations. Verified Flutter analysis, 79/79 Flutter tests, 5/5 focused Deno tests, and all local PGlite migrations/SQL suites. Hosted and device checks remain Pending.
 

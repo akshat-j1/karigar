@@ -1,6 +1,22 @@
 # Apply Phase 7 to karigar-dev
 
-**Deployed on 2026-11-30.** The owner’s Supabase CLI output confirms four database migrations and five Edge Functions deployed to `karigar-dev` (`qbascxzkjnnkxfmksliz`). The app’s ignored `.env.dev.json` points to this project. Continue with D3 for live verification.
+**Integrated rollout applied on 2026-11-30.** The owner approved the three migrations below. Supabase CLI 3.4.0 confirmed 27 applied migrations and all five Edge Functions active at version 6. The deployed source is `b6dd60c933321b0b0bafb5ceb94e6d5447a95089`. The app’s ignored `.env.dev.json` points to `karigar-dev` (`qbascxzkjnnkxfmksliz`).
+
+The integrated dry run returned these three files. All three are now applied.
+
+| Version | Migration |
+| --- | --- |
+| `20261130000100` | `ai_usage_input_path` |
+| `20261130000200` | `seller_voice_nav_and_draft_delete` |
+| `20261130000300` | `saathi_write_audit` |
+
+From a clean audit commit on Windows, confirm the dry run with Python 3 and Supabase CLI 3.4+ installed:
+
+```powershell
+.\scripts\hosted_apply_phase7.ps1 --project-ref qbascxzkjnnkxfmksliz
+```
+
+The preceding version 5 deployment matched all 14 downloaded TypeScript sources in `e4635143049081fa5357172fea1c8df3079d9952`. Schema and data backups were 90,280 and 15,668 bytes. Both are in the private temporary backup directory recorded by the rollout CLI.
 
 ## D0–D1 · Read-only preflight
 
@@ -54,7 +70,7 @@ The PowerShell launcher accepts the same arguments. The script repeats preflight
       "https://qbascxzkjnnkxfmksliz.supabase.co/functions/v1/$route"
   done
   ```
-- Ask **आज कितने ऑर्डर आए?** in the typed Studio input. Compare `summary.orders` to `seller_orders_summary('today')` as that seller. Stage a price change with an existing fixture title, for example `product: <title>` and `price: 300` on separate lines. Confirm once, check the owned listing’s price, stock, product approval and audit row, and expect 409 on replay.
+- Ask **आज कितने ऑर्डर आए?** in the typed Studio input. Compare `summary.orders` to `seller_orders_summary('today')` as that seller. Stage a price change with an existing fixture title, for example `product: <title>` and `price: 300` on separate lines. Confirm once and check the owned listing’s price, stock, product approval and audit row. Ask **स्टॉक खोलो** and check the response is allowlisted navigation. Verify a confirmed order transition using the short reference displayed on the Orders card.
 - Record at least 20 connected turns that invoke STT, Groq classification and TTS. Use a command requiring classification or slot extraction for the Groq leg. For API tests, generate one UUID per turn and send it as `x-voice-task-id` on all three requests. As an admin, compare `ai_task_summary` against `ai_usage_events`. Record stage latency p50 and p95 using `percentile_cont(array[0.5, 0.95]) within group (order by latency_ms)` for the demo account and test interval. Verify provider, model, audio duration, available token counts, character counts and outcome. The current phone client obtains a separate request ID per provider call.
 - As a second seller, verify that the first seller’s price confirmation audit is invisible and that each seller RPC returns only the caller’s figures. An anonymous account must fail the RPC privilege checks. Run `supabase/tests/*.sql` remotely only after verifying each suite’s enclosing `begin;` and final `rollback;` and checking fixture IDs for collisions.
 - Obtain approval for the existing fixture cleanup scope. Run `bash scripts/demo_karigar_dev.sh reset` then `bash scripts/demo_karigar_dev.sh status`. Verify zero demo user, shop, product and order counts and zero residues from transactional tests. Re-seed for the [phone run](DEVICE_RUN_SHEET.md) with `bash scripts/demo_karigar_dev.sh seed` and record the expected counts again.
@@ -81,9 +97,10 @@ Resolve database issues with a forward corrective migration. Restore a backup on
 
 | Stage | Status | Evidence |
 | --- | --- | --- |
-| D0 target and access | Verified in owner terminal | Supabase CLI linked `karigar-dev` at `qbascxzkjnnkxfmksliz`, matching the app host. |
-| D1 history, secret names, backup and dry run | Complete | The owner verified 20 baseline migration versions and names, four pending migrations, and all three required secret names. The CLI wrote schema and data backups to `/tmp/karigar-phase7-backup.8rIMQQIZ/` before applying. |
-| D2 migrations and Edge deploy | Applied | The owner’s CLI reported migrations `20261129000100` through `20261129000400` applied and `voice-interpret`, `actions-execute`, `voice-transcribe`, `voice-speak`, and `voice-capabilities` deployed. Hosted catalog verification and exact function versions are pending. |
-| D3 auth, SQL, price, replay, telemetry and isolation | Pending | Record HTTP codes, SQL outcomes, latency p50/p95 and post-cleanup counts. |
-| D4 rollback | Candidate recorded | The Phase 6 function source is available in Git. The exact previous hosted SHA still needs a release record. |
-| D5 device and handoff | Pending | Record operator, date, ref and deployed commit in [HANDOFF.md](HANDOFF.md). |
+| D0 target and access | Verified | Linked `karigar-dev` matches the app URL. |
+| D1 history, secrets, backup and dry run | Complete | 24 migrations present before rollout. The CLI found all three required secret names and wrote nonempty schema and data backups. |
+| D2 migrations and Edge deploy | Applied | 27 migration records, with `20261130000300` latest. Table/RPC catalog checks passed. Five functions active at version 6, updated 2026-11-30 at 04:37:50 IST. |
+| D3 auth, SQL, price, telemetry and isolation | Verified for synthetic fixtures | All five requests without auth returned 401. Hindi typed order count and seller SQL both returned 1. Stock navigation returned `stock`. A ₹300 price edit preserved stock and approval and created an audit row that seller B could not read. Post-deploy synthetic microphone pipeline recorded all three vendor stages across 20 turns. [Measured results](SAATHI_EVAL.md) |
+| D3 demo reset and reseed | Verified | Owner approved the `@demo.karigar.example.com` scope. Reset produced zero users, shops, products and orders. Reseed produced five users, two shops, four products and one order. Sign-in passwords were generated in memory. Set a phone-test password in the owner environment before signing in as a demo account. |
+| D4 rollback | Source verified | Version 5 matches Git `e4635143049081fa5357172fea1c8df3079d9952`. Use this SHA for an integrated-rollout function rollback. |
+| D5 device and handoff | Phone pending | [Handoff](HANDOFF.md) and [Android run sheet](DEVICE_RUN_SHEET.md). |

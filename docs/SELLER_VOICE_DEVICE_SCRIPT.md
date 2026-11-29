@@ -21,9 +21,9 @@ Manual verification script for traversing the entire Karigar Seller Studio by vo
 | 13 | `रमेश का खाता खोलो` / `Open Ramesh khata` | Seller Home | Opens Seller Tools Khata section filtered to Ramesh, showing `Received` vs `Outstanding` totals (no "profit" labels). | Pending |
 | 14 | `वापस जाओ` / `Go back` | Seller Tools | Pops back cleanly to Seller Home. | Pending |
 | 15 | `आज के ऑर्डर दिखाओ` / `Show today's orders` | Seller Home | Opens Orders tab filtered to today with a `"Show all orders"` reset control. | Pending |
-| 16 | `ऑर्डर 1 खोलो` / `Open order 1` | Orders tab | Opens Order Details dialog for order 1 with valid next status buttons. | Pending |
-| 17 | `ऑर्डर 1 कन्फर्म करो` / `Confirm order 1` | Orders tab | Stages confirmation card (`Review voice action`) → on confirm, calls `seller_transition_order` and updates status. | Pending |
-| 18 | `ऑर्डर 1 रद्द करो` / `Cancel order 1` | Orders tab | Stages confirmation card → on confirm, cancels order and restores product stock. | Pending |
-| 19 | `भाषा बदलो` / `Change language` | Any seller screen | Opens language picker (`English`, `हिन्दी`, `मराठी`). In Marathi, mic disables cleanly while typed/Wispr Flow path stays active. | Pending |
-| 20 | `what is the weather?` | Any seller screen | Shows friendly `"I can’t do that yet..."` sheet with tappable screen actions and `"Go back"` (no dead end). | Pending |
+| 16 | `ऑर्डर <ref> खोलो` / `Open order <ref>` | Orders tab | Use the short reference printed on the order card. Order details show the full ID and allowed status actions. | Pending |
+| 17 | `ऑर्डर <ref> कन्फर्म करो` / `Confirm order <ref>` | Orders tab | Check the reference and proposed status on the review card. Confirm to update that order. | Pending |
+| 18 | `ऑर्डर <ref> रद्द करो` / `Cancel order <ref>` | Orders tab | Use a cancellable order. Check the reference, confirm, and verify the order status and restored stock. | Pending |
+| 19 | `भाषा बदलो` / `Change language` | Seller Home or Tools | Opens the language picker. Marathi keeps the keyboard path available while the app microphone is disabled. | Pending |
+| 20 | `what is the weather?` | Seller Home or Tools | Shows available screen actions and a Back control. Use touch to leave dialogs that lack a shared dock. | Pending |
 | 21 | `open admin reviews` *(as non-admin)* | Seller Home | Refused / routed to safe help options; `SellerAdminPage` is never opened for non-admins. | Pending |

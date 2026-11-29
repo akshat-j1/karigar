@@ -1,6 +1,6 @@
 # Current Status
 
-Phase 7b (Wispr Flow friendly dictation input) and Phase 7c (Seller Studio completeness, allowlisted `SellerDestination` voice navigation, persistent Saathi dock/tour/help, and confirmed `transitionOrder` + `seller_delete_draft_product`) are implemented locally on `phase-7c-seller-voice-nav`; see [HANDOFF.md](HANDOFF.md) and [SELLER_COMPLETENESS.md](SELLER_COMPLETENESS.md). Live Edge Function re-deployment and physical phone checks remain pending.
+Phase 7b dictation and Phase 7c seller navigation are integrated on `phase-7-integrate`. The three approved migrations and all five Edge Functions are deployed to karigar-dev. Connected synthetic seller checks passed. The physical phone run and open seller dialog coverage remain pending. [Handoff](HANDOFF.md) · [Audit](PHASE7_AUDIT.md)
 
 Phase 7 repairs and current verification are recorded in [Phase 7 Audit](PHASE7_AUDIT.md). The [hosted rollout](HOSTED_APPLY_PHASE7.md) applied four migrations and deployed five Edge Functions to `karigar-dev` on 2026-11-30. Live smoke checks and the Android run are pending. The following sections retain the Phase 6 history.
 

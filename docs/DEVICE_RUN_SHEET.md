@@ -1,6 +1,6 @@
 # Phase 7 Android run sheet
 
-**Pending physical run.** Phase 7 is deployed to `karigar-dev`. Complete the hosted smoke checks in [Hosted Apply](HOSTED_APPLY_PHASE7.md) before the phone run. Record the deployed function versions and commit. Use fresh synthetic fixtures on `karigar-dev` and note the branch/commit, handset, Android version, network, and date in the [device log](DEVICE_TEST_LOG.md). Use a temporary demo password. [Fixture setup](DEMO_GUIDE.md#1-prepare-clean-demo-fixtures-karigar-dev-only)
+**Pending physical run.** The integrated rollout and synthetic hosted smoke passed on `karigar-dev`. Start by testing the same Hindi order count through the native mic and keyboard dictation, then review a price proposal and verify its inventory. Record the deployed versions, commit, handset, Android version, network, and date. Use fresh synthetic fixtures and a temporary demo password. [Hosted apply](HOSTED_APPLY_PHASE7.md) · [Device log](DEVICE_TEST_LOG.md) · [Saathi smoke script](SAATHI_DEVICE_SCRIPT.md)
 
 1. Enable USB debugging, connect the phone, and accept its authorization prompt. Build and install the connected debug APK from the repo root.
 

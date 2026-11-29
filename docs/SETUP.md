@@ -115,6 +115,16 @@ npm install --prefix /tmp/karigar-phase7-sql --no-audit --no-fund @electric-sql/
 KARIGAR_PGLITE_MODULE=/tmp/karigar-phase7-sql/node_modules/@electric-sql/pglite/dist/index.js node scripts/verify_phase7_sql.mjs
 ```
 
+On Windows, the local verification tools can be installed in the checkout's ignored `node_modules`:
+
+```powershell
+npm.cmd install --no-save --package-lock=false @electric-sql/pglite@0.6.1 deno@2.9.6
+node scripts/verify_phase7_sql.mjs
+.\node_modules\.bin\deno.cmd test --no-check --allow-read=supabase/functions supabase/functions
+$sourceFiles = rg --files supabase/functions -g '*.ts'
+.\node_modules\.bin\deno.cmd check @sourceFiles
+```
+
 For S1, use separate seller and buyer sessions. Submit seller verification in Seller Studio, then create a listing with quantity 1. As the admin account, approve the seller and listing separately through the admin queue. Confirm the buyer feed stays empty until both reviews pass. Refresh Buyer Mode, place a demo order, then refresh Seller Studio and open Orders. Check that the order remains visible after the listing sells out. See [HANDOFF](HANDOFF.md) for verification results.
 
 ## 5. AI and voice keys (Phase 2+), server-side only
