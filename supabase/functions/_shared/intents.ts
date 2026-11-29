@@ -18,6 +18,7 @@ export type Intent = typeof intents[number];
 export type MutationIntent =
   | "createShop"
   | "createProduct"
+  | "updateProductPrice"
   | "updateStock"
   | "recordReceivable"
   | "recordPayment";
@@ -201,7 +202,9 @@ export function fallbackIntent(input: string): Intent {
       text,
     )
   ) return "showProducts";
-  if (/price|कीमत|भाव|दाम/.test(text)) return "updateProductPrice";
+  if (/price|keemat|daam|bhav|कीमत|भाव|दाम/.test(text)) {
+    return "updateProductPrice";
+  }
   if (/stock|स्टॉक/.test(text)) return "updateStock";
   if (/record (a )?payment|paid|भुगतान|चुका|chuka/.test(text)) {
     return "recordPayment";

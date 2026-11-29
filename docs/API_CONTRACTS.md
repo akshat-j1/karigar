@@ -40,8 +40,10 @@ All voice calls require the signed-in user's Supabase JWT. Errors use `{error: {
 | `voice-capabilities` | Empty JSON object | Provider availability for transcription and spoken replies |
 | `voice-transcribe` | Raw `audio/wav`, canonical mono 16 kHz PCM16, up to 25 seconds | `{transcript, languageCode, latencyMs}` |
 | `voice-interpret` | `{transcript, scope, clarifyToken?, conversationToken?, replaceTranscript?}` | `{kind, intent, simpleMode}` with a missing `field` and continuation IDs, or a `pendingActionId` and reviewable `slots` |
-| `actions-execute` | `{pendingActionId, decision}`, with a boolean decision | `{kind, intent, entityId}`. Confirms pending creation, a stock edit, a receivable, or settlement of the specific outstanding entry bound to the proposal. Cancellation consumes the proposal. |
+| `actions-execute` | `{pendingActionId, decision}`, with a boolean decision | `{kind, intent, entityId}`. Confirms pending creation, a price or stock edit, a receivable, or settlement of the specific outstanding entry bound to the proposal. Cancellation consumes the proposal. |
 | `voice-speak` | `{text, languageCode}`, up to 400 characters | `{audio, mimeType}` with base64 MP3 |
+
+For seller price edits, `voice-interpret` stages `updateProductPrice` with a reviewed product title and whole-rupee price. Its signed payload also binds the internal product ID. `actions-execute` confirms or cancels through the existing single-use RPC. On confirmation the server verifies ownership and range, then updates `price_inr` and logs the result. It leaves approval and stock unchanged.
 
 The authenticated client cannot read stored signatures or write pending action rows. Clarification and correction replace the prior continuation. Numeric slots require an unambiguous spoken value within INR and stock bounds. Field edits use explicit labels such as `price: 25` and `quantity: 2` on separate lines. A full transcript replacement derives the slots again and requests any missing fields.
 

@@ -18,6 +18,7 @@ import {
 const requirements: Record<MutationIntent, Field[]> = {
   createShop: ["name", "artisan"],
   createProduct: ["name", "category", "price", "quantity", "description"],
+  updateProductPrice: ["product", "price"],
   updateStock: ["product", "quantity"],
   recordReceivable: ["customer", "amount"],
   recordPayment: ["customer", "amount"],
@@ -147,8 +148,10 @@ export async function interpret(request: Request, context: VoiceContext) {
       simpleMode,
     };
   }
+  const editsPrice = intent === "updateProductPrice";
+  const targetsProduct = editsPrice || intent === "updateStock";
   let shopId: string | undefined;
-  if (intent !== "createShop" && (!previous || intent === "updateStock")) {
+  if (intent !== "createShop" && (!previous || targetsProduct)) {
     const shops = await context.db(
       `seller_profiles?owner_user_id=eq.${context.userId}&select=id&limit=1`,
     ) as { id: string }[];
@@ -165,16 +168,28 @@ export async function interpret(request: Request, context: VoiceContext) {
   }
   const { slots: labeled, provided } = fallbackSlots(transcript);
   const firstMissing = carried?.payload.nextField;
-  const correctionField: Field | undefined =
-    carried?.hmac && /rupees?|रुप[यए]|कीमत|price|amount|राशि|₹/i.test(transcript)
-      ? (intent === "recordReceivable" || intent === "recordPayment"
-        ? "amount"
-        : "price")
-      : carried?.hmac && /units?|मात्रा|quantity|stock|स्टॉक/i.test(transcript)
-      ? "quantity"
-      : undefined;
+  const correctionField: Field | undefined = carried?.hmac &&
+      /rupees?|रुप[यए]|price|keemat|daam|bhav|कीमत|भाव|दाम|amount|राशि|₹/i.test(
+        transcript,
+      )
+    ? (intent === "recordReceivable" || intent === "recordPayment"
+      ? "amount"
+      : "price")
+    : carried?.hmac && /units?|मात्रा|quantity|stock|स्टॉक/i.test(transcript)
+    ? "quantity"
+    : undefined;
   const responseField = firstMissing ?? correctionField;
   const surfaceNumbers = spokenNumbers(transcript);
+  const pricePhrase = editsPrice
+    ? /(?:price|keemat|daam|bhav|कीमत|भाव|दाम)(.*)$/iu.exec(transcript)?.[1]
+    : undefined;
+  const inferredPrice = pricePhrase &&
+      /^\s*[\d०-९]|\b(?:to|rupees?|inr|kar do)\b|₹|रुप[यए]|कर\s+दो/iu.test(
+        pricePhrase,
+      ) && surfaceNumbers.length === 1 &&
+      spokenNumbers(pricePhrase).length === 1
+    ? surfaceNumbers[0]
+    : undefined;
   let failedField: Field | undefined;
   for (const field of requirements[intent]) {
     if (provided.has(field) && labeled[field] === undefined) {
@@ -191,8 +206,12 @@ export async function interpret(request: Request, context: VoiceContext) {
           surfaceNumbers.length === 1
           ? surfaceNumbers[0]
           : undefined;
-      const candidate = labeled[field] ??
-        (response ? undefined : prediction?.[field] ?? inferred);
+      const proposal = editsPrice && field === "price"
+        ? (inferredPrice === undefined
+          ? undefined
+          : prediction?.price ?? inferredPrice)
+        : prediction?.[field] ?? inferred;
+      const candidate = labeled[field] ?? (response ? undefined : proposal);
       if (candidate === null || candidate === undefined && !response) continue;
       const values = surfaceNumbers;
       const value = typeof labeled[field] === "number"
@@ -216,7 +235,11 @@ export async function interpret(request: Request, context: VoiceContext) {
       } else slots[field] = value;
     } else {
       const candidate = labeled[field] ??
-        (response ? transcript : prediction?.[field]);
+        (response
+          ? transcript
+          : editsPrice && field === "product"
+          ? undefined
+          : prediction?.[field]);
       const value = clean(field, candidate);
       if (value !== undefined) slots[field] = value;
       else if (response || provided.has(field)) {
@@ -232,7 +255,7 @@ export async function interpret(request: Request, context: VoiceContext) {
     delete slots[failedField];
   }
   let productId: string | undefined;
-  if (intent === "updateStock" && shopId) {
+  if (targetsProduct && shopId) {
     const products = await context.db(
       `products?shop_id=eq.${shopId}&select=id,title_en,title_hi`,
       undefined,
@@ -240,11 +263,22 @@ export async function interpret(request: Request, context: VoiceContext) {
     ) as { id: string; title_en: string; title_hi: string }[];
     const sameTitle = (value: string) =>
       value.normalize("NFC").trim().toLowerCase();
+    const normalizeWords = (value: string) =>
+      sameTitle(value).replace(/[^\p{L}\p{N}\p{M}]+/gu, " ").trim();
+    const targetWords = editsPrice ? ` ${normalizeWords(transcript)} ` : "";
+    const matchesSpokenTitle = (title: string) => {
+      const name = normalizeWords(title);
+      return name.length > 0 && targetWords.includes(` ${name} `);
+    };
     const matches = typeof slots.product === "string"
       ? products.filter((item) =>
         [item.title_en, item.title_hi].some((title) =>
           sameTitle(title) === sameTitle(String(slots.product))
         )
+      )
+      : editsPrice
+      ? products.filter((item) =>
+        [item.title_en, item.title_hi].some(matchesSpokenTitle)
       )
       : !provided.has("product") && !failedField &&
           firstMissing !== "product" && products.length === 1
@@ -252,7 +286,9 @@ export async function interpret(request: Request, context: VoiceContext) {
       : [];
     if (matches.length === 1) {
       productId = matches[0].id;
-      slots.product ??= matches[0].title_en;
+      slots.product ??=
+        [matches[0].title_en, matches[0].title_hi].find(matchesSpokenTitle) ??
+          matches[0].title_en;
     } else {
       delete slots.product;
       failedField ??= "product";

@@ -9,11 +9,12 @@ Phase 6.5 merged into `main` at `ea59155`. Branch `phase-7-saathi` started from 
 - **After:** `dart format --output=none --set-exit-if-changed lib test` reported `Formatted 102 files (0 changed) in 0.87 seconds.` `flutter analyze --no-pub` reported `No issues found! (ran in 5.0s)`. `flutter test --no-pub --reporter failures-only` reported `+79: All tests passed!`. No tests were skipped or deleted.
 - **Needs human gate run:** Hosted Supabase CLI status and physical Android interaction remain pending. `adb devices -l` showed no connected device. Direct Supabase Auth health previously returned HTTP 200.
 
-### In progress — S4c voice price edits
+### S4c — Voice price edits verified locally
 
-Reuse the existing seller product lookup, clarification, and signed confirmation pipeline.
-Run the change through an ownership-checked, price-bounded RPC and log the confirmed result.
-Exercise typed and spoken transcript paths with Deno fakes and SQL assertions before hosted verification.
+- Existing `voice-interpret` and `actions-execute` now stage and confirm price edits for a uniquely named listing owned by the seller. Missing or overlapping titles prompt clarification. Hindi, Hinglish, English, and editable typed fields use the same signed review. An edited price supersedes the prior proposal.
+- Migration `20261129000100_voice_price_actions.sql` checks product ownership and the ₹1–₹10,000,000 bounds inside SQL. The write preserves stock and approval state and records a confirmation in the owner-readable `saathi_audit_log`. Hosted deployment and live voice are pending.
+- `deno test --no-check supabase/functions` reported `ok | 9 passed | 0 failed`. `deno check` passed for all 19 Edge TypeScript files. The local PostgreSQL harness applied 21 migrations and passed all six SQL suites including `voice_price.sql`.
+- **Next:** S1 gap spec and 60-item utterance evaluation. The broader S4 fuzzy matching flow and S5 registry remain planned.
 
 ## Phase 6.5 — 2026-11-29
 
@@ -252,3 +253,4 @@ For Phase 7 preparation, checked the current provider contracts. Groq Chat Compl
 - **Phase 6.5 import fix** — Removed the unused import on the Git branch. Format and analysis passed. The full Flutter run finished with 67 passing and 12 failing tests. First failure was the missing buyer filter widget at `test/baseline_ui_test.dart:116`. Phase 7 has not started.
 - **Phase 6.5 release decision** — Approved commit and merge with 12 pre-existing baseline test failures, under triage. Phase 7 starts with Slice 0 before the feature work.
 - **Phase 7 Slice 0** — Verified that all 12 failures predated Phase 6.5, repaired the affected journeys and layout, and brought the gate to 79/79.
+- **Phase 7 S4c** — Verified signed price proposals and Hindi, Hinglish, English, and typed corrections with Deno. Local PostgreSQL checked seller ownership, bounds, cancellation, replay resistance, and audit visibility. Hosted and device verification remain pending.

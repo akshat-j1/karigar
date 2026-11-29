@@ -15,6 +15,11 @@ Karigar's Flutter contracts support these voice patterns:
    - `SpokenAmountGuardrail` enforces production bounds (`maxRupees = 10,000,000`, `maxQuantity = 100,000`). Spoken prices, quantities, and partial payments must be reconciled server-side against the raw transcript and executed via single-use HMAC-signed confirmation tokens (`pending_actions`).
    - Touch controls, editable transcripts (`isTranscriptEditable == true`), and typed commands remain permanently available (`openVoiceSheet`).
 
+## Seller price edits in Phase 7
+
+- `updateProductPrice` stages the selected seller's listing and a spoken or typed whole-rupee price for review. For example, say “कटोरा की कीमत दो सौ कर दो” or type `product: Bowl` and `price: 200` on separate lines. The assistant asks for a title when it cannot identify one listing.
+- The review shows the product and price. A correction supersedes its pending ID. On confirmation, SQL checks ownership and updates only the price. The same transaction records the outcome and a payload hash in `saathi_audit_log`. The local demo continues to simulate voice writes.
+
 ## Speech capture and interpretation in Phase 2
 
 - **Capture.** `record` streams mono 16 kHz PCM16 to a bounded in-memory WAV buffer. The verified byte and duration limits are enforced again at `voice-transcribe`. When the configured provider is unavailable, the capture adapter can use the Android recognizer. The typed transcript remains available. Wispr reports unconfigured.
