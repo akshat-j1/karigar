@@ -374,10 +374,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get continueInDemo => 'Continue in demo mode';
 
   @override
-  String get useAccount => 'Use a Bol Dukaan account';
+  String get useAccount => 'Use a Karigar account';
 
   @override
-  String get appTitle => 'Bol Dukaan';
+  String get appTitle => 'Karigar';
 
   @override
   String get welcomeHeadline => 'Made by hand.\nFound by heart.';

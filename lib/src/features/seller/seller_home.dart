@@ -861,13 +861,13 @@ class _SellerHomeState extends State<SellerHome> {
                 children: [
                   const BolDukaanMark(light: true, size: 40),
                   const SizedBox(width: 8),
-                  const Expanded(
+                  Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'Bol Dukaan',
-                          style: TextStyle(
+                          l10n.appTitle,
+                          style: const TextStyle(
                             color: Colors.white,
                             fontSize: 21,
                             fontWeight: FontWeight.w800,
@@ -875,8 +875,8 @@ class _SellerHomeState extends State<SellerHome> {
                             height: 1,
                           ),
                         ),
-                        SizedBox(height: 4),
-                        Text(
+                        const SizedBox(height: 4),
+                        const Text(
                           'India’s Handmade Marketplace',
                           style: TextStyle(color: Colors.white, fontSize: 10),
                         ),

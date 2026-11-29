@@ -39,7 +39,7 @@ if (-not (Get-Command flutter -ErrorAction SilentlyContinue)) {
 }
 
 Write-Host ''
-Write-Host 'Bol Dukaan - Wireless Android Run' -ForegroundColor Cyan
+Write-Host 'Karigar - Wireless Android Run' -ForegroundColor Cyan
 Write-Host 'No USB cable is needed. This uses Android Wireless Debugging over Wi-Fi.' -ForegroundColor Green
 Write-Host ''
 Write-Host 'On your Vivo phone:' -ForegroundColor Yellow
@@ -130,7 +130,7 @@ if (Test-Path $envFile) {
 }
 
 Write-Host ''
-Write-Host 'Launching Bol Dukaan on your phone. Flutter hot reload is available.' -ForegroundColor Cyan
+Write-Host 'Launching Karigar on your phone. Flutter hot reload is available.' -ForegroundColor Cyan
 $flutterArgs = @('run', '-d', $deviceId) + $dartDefine
 flutter @flutterArgs
 if ($LASTEXITCODE -ne 0) {

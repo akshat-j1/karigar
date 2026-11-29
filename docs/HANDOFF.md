@@ -3,10 +3,10 @@
 ## Phase 7 audit · 2026-11-30
 
 - **State:** local gate passed on `phase-7-saathi`. The independent review is recorded, and its reproducible defects are fixed. Phase 7 is deployed to `karigar-dev`. Hosted smoke checks and the Android run are pending. [Audit evidence](PHASE7_AUDIT.md)
-- **Assumptions:** `e47d865` contains the owner’s Bol Dukaan UI. Adoption preserves the existing `com.karigar.teammate` app ID.
+- **App identity:** The displayed name is Karigar. The Android application ID is `com.karigar.teammate`.
 - **Changed (`32b7b3b`, `b69d4f4`):** resolved committed markers, regenerated EN/HI/MR, restored refresh and accessibility, and added S4c, the signed pre-verification rename, SQL-backed answers, server refusals and provider usage/quota. The independent review also fixed price intent precedence, monthly read routing and khata settlement dates. Migration versions are 24 unique and ordered.
 - **Hosted apply:** On 2026-11-30, the owner backed up the database, applied migrations `20261129000100` through `20261129000400`, and deployed all five voice Edge Functions to `karigar-dev` (`qbascxzkjnnkxfmksliz`). The Supabase CLI reported success for both operations. [Hosted runbook](HOSTED_APPLY_PHASE7.md)
-- **Next:** Complete the hosted smoke checks and Android run. Record the deployed function versions and previous release SHA for rollback, and confirm Bol Dukaan and `com.karigar.teammate`.
+- **Next:** Complete the hosted smoke checks and Android run. Record the deployed function versions and confirm the old release SHA against the deployment record. The Phase 6 backend is the documented rollback candidate.
 
 ### Audit gate output
 

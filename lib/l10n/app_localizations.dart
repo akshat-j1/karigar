@@ -781,13 +781,13 @@ abstract class AppLocalizations {
   /// No description provided for @useAccount.
   ///
   /// In en, this message translates to:
-  /// **'Use a Bol Dukaan account'**
+  /// **'Use a Karigar account'**
   String get useAccount;
 
   /// No description provided for @appTitle.
   ///
   /// In en, this message translates to:
-  /// **'Bol Dukaan'**
+  /// **'Karigar'**
   String get appTitle;
 
   /// No description provided for @welcomeHeadline.

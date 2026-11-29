@@ -15,13 +15,13 @@ void main() {
     addTearDown(() => tester.binding.setSurfaceSize(null));
 
     await tester.pumpWidget(KarigarApp(store: store));
-    expect(find.text('Bol Dukaan'), findsOneWidget);
+    expect(find.text('Karigar'), findsOneWidget);
     expect(
       tester.widget<MaterialApp>(find.byType(MaterialApp)).title,
-      'Bol Dukaan',
+      'Karigar',
     );
     await tap(tester, find.text('I want to explore'));
-    expect(find.text('Bol Dukaan'), findsOneWidget);
+    expect(find.text('Karigar'), findsOneWidget);
     await tap(tester, find.text('Clay diya set'));
     await tap(tester, find.text('Demo checkout'));
     await tap(tester, find.text('Place order'));
@@ -31,15 +31,15 @@ void main() {
     await tester.pumpAndSettle();
     await tap(tester, find.text('Profile'));
     await tap(tester, find.text('Open Seller Studio'));
-    expect(find.text('Bol Dukaan'), findsOneWidget);
+    expect(find.text('Karigar'), findsOneWidget);
 
     await tap(tester, find.text('Profile'));
     await tap(tester, find.byTooltip('Language'));
     await tap(tester, find.text('हिन्दी'));
-    expect(find.text('Bol Dukaan'), findsOneWidget);
+    expect(find.text('Karigar'), findsOneWidget);
     expect(
       tester.widget<MaterialApp>(find.byType(MaterialApp)).title,
-      'Bol Dukaan',
+      'Karigar',
     );
     await tap(tester, find.byTooltip('स्टूडियो से पूछें').hitTestable().first);
     await tester.enterText(find.byType(TextField), 'आज कितने ऑर्डर आए?');

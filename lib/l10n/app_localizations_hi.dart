@@ -376,10 +376,10 @@ class AppLocalizationsHi extends AppLocalizations {
   String get continueInDemo => 'डेमो मोड में जारी रखें';
 
   @override
-  String get useAccount => 'बोल दुकान खाते का उपयोग करें';
+  String get useAccount => 'Karigar खाते का उपयोग करें';
 
   @override
-  String get appTitle => 'Bol Dukaan';
+  String get appTitle => 'Karigar';
 
   @override
   String get welcomeHeadline => 'हाथों से बना।\nदिल से चुना।';

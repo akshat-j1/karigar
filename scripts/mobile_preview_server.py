@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Local QR endpoint for testing Bol Dukaan on a phone over the same Wi-Fi."""
+"""Local QR endpoint for testing Karigar on a phone over the same Wi-Fi."""
 
 from __future__ import annotations
 
@@ -96,7 +96,7 @@ class PreviewHandler(BaseHTTPRequestHandler):
             )
             page = f'''<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Bol Dukaan · Mobile Preview</title>
+<title>Karigar · Mobile Preview</title>
 <style>
 :root{{color-scheme:light;--paper:#fffbf6;--cream:#fbf3eb;--rust:#a34425;--ink:#241a16;--muted:#76645a}}
 *{{box-sizing:border-box}}body{{margin:0;padding:28px 16px 40px;background:var(--cream);color:var(--ink);font:16px/1.45 system-ui,-apple-system,Segoe UI,sans-serif}}
@@ -104,7 +104,7 @@ main{{max-width:760px;margin:auto}}header{{text-align:center;margin-bottom:24px}
 .grid{{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px}}.card{{background:var(--paper);border:1px solid #ead9cd;border-radius:24px;padding:20px;text-align:center;box-shadow:0 8px 24px #44291a12}}
 .card img{{width:220px;max-width:100%;height:auto;display:block;margin:0 auto 12px}}h2{{font-size:19px;margin:4px 0 8px}}.card p{{font-size:14px;color:var(--muted);min-height:60px;margin:0 0 12px}}a{{display:inline-block;background:var(--rust);color:white;text-decoration:none;padding:11px 16px;border-radius:14px;font-weight:700}}
 .note{{background:#f4dfd0;border-radius:16px;padding:14px 16px;margin-top:18px;color:#5b392b;font-size:13px}}code{{overflow-wrap:anywhere}}footer{{margin-top:22px;text-align:center;color:var(--muted);font-size:12px}}
-</style></head><body><main><header><h1>Bol Dukaan</h1><p>Scan with your Android phone · same Wi-Fi network required</p></header>
+</style></head><body><main><header><h1>Karigar</h1><p>Scan with your Android phone · same Wi-Fi network required</p></header>
 <div class="grid"><section class="card"><img src="/qr/web.svg" alt="QR code for the web preview"><h2>Open the web preview</h2><p>Opens the current Flutter web app in your phone browser. Hot reload stays active on the computer.</p><a href="{app_url}">Open web preview</a></section>
 {apk_panel}</div>
 <div class="note"><strong>For voice testing:</strong> use the installed Android APK. Android Chrome can block microphone access to a local HTTP web preview because it is not a secure origin. Keep the phone and computer on the same private Wi-Fi network.</div>

@@ -1,6 +1,6 @@
 # Mobile preview and QR endpoint
 
-The QR helper makes Bol Dukaan easy to open on a separate Android phone during development. It is a development-only local network service, not a public deployment.
+The QR helper makes Karigar easy to open on a separate Android phone during development. It is a development-only local network service, not a public deployment.
 
 ## Windows PowerShell quick start
 
@@ -49,7 +49,7 @@ python -m pip install -r .\scripts\requirements-mobile-preview.txt
 ## Which QR should I use?
 
 - Use **Web preview** for quick layout, navigation and responsive UI checks. Flutter hot reload remains active in the terminal.
-- Use **Android APK** for the full native experience, especially microphone permission, Android speech recognition, camera capture and voice workflows. On the phone, allow installation from the browser when Android asks, then open **Bol Dukaan**.
+- Use **Android APK** for the full native experience, especially microphone permission, Android speech recognition, camera capture and voice workflows. On the phone, allow installation from the browser when Android asks, then open **Karigar**.
 
 Android Chrome may block microphone access when the web preview is opened using a laptop's private `http://192.168...` address. This is a browser secure-origin restriction, not an app-side microphone setting. Use the APK QR for voice testing.
 

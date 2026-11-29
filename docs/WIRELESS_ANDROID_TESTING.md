@@ -1,6 +1,6 @@
 # Wireless Android testing (no USB cable)
 
-Bol Dukaan is a Flutter app. The supported cable-free development workflow is **Android Wireless Debugging + ADB over Wi-Fi**. Expo Go is not a runtime for Flutter projects, and Bluetooth is not suitable for streaming a live Flutter debug session. This workflow uses the phone's Wi-Fi connection and keeps Flutter hot reload available.
+Karigar is a Flutter app. The supported cable-free development workflow is **Android Wireless Debugging + ADB over Wi-Fi**. Expo Go is not a runtime for Flutter projects, and Bluetooth is not suitable for streaming a live Flutter debug session. This workflow uses the phone's Wi-Fi connection and keeps Flutter hot reload available.
 
 ## Requirements
 

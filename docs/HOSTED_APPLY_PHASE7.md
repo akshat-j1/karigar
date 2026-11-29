@@ -61,11 +61,17 @@ The PowerShell launcher accepts the same arguments. The script repeats preflight
 
 ## D4 · Rollback
 
-Use the verified previous deployment SHA recorded before D2. Create a separate checkout of that commit, confirm its function sources and configuration, then redeploy the five old functions against the explicit ref. This keeps the audited workspace intact.
+Look up the full Git SHA used for the last Edge Functions deployment before Phase 7. For a manual CLI deployment, check that checkout’s Git history or ask the person who ran the release. For an automated deployment, use the source SHA in its run log. The Supabase function version identifies a deployment and is separate from the Git SHA.
+
+The Phase 6 release `cd5fed8` has the same function sources and Supabase configuration as `407b3fb3255f9874636b49c951793524637ffc2c`. This is the closest clean pre-Phase 7 candidate found in Git. Its match to the previous hosted deployment remains unverified. Record the confirmed full SHA here when the release record is available. For future deployments, record `git rev-parse HEAD` before deploying from a clean checkout.
+
+If a rollback is needed, create a separate checkout of the confirmed commit and inspect the function sources and configuration there before redeploying them.
 
 ```sh
-git worktree add --detach <private-rollback-checkout> <previous-full-sha>
-cd <private-rollback-checkout>
+previous_commit='REPLACE_WITH_CONFIRMED_PREVIOUS_FULL_SHA'
+rollback_dir="$(mktemp -d /tmp/karigar-phase7-rollback.XXXXXXXX)"
+git worktree add --detach "$rollback_dir" "$previous_commit" &&
+cd "$rollback_dir" &&
 supabase functions deploy voice-interpret actions-execute voice-transcribe voice-speak voice-capabilities --remote=qbascxzkjnnkxfmksliz --use-api
 ```
 
@@ -79,5 +85,5 @@ Resolve database issues with a forward corrective migration. Restore a backup on
 | D1 history, secret names, backup and dry run | Complete | The owner verified 20 baseline migration versions and names, four pending migrations, and all three required secret names. The CLI wrote schema and data backups to `/tmp/karigar-phase7-backup.8rIMQQIZ/` before applying. |
 | D2 migrations and Edge deploy | Applied | The owner’s CLI reported migrations `20261129000100` through `20261129000400` applied and `voice-interpret`, `actions-execute`, `voice-transcribe`, `voice-speak`, and `voice-capabilities` deployed. Hosted catalog verification and exact function versions are pending. |
 | D3 auth, SQL, price, replay, telemetry and isolation | Pending | Record HTTP codes, SQL outcomes, latency p50/p95 and post-cleanup counts. |
-| D4 rollback | Documented | Previous deployment SHA requires the owner’s deployment records. |
+| D4 rollback | Candidate recorded | The Phase 6 function source is available in Git. The exact previous hosted SHA still needs a release record. |
 | D5 device and handoff | Pending | Record operator, date, ref and deployed commit in [HANDOFF.md](HANDOFF.md). |

@@ -793,7 +793,7 @@ class BolDukaanBrand extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             Text(
-              'Bol Dukaan',
+              AppLocalizations.of(context)!.appTitle,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: Theme.of(context).textTheme.titleLarge?.copyWith(

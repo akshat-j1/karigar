@@ -378,10 +378,10 @@ class AppLocalizationsMr extends AppLocalizations {
   String get continueInDemo => 'डेमो मोडमध्ये सुरू ठेवा';
 
   @override
-  String get useAccount => 'बोल दुकान खाते वापरा';
+  String get useAccount => 'Karigar खाते वापरा';
 
   @override
-  String get appTitle => 'Bol Dukaan';
+  String get appTitle => 'Karigar';
 
   @override
   String get welcomeHeadline => 'हाताने घडवलेले.\nमनापासून जपलेले.';

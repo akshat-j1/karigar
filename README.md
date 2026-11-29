@@ -1,6 +1,6 @@
-# Bol Dukaan · India’s Handmade Marketplace
+# Karigar · India’s Handmade Marketplace
 
-Bol Dukaan is a Flutter marketplace for Indian artisans. Buyer Mode covers discovery, shops and simulated checkout. Seller Studio covers listings, orders, inventory and voice-assisted actions.
+Karigar is a Flutter marketplace for Indian artisans. Buyer Mode covers discovery, shops and simulated checkout. Seller Studio covers listings, orders, inventory and voice-assisted actions.
 
 ## Run with karigar-dev
 
@@ -53,7 +53,7 @@ For native testing directly on an Android phone without a cable, enable **Develo
 .\scripts\run_wireless_android.ps1
 ```
 
-The script guides you through ADB wireless pairing, connects to the phone, and launches Bol Dukaan with hot reload. It uses Wi-Fi rather than Bluetooth; Expo Go is not compatible with this Flutter project. See [wireless Android testing](docs/WIRELESS_ANDROID_TESTING.md) for the full steps and troubleshooting.
+The script guides you through ADB wireless pairing, connects to the phone, and launches Karigar with hot reload. It uses Wi-Fi rather than Bluetooth; Expo Go is not compatible with this Flutter project. See [wireless Android testing](docs/WIRELESS_ANDROID_TESTING.md) for the full steps and troubleshooting.
 
 ## Mobile preview with a QR code (Windows PowerShell)
 
