@@ -67,6 +67,11 @@ function makeContext(
       if (path === "rpc/cancel_pending_voice_action" && asUser) {
         return rows.delete(args.p_id as string);
       }
+      if (path === "rpc/seller_voice_order_reference" && asUser) {
+        return args.p_reference === "bcae6712"
+          ? [{ id: "bcae6712-0000-4000-8000-000000000001", status: "confirmed" }]
+          : [];
+      }
       throw Error(`unexpected db path: ${path}`);
     },
   };
@@ -636,5 +641,96 @@ Deno.test("12 Prompt 1 utterances pass with Groq mocked & strict schema, plus 12
     !timeoutEvents.some((e) => e.provider === "rule_fallback")
   ) {
     throw Error(`Expected rule_fallback usage event, got ${JSON.stringify({ r5, timeoutEvents })}`);
+  }
+
+  // 6) Prompt 6 BH-04: craft answer during createShop must not falsely trigger topicSwitch,
+  //    checklist nextStatus edit preserves orderRef, and confirmation-stage correction keeps price.
+  const craftToken = seedPending(timeoutRows, "createShop", "craft", {
+    name: "Kaveri Looms",
+    artisan: "Sunita Devi",
+    city: "Jodhpur",
+  });
+  const craftRes = await interpret(
+    request({
+      scope: "seller",
+      transcript: "pottery bowl",
+      conversationToken: craftToken,
+    }),
+    timeoutCtx,
+  );
+  if (craftRes.kind !== "confirmation" || craftRes.slots?.craft !== "pottery bowl") {
+    throw Error(`Expected createShop craft confirmation, got ${JSON.stringify(craftRes)}`);
+  }
+
+  const orderToken = crypto.randomUUID();
+  timeoutRows.set(orderToken, {
+    id: orderToken,
+    intent: "transitionOrder",
+    payload: { orderRef: "bcae6712", nextStatus: "confirmed" },
+    hmac: "valid-hmac",
+    expires_at: new Date(Date.now() + 60000).toISOString(),
+  });
+  const orderEdited = await interpret(
+    request({
+      scope: "seller",
+      transcript: "nextStatus: packed",
+      conversationToken: orderToken,
+    }),
+    timeoutCtx,
+  );
+  if (
+    orderEdited.kind !== "confirmation" ||
+    orderEdited.slots?.orderRef !== "bcae6712" ||
+    orderEdited.slots?.nextStatus !== "packed"
+  ) {
+    throw Error(`Expected orderRef preserved on nextStatus edit, got ${JSON.stringify(orderEdited)}`);
+  }
+
+  const { ctx: editCtx, rows: editRows } = makeContext([
+    {
+      intent: "createProduct",
+      name: null,
+      category: null,
+      price: null,
+      quantity: null,
+      description: "hand glazed clay",
+      artisan: null,
+      product: null,
+      customer: null,
+      amount: null,
+      destination: null,
+      orderRef: null,
+      nextStatus: null,
+      period: null,
+    },
+  ]);
+  const prodConfirmToken = crypto.randomUUID();
+  editRows.set(prodConfirmToken, {
+    id: prodConfirmToken,
+    intent: "createProduct",
+    payload: {
+      name: "Clay Cup",
+      category: "pottery",
+      price: 250,
+      quantity: 5,
+      description: "plain clay",
+    },
+    hmac: "valid-hmac",
+    expires_at: new Date(Date.now() + 60000).toISOString(),
+  });
+  const prodEdited = await interpret(
+    request({
+      scope: "seller",
+      transcript: "make description hand glazed clay",
+      conversationToken: prodConfirmToken,
+    }),
+    editCtx,
+  );
+  if (
+    prodEdited.kind !== "confirmation" ||
+    prodEdited.slots?.price !== 250 ||
+    prodEdited.slots?.description !== "hand glazed clay"
+  ) {
+    throw Error(`Expected price preserved on description edit, got ${JSON.stringify(prodEdited)}`);
   }
 });

@@ -491,7 +491,11 @@ export async function interpret(
       local,
     );
   const startsAnotherTask = ["createShop", "createProduct", "editShopName"]
-    .includes(local);
+    .includes(local) &&
+    !(carried?.intent === "createShop" &&
+      carried.payload.nextField === "craft" &&
+      !/\b(?:new|add|create|open|start|edit|change)\b|नया|नई|नयी|बना|जोड़|खोल|शुरू/iu
+        .test(transcript));
   if (
     carried && (readOnly || startsAnotherTask) && provided.size === 0 &&
     local !== carried.intent
@@ -923,7 +927,10 @@ export async function interpret(
       ok: true,
     }).catch(() => {});
   }
-  if (carried?.hmac && !undoField && !responseField && provided.size === 0) {
+  if (
+    carried?.hmac && !undoField && !responseField && provided.size === 0 &&
+    turnFields.length === 0
+  ) {
     failedField = intent === "createProduct"
       ? "price"
       : requirements[intent][0];

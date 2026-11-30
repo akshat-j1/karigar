@@ -559,10 +559,12 @@ export function fallbackSlots(
   const slots: Slots = {};
   const provided = new Set<Field>();
   const labels = [...text.matchAll(
-    /(?:^|[,;\n।])\s*(name|artisan|city|craft|category|description|price|quantity|product|customer|amount|नाम|कारीगर|शहर|शिल्प|श्रेणी|विवरण|कीमत|मात्रा|उत्पाद|ग्राहक|राशि)\s*[:：][ \t]*/giu,
+    /(?:^|[,;\n।])\s*(name|artisan|city|craft|category|description|price|quantity|product|customer|amount|orderRef|nextStatus|नाम|कारीगर|शहर|शिल्प|श्रेणी|विवरण|कीमत|मात्रा|उत्पाद|ग्राहक|राशि)\s*[:：][ \t]*/giu,
   )];
   for (const [index, match] of labels.entries()) {
     const localized: Record<string, Field> = {
+      orderref: "orderRef",
+      nextstatus: "nextStatus",
       "नाम": "name",
       "कारीगर": "artisan",
       "शहर": "city",
@@ -575,7 +577,9 @@ export function fallbackSlots(
       "ग्राहक": "customer",
       "राशि": "amount",
     };
-    const field = localized[match[1]] ?? match[1].toLowerCase() as Field;
+    const rawKey = match[1];
+    const field = localized[rawKey] ?? localized[rawKey.toLowerCase()] ??
+      rawKey.toLowerCase() as Field;
     if (provided.has(field)) {
       delete slots[field];
       continue;
