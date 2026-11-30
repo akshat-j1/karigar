@@ -32,18 +32,22 @@ jobs:
         run: |
           mkdir -p /tmp/docker-ctx
           cp -r build/web /tmp/docker-ctx/web
+          cat <<'EOF' > /tmp/docker-ctx/default.conf.template
+          server {
+            listen ${PORT};
+            root /usr/share/nginx/html;
+            index index.html;
+
+            location / {
+              try_files $uri $uri/ /index.html;
+            }
+          }
+          EOF
           cat <<'EOF' > /tmp/docker-ctx/Dockerfile
           FROM nginx:alpine
           ENV PORT=10000
           COPY web /usr/share/nginx/html
-          RUN printf 'server {\n\
-            listen ${PORT};\n\
-            root /usr/share/nginx/html;\n\
-            index index.html;\n\
-            location / {\n\
-              try_files $uri $uri/ /index.html;\n\
-            }\n\
-          }\n' > /etc/nginx/templates/default.conf.template
+          COPY default.conf.template /etc/nginx/templates/default.conf.template
           EXPOSE 10000
           CMD ["nginx", "-g", "daemon off;"]
           EOF
