@@ -182,6 +182,17 @@ flutter run -d chrome
 ```
 Demo mode uses local sample data (clearly labelled) and a deterministic local assistant.
 
+### With Docker (one command)
+Run this from the repository root with Docker Compose installed.
+
+```sh
+docker compose up --build
+```
+
+Open [Karigar at 127.0.0.1:8080](http://127.0.0.1:8080) to use Demo Mode. Docker builds the Flutter web app inside the image.
+
+For optional configuration, copy [`.env.example`](.env.example) to `.env`. Set `KARIGAR_PORT` to use a different local port, or set the public `SUPABASE_URL` and `SUPABASE_ANON_KEY` for a hosted backend. Run the same command to rebuild after changing the public configuration.
+
 ### Against the hosted dev backend
 Create `.env.dev.json` (gitignored) with only the **public** values:
 ```json

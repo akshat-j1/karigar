@@ -1,9 +1,13 @@
 .git
 .dart_tool
+.gradle
+.idea
 build
 node_modules
 android
-.env*.json
+**/.env
+**/.env.*
+supabase/.temp
 *.apk
 *.aab
 *.jks

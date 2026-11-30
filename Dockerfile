@@ -1,4 +1,4 @@
-# Stage 1: Build Flutter Web connected to Supabase
+# Stage 1: Build Flutter Web with optional public Supabase configuration
 FROM ubuntu:24.04 AS build
 
 ENV DEBIAN_FRONTEND=noninteractive
@@ -26,8 +26,8 @@ ARG SUPABASE_ANON_KEY=""
 
 RUN flutter pub get && \
     flutter build web --release \
-      --dart-define=SUPABASE_URL=${SUPABASE_URL} \
-      --dart-define=SUPABASE_ANON_KEY=${SUPABASE_ANON_KEY}
+      --dart-define="SUPABASE_URL=${SUPABASE_URL}" \
+      --dart-define="SUPABASE_ANON_KEY=${SUPABASE_ANON_KEY}"
 
 # Stage 2: Serve with Nginx on Render's dynamic $PORT
 FROM nginx:alpine
@@ -36,7 +36,7 @@ ENV PORT=10000
 
 COPY --from=build /app/build/web /usr/share/nginx/html
 
-RUN printf 'server {\n\
+RUN mkdir -p /etc/nginx/templates && printf 'server {\n\
   listen ${PORT};\n\
   root /usr/share/nginx/html;\n\
   index index.html;\n\
