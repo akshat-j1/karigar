@@ -16,4 +16,10 @@ abstract class PreferencesRepository {
 
   bool get saathiTourCompleted;
   Future<void> setSaathiTourCompleted(bool completed);
+
+  bool isTipSeen(String tipId);
+  Future<void> markTipSeen(String tipId);
+
+  bool? get hideTipsPreference;
+  Future<void> setHideTips(bool hidden);
 }

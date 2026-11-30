@@ -147,23 +147,17 @@ void main() {
       await tester.pumpWidget(KarigarApp(store: store));
       await tester.pumpAndSettle();
 
-      // Tour card steps through 3 steps and persists completion.
-      await tester.ensureVisible(find.text('Next'));
+      // Tips default off in demo mode; enabling reveals the current-step contextual tip.
+      expect(store.hideTips, isTrue);
+      await store.setHideTips(false);
       await tester.pumpAndSettle();
-      expect(find.text('Welcome to Saathi (1/3)'), findsOneWidget);
-      await tester.tap(find.text('Next'));
+      await tester.dragFrom(const Offset(215, 200), const Offset(0, -240));
       await tester.pumpAndSettle();
-      expect(find.text('Welcome to Saathi (2/3)'), findsOneWidget);
-      await tester.ensureVisible(find.text('Next'));
+      expect(find.text('Step 3 · Ask about orders & prices'), findsOneWidget);
+      await tester.tap(find.text('Got it'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Next'));
-      await tester.pumpAndSettle();
-      expect(find.text('Welcome to Saathi (3/3)'), findsOneWidget);
-      await tester.ensureVisible(find.text('Done'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Done'));
-      await tester.pumpAndSettle();
-      expect(store.saathiTourCompleted, isTrue);
+      expect(store.isTipSeen('check_business'), isTrue);
+      expect(find.text('Step 3 · Ask about orders & prices'), findsNothing);
 
       // Navigate to today's orders by voice, then go back to home.
       await _sendSaathiCommand(tester, 'आज के ऑर्डर दिखाओ');

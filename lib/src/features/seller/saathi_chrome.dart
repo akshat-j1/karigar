@@ -178,29 +178,221 @@ class SaathiPersistentDock extends StatelessWidget {
   }
 }
 
-/// Inline, non-blocking 3-step guided tour for first-time sellers.
-class SaathiTourCard extends StatefulWidget {
-  const SaathiTourCard({super.key, required this.onComplete, this.onSpeakStep});
+/// A contextual, step-scoped tip shown once per incomplete seller milestone.
+class SaathiTip {
+  const SaathiTip({
+    required this.id,
+    required this.title,
+    required this.summary,
+    required this.explanation,
+    required this.example,
+  });
 
-  final VoidCallback onComplete;
-  final void Function(String text)? onSpeakStep;
+  final String id;
+  final Map<String, String> title;
+  final Map<String, String> summary;
+  final Map<String, String> explanation;
+  final Map<String, String> example;
 
-  @override
-  State<SaathiTourCard> createState() => _SaathiTourCardState();
+  String _pick(Map<String, String> values, String languageCode) =>
+      values[languageCode] ?? values['en'] ?? values.values.first;
+
+  String localizedTitle(String languageCode) => _pick(title, languageCode);
+  String localizedSummary(String languageCode) => _pick(summary, languageCode);
+  String localizedExplanation(String languageCode) =>
+      _pick(explanation, languageCode);
+  String localizedExample(String languageCode) => _pick(example, languageCode);
 }
 
-class _SaathiTourCardState extends State<SaathiTourCard> {
-  int _step = 0;
+/// Resolves the single active contextual tip for the seller's current step.
+abstract final class SaathiTipCatalog {
+  static const createShop = SaathiTip(
+    id: 'create_shop',
+    title: {
+      'en': 'Step 1 · Name your shop',
+      'hi': 'चरण 1 · अपनी दुकान बनाएँ',
+      'mr': 'पायरी 1 · तुमचे दुकान तयार करा',
+    },
+    summary: {
+      'en': 'Start by telling Saathi your shop name and city.',
+      'hi': 'शुरू करने के लिए साथी को अपनी दुकान का नाम और शहर बताएं।',
+      'mr': 'सुरू करण्यासाठी साथीला तुमच्या दुकानाचे नाव आणि शहर सांगा.',
+    },
+    explanation: {
+      'en': 'Hold or tap the mic and tell Saathi your shop name, city, and craft. Saathi fills the form step by step and asks before saving.',
+      'hi': 'माइक दबाकर साथी को अपनी दुकान का नाम, शहर और काम बताएं। साथी एक-एक करके जानकारी भरेगा और सेव करने से पहले पूछेगा।',
+      'mr': 'माइक दाबून साथीला दुकानाचे नाव, शहर आणि कला सांगा. साथी एक-एक तपशील भरेल आणि जतन करण्यापूर्वी विचारेल.',
+    },
+    example: {
+      'en': "Say: 'Create my new shop Meera Pottery in Jaipur'",
+      'hi': "बोलें: 'नमस्ते साथी, मेरी नई दुकान बनानी है'",
+      'mr': "म्हणा: 'नमस्कार साथी, मला नवीन दुकान सुरू करायचे आहे'",
+    },
+  );
+
+  static const addProduct = SaathiTip(
+    id: 'add_product',
+    title: {
+      'en': 'Step 2 · Add your first craft',
+      'hi': 'चरण 2 · अपना पहला सामान जोड़ें',
+      'mr': 'पायरी 2 · तुमची पहिली वस्तू जोडा',
+    },
+    summary: {
+      'en': 'Describe one handmade item by voice — price, stock, and category.',
+      'hi': 'बोलकर अपना पहला सामान जोड़ें — नाम, कीमत, स्टॉक और कैटेगरी।',
+      'mr': 'बोलून तुमची पहिली वस्तू जोडा — नाव, किंमत, स्टॉक आणि वर्ग.',
+    },
+    explanation: {
+      'en': 'Tell Saathi the item name, price, quantity, and category in any mix of Hindi or English. You can fix any step mid-way before confirming.',
+      'hi': 'सामान का नाम, कीमत, पीस और कैटेगरी हिंदी या हिंग्लिश में बोलें। आप पुष्टि करने से पहले बीच में कोई भी बात बदल सकते हैं।',
+      'mr': 'वस्तूचे नाव, किंमत, नग आणि वर्ग बोला. तुम्ही पुष्टी करण्यापूर्वी कधीही दुरुस्ती करू शकता.',
+    },
+    example: {
+      'en': "Say: 'Naya product add karo, kaali mitti ka kulhad'",
+      'hi': "बोलें: 'एक नया प्रोडक्ट जोड़ो, हाथ से बना मिट्टी का कुल्हड़'",
+      'mr': "म्हणा: 'नवीन वस्तू जोडा, हाताने बनवलेले मातीचे कुल्हड'",
+    },
+  );
+
+  static const checkBusiness = SaathiTip(
+    id: 'check_business',
+    title: {
+      'en': 'Step 3 · Ask about orders & prices',
+      'hi': 'चरण 3 · ऑर्डर और कीमत पूछें',
+      'mr': 'पायरी 3 · ऑर्डर आणि किंमत विचारा',
+    },
+    summary: {
+      'en':
+          'Ask Saathi for today’s orders, low stock, or price updates anytime.',
+      'hi': 'आज के ऑर्डर, स्टॉक या कीमत बदलने के लिए कभी भी साथी से पूछें।',
+      'mr': 'आजच्या ऑर्डर, स्टॉक किंवा किंमत बदलासाठी कधीही साथीला विचारा.',
+    },
+    explanation: {
+      'en': 'Saathi reads live counts from your orders and khata. Price or stock updates always show a confirmation card first.',
+      'hi': 'साथी आपके असली ऑर्डर और खाते से जानकारी बताता है। कीमत या स्टॉक बदलने से पहले हमेशा आपसे पुष्टि ली जाती है।',
+      'mr': 'साथी तुमच्या खऱ्या ऑर्डर आणि खात्यातून माहिती देतो. किंमत किंवा स्टॉक बदलण्यापूर्वी नेहमी पुष्टी घेतली जाते.',
+    },
+    example: {
+      'en': "Say: 'How many orders came today?'",
+      'hi': "बोलें: 'आज कितने ऑर्डर आए?'",
+      'mr': "म्हणा: 'आज किती ऑर्डर आल्या?'",
+    },
+  );
+
+  /// Returns the tip for the seller's active step, skipping completed steps.
+  static SaathiTip currentStepTip({
+    required bool hasShop,
+    required bool hasProducts,
+  }) {
+    if (!hasShop) return createShop;
+    if (!hasProducts) return addProduct;
+    return checkBusiness;
+  }
+
+  /// Returns a contextual tip only if the current step has not been seen yet.
+  static SaathiTip? pendingTip({
+    required bool hasShop,
+    required bool hasProducts,
+    required bool Function(String tipId) isSeen,
+  }) {
+    final tip = currentStepTip(hasShop: hasShop, hasProducts: hasProducts);
+    return isSeen(tip.id) ? null : tip;
+  }
+}
+
+/// Opens a focused explanation sheet for the *current* seller step only.
+Future<void> showSaathiTipExplanationSheet(
+  BuildContext context, {
+  required SaathiTip tip,
+  required String languageCode,
+  VoidCallback? onGotIt,
+}) {
+  final isHindi = languageCode.startsWith('hi');
+  final isMarathi = languageCode.startsWith('mr');
+  final gotItLabel = isHindi
+      ? 'समझ गया'
+      : isMarathi
+      ? 'समजले'
+      : 'Got it';
+  return showModalBottomSheet<void>(
+    context: context,
+    showDragHandle: true,
+    isScrollControlled: true,
+    builder: (sheetContext) => SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(20, 4, 20, 20),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              tip.localizedTitle(languageCode),
+              style: Theme.of(sheetContext).textTheme.headlineSmall,
+            ),
+            const SizedBox(height: 10),
+            Text(tip.localizedExplanation(languageCode)),
+            const SizedBox(height: 12),
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: sand,
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Text(
+                tip.localizedExample(languageCode),
+                style: Theme.of(sheetContext).textTheme.bodyMedium
+                    ?.copyWith(fontWeight: FontWeight.w600),
+              ),
+            ),
+            const SizedBox(height: 16),
+            FilledButton(
+              onPressed: () {
+                Navigator.pop(sheetContext);
+                onGotIt?.call();
+              },
+              child: Text(gotItLabel),
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
+}
+
+/// Non-blocking single-step contextual tip card with Got it and Explain actions.
+class SaathiContextualTipCard extends StatelessWidget {
+  const SaathiContextualTipCard({
+    super.key,
+    required this.tip,
+    required this.languageCode,
+    required this.onGotIt,
+    required this.onExplain,
+    this.onSpeakStep,
+  });
+
+  final SaathiTip tip;
+  final String languageCode;
+  final VoidCallback onGotIt;
+  final VoidCallback onExplain;
+  final void Function(String text)? onSpeakStep;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final steps = [
-      l10n.saathiTourStep1,
-      l10n.saathiTourStep2,
-      l10n.saathiTourStep3,
-    ];
-    final currentText = steps[_step];
+    final isHindi = languageCode.startsWith('hi');
+    final isMarathi = languageCode.startsWith('mr');
+    final gotItLabel = isHindi
+        ? 'समझ गया'
+        : isMarathi
+        ? 'समजले'
+        : 'Got it';
+    final explainLabel = isHindi
+        ? 'समझाएं'
+        : isMarathi
+        ? 'समजावून सांगा'
+        : 'Explain';
+    final summary = tip.localizedSummary(languageCode);
+
     return Card(
       color: sand,
       margin: const EdgeInsets.fromLTRB(12, 10, 12, 0),
@@ -215,43 +407,27 @@ class _SaathiTourCardState extends State<SaathiTourCard> {
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
-                    '${l10n.saathiTourTitle} (${_step + 1}/3)',
+                    tip.localizedTitle(languageCode),
                     style: Theme.of(context).textTheme.titleMedium,
                   ),
                 ),
-                TextButton(
-                  onPressed: widget.onComplete,
-                  child: Text(l10n.skipTourButton),
-                ),
+                if (onSpeakStep != null)
+                  IconButton(
+                    tooltip: l10n.saathiLabel,
+                    onPressed: () => onSpeakStep!(summary),
+                    icon: const Icon(Icons.volume_up_outlined),
+                  ),
               ],
             ),
             const SizedBox(height: 6),
-            Text(currentText),
-            const SizedBox(height: 8),
+            Text(summary),
+            const SizedBox(height: 10),
             Wrap(
               spacing: 8,
               alignment: WrapAlignment.end,
               children: [
-                if (widget.onSpeakStep != null)
-                  IconButton(
-                    tooltip: l10n.saathiLabel,
-                    onPressed: () => widget.onSpeakStep!(currentText),
-                    icon: const Icon(Icons.volume_up_outlined),
-                  ),
-                FilledButton(
-                  onPressed: () {
-                    if (_step < steps.length - 1) {
-                      setState(() => _step++);
-                    } else {
-                      widget.onComplete();
-                    }
-                  },
-                  child: Text(
-                    _step < steps.length - 1
-                        ? l10n.nextStepButton
-                        : l10n.doneButton,
-                  ),
-                ),
+                OutlinedButton(onPressed: onExplain, child: Text(explainLabel)),
+                FilledButton(onPressed: onGotIt, child: Text(gotItLabel)),
               ],
             ),
           ],

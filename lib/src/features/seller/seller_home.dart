@@ -124,6 +124,30 @@ class _SellerHomeState extends State<SellerHome> {
     unawaited(_pushToTalk?.endHold());
   }
 
+  bool get _isSaathiActiveForTips => const {
+    VoiceSessionState.listening,
+    VoiceSessionState.transcribing,
+    VoiceSessionState.interpreting,
+    VoiceSessionState.processing,
+    VoiceSessionState.executing,
+    VoiceSessionState.speaking,
+  }.contains(_saathiState);
+
+  Future<void> _openCurrentStepHelp({bool markSeenOnAck = false}) {
+    final tip = SaathiTipCatalog.currentStepTip(
+      hasShop: store.activeShop != null,
+      hasProducts: store.sellerProducts.isNotEmpty,
+    );
+    return showSaathiTipExplanationSheet(
+      context,
+      tip: tip,
+      languageCode: store.languageCode,
+      onGotIt: markSeenOnAck
+          ? () => unawaited(store.markTipSeen(tip.id))
+          : null,
+    );
+  }
+
   void _setSaathiState(
     VoiceSessionState state, [
     ValueChanged<VoiceSessionState>? onStateChanged,
@@ -1115,6 +1139,14 @@ class _SellerHomeState extends State<SellerHome> {
     final earningsLabel = store.languageCode == 'hi' ? 'कमाई' : 'Earnings';
     final photoLabel = store.languageCode == 'hi' ? 'फोटो लें' : 'Take Photo';
 
+    final pendingTip =
+        !store.hideTips && !store.isScriptedDemo && !_isSaathiActiveForTips
+        ? SaathiTipCatalog.pendingTip(
+            hasShop: shop != null,
+            hasProducts: products.isNotEmpty,
+            isSeen: store.isTipSeen,
+          )
+        : null;
     return [
       _sellerHeroHeader(context, l10n),
       if (_simpleMode)
@@ -1138,7 +1170,18 @@ class _SellerHomeState extends State<SellerHome> {
         ),
         child: Column(
           children: [
-            SaathiStateBadge(state: _saathiState),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                SaathiStateBadge(state: _saathiState),
+                const SizedBox(width: 4),
+                IconButton(
+                  tooltip: l10n.saathiHelpTitle,
+                  onPressed: () => unawaited(_openCurrentStepHelp()),
+                  icon: const Icon(Icons.help_outline_rounded),
+                ),
+              ],
+            ),
             SizedBox(
               height: 148,
               child: Stack(
@@ -1333,10 +1376,14 @@ class _SellerHomeState extends State<SellerHome> {
                 ),
               ],
             ),
-            if (!store.saathiTourCompleted) ...[
+            if (pendingTip != null) ...[
               const SizedBox(height: 12),
-              SaathiTourCard(
-                onComplete: () => unawaited(store.completeSaathiTour()),
+              SaathiContextualTipCard(
+                tip: pendingTip,
+                languageCode: store.languageCode,
+                onGotIt: () => unawaited(store.markTipSeen(pendingTip.id)),
+                onExplain: () =>
+                    unawaited(_openCurrentStepHelp(markSeenOnAck: true)),
                 onSpeakStep: (text) => unawaited(_speak(text)),
               ),
             ],
@@ -1929,6 +1976,17 @@ class _SellerHomeState extends State<SellerHome> {
       }, style: Theme.of(context).textTheme.titleMedium),
       Text(verificationExplanation(l10n, store.activeShop)),
     ],
+    SwitchListTile(
+      title: Text(
+        store.languageCode.startsWith('hi')
+            ? 'सुझाव छिपाएँ'
+            : store.languageCode.startsWith('mr')
+            ? 'सूचना लपवा'
+            : 'Hide tips',
+      ),
+      value: store.hideTips,
+      onChanged: (value) => unawaited(store.setHideTips(value)),
+    ),
     if (store.ttsService.isAvailable)
       SwitchListTile(
         title: Text(l10n.voiceSpokenReplies),
