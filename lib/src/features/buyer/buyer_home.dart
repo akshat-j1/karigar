@@ -686,16 +686,6 @@ class _BuyerHomeState extends State<BuyerHome> {
               ),
               const SizedBox(width: 9),
               _CraftCategoryCard(
-                label: store.languageCode == 'hi' ? 'हथकरघा' : 'Handloom',
-                symbol: '🧶',
-                selected: false,
-                onTap: () => setState(() {
-                  category = Category.textiles;
-                  followingOnly = false;
-                }),
-              ),
-              const SizedBox(width: 9),
-              _CraftCategoryCard(
                 label: l10n.categoryTextiles,
                 symbol: '🥻',
                 selected: category == Category.textiles,
@@ -709,16 +699,6 @@ class _BuyerHomeState extends State<BuyerHome> {
                 label: l10n.categoryDecor,
                 symbol: '🪔',
                 selected: category == Category.decor,
-                onTap: () => setState(() {
-                  category = Category.decor;
-                  followingOnly = false;
-                }),
-              ),
-              const SizedBox(width: 9),
-              _CraftCategoryCard(
-                label: store.languageCode == 'hi' ? 'चित्रकला' : 'Art',
-                symbol: '🎨',
-                selected: false,
                 onTap: () => setState(() {
                   category = Category.decor;
                   followingOnly = false;

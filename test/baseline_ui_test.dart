@@ -130,6 +130,24 @@ void main() {
     expect(restored.isSaved(restored.publicCatalog.first), isTrue);
   });
 
+  testWidgets('buyer category cards only offer supported filters', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({'mode': 'buyer'});
+    final prefs = await SharedPreferences.getInstance();
+    await tester.binding.setSurfaceSize(const Size(430, 960));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+
+    await tester.pumpWidget(KarigarApp(store: MarketStore(prefs)));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Handloom'), findsNothing);
+    expect(find.text('Art'), findsNothing);
+    await _tap(tester, find.text('Home decor'));
+    expect(find.text('Clay diya set'), findsNothing);
+    expect(find.text('Woven sari'), findsNothing);
+  });
+
   testWidgets('checkout failure shows localized error message', (tester) async {
     SharedPreferences.setMockInitialValues({'mode': 'buyer'});
     final prefs = await SharedPreferences.getInstance();
