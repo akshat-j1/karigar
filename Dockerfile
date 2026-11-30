@@ -1,6 +1,10 @@
 # Stage 1: Build Flutter Web connected to Supabase
 FROM ghcr.io/cirruslabs/flutter:stable AS build
 
+RUN git clone --depth 1 --branch 3.50.1 https://github.com/flutter/flutter.git /opt/flutter
+ENV PATH="/opt/flutter/bin:${PATH}"
+RUN flutter --version && flutter precache --web
+
 WORKDIR /app
 COPY . .
 
