@@ -11,7 +11,9 @@ class LocalVoiceAssistant implements VoiceAssistantService {
   @override
   String normalizeBuyerQuery(String input) {
     final text = input.trim().toLowerCase();
-    if (RegExp(r'diya|diye|दीय|दिय').hasMatch(text)) return 'diyas';
+    if (text.contains('diya') || text.contains('diye')) return 'diy';
+    if (text.contains('दीय')) return 'दीय';
+    if (text.contains('दिय')) return 'दिय';
     if (RegExp(r'pottery|ceramic|मिट्टी|सिरेमिक').hasMatch(text)) {
       return 'pottery';
     }

@@ -167,8 +167,19 @@ void main() {
   group('LocalVoiceAssistant contract behavior', () {
     const assistant = LocalVoiceAssistant();
 
+    test('diya search matches listing titles without seeded identifiers', () {
+      expect(
+        'clay diya'.contains(assistant.normalizeBuyerQuery('show me diyas')),
+        isTrue,
+      );
+      expect(
+        'मिट्टी के दीये'.contains(assistant.normalizeBuyerQuery('दीये दिखाओ')),
+        isTrue,
+      );
+    });
+
     test('normalizes buyer queries and resolves seller intents', () async {
-      expect(assistant.normalizeBuyerQuery('show me diyas'), 'diyas');
+      expect(assistant.normalizeBuyerQuery('show me diyas'), 'diy');
       expect(assistant.normalizeBuyerQuery('साड़ी दिखाओ'), 'textiles');
       expect(
         assistant.parseSellerIntent('आज कितने ऑर्डर आए?'),
