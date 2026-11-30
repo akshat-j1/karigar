@@ -12,3 +12,10 @@
 | Deny mic permission, then switch to Marathi | Typed input remains available in both cases. Verify language persists after restart. | Pending |
 
 Continue through the [full device run](DEVICE_RUN_SHEET.md) and [seller route traversal](SELLER_VOICE_DEVICE_SCRIPT.md).
+
+## Microphone permission recovery check (5 steps)
+1. Fresh install -> tap or hold the mic button -> Android runtime permission dialog appears; tap **Deny** and confirm typed/Wispr Flow input still works.
+2. Tap or hold the mic button again -> system prompt re-appears; tap **Don't allow** (permanently deny).
+3. Tap or hold the mic button again -> Karigar shows the settings prompt with an **Open settings** button (no generic or raw error).
+4. Tap **Open settings** -> enable **Microphone** permission -> return to Karigar.
+5. Tap or hold the mic button -> capture starts and transcribes normally.

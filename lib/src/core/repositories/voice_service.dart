@@ -6,6 +6,10 @@ enum MicrophonePermissionStatus {
   denied,
   permanentlyDenied,
   unavailable,
+  unavailableNoHardware,
+  insecureContextWeb,
+  busyOtherApp,
+  unknown,
 }
 
 /// Runtime availability metadata for an interchangeable speech provider.

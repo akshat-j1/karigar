@@ -51,7 +51,7 @@ python -m pip install -r .\scripts\requirements-mobile-preview.txt
 - Use **Web preview** for quick layout, navigation and responsive UI checks. Flutter hot reload remains active in the terminal.
 - Use **Android APK** for the full native experience, especially microphone permission, Android speech recognition, camera capture and voice workflows. On the phone, allow installation from the browser when Android asks, then open **Karigar**.
 
-Android Chrome may block microphone access when the web preview is opened using a laptop's private `http://192.168...` address. This is a browser secure-origin restriction, not an app-side microphone setting. Use the APK QR for voice testing.
+Android Chrome may block microphone access when the web preview is opened using a laptop's private `http://192.168...` address (`!window.isSecureContext`). Karigar detects this insecure context, displays **"Open the HTTPS link or use the Android app. You can also type below."**, and keeps typed/Wispr Flow dictation available. Use the HTTPS Render link or the APK QR for live mic voice testing.
 
 ## Network and security notes
 

@@ -41,6 +41,8 @@ RUN mkdir -p /etc/nginx/templates && printf 'server {\n\
   root /usr/share/nginx/html;\n\
   index index.html;\n\
 \n\
+  add_header Permissions-Policy "microphone=(self)" always;\n\
+\n\
   location / {\n\
     try_files $uri $uri/ /index.html;\n\
   }\n\

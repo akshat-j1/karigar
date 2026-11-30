@@ -1,5 +1,35 @@
 # Karigar Developer Handoff Log
 
+## Audit Prompt 2 · Microphone permissions, browser prompt & error classification · 2026-12-01
+
+- **Android & manifest audit:** Verified `RECORD_AUDIO` and `android.speech.RecognitionService` `<queries>` in `android/app/src/main/AndroidManifest.xml`, added `MODIFY_AUDIO_SETTINGS`, enforced `minSdk = maxOf(flutter.minSdkVersion, 24)` in `android/app/build.gradle.kts` (`record_android` 2.3.0 requires minSdk 24), and verified `release` buildType does not enable R8/ProGuard manifest stripping. Added `permission_handler` (`^13.0.2`) so `permanentlyDenied` and `openAppSettings()` work alongside `record`.
+- **Exception classification & browser permissions:** Removed silent `catch (_)` swallowing in `recorded_speech_service.dart`, `device_speech_service.dart`, and `push_to_talk.dart`. Added `mic_permission_classifier.dart` and `browser_mic_permission{_stub,_web}.dart` to debug-log exceptions and map to `granted`, `denied`, `permanentlyDenied`, `unavailableNoHardware`, `insecureContextWeb`, `busyOtherApp`, and `unknown`.
+- **Web speech & UI recovery:** Fixed `DeviceSpeechService` on web so `checkPermission()` / `requestPermission()` query `navigator.permissions` and trigger `getUserMedia({audio: true})`, and `startListening()` falls back to `hi-IN` / `en-IN` when `speech_to_text_web.locales()` returns `[]`. Updated `PushToTalkController`, `VoiceSheet`, and `Dockerfile` (`Permissions-Policy: microphone=(self)`) to show an **Open settings** button on permanent denial, HTTPS guidance on `!window.isSecureContext`, busy-mic notices, and keep typed / Wispr Flow input available.
+- **Docs & tests:** Updated `docs/MOBILE_PREVIEW_QR.md` (`!window.isSecureContext` behavior) and `docs/SAATHI_DEVICE_SCRIPT.md` (5-step phone permission recovery checklist). Added unit/widget coverage in `test/web_mic_permission_test.dart`.
+
+### Gate output
+
+```text
+dart format --output=none --set-exit-if-changed lib test
+Formatted 123 files (0 changed) in 1.23 seconds.
+
+flutter analyze --no-pub
+No issues found! (ran in 8.0s)
+
+flutter test --no-pub --reporter failures-only
++111: All tests passed!
+
+deno test --no-check --allow-read=supabase/functions supabase/functions
+ok | 23 passed | 0 failed (2s)
+
+deno check supabase/functions/**/*.ts
+Exit 0 (23 TypeScript files checked)
+```
+
+### Needs human
+
+- Run the 5-step microphone permission recovery check on an Android phone (`docs/SAATHI_DEVICE_SCRIPT.md`) and verify live browser mic capture on the HTTPS Render deployment (note: `DeviceSpeechService` requires Web Speech API support on Chrome/Edge when cloud STT is inactive).
+
 ## Audit Prompt 4 · Verify no user-visible Sarvam strings · 2026-12-01
 
 - **Verified:** Case-insensitive scan for `sarvam` across `lib/`, `web/`, `assets/`, `android/app/src/main/res`, `docs/DEMO_SCRIPT.md`, and `README.md` found **zero user-visible strings**; only code identifiers/telemetry (`SarvamTextToSpeech`, `SpeechProviderId.sarvam`, `'sarvam_mic'`) and the server-only secret name (`SARVAM_API_KEY` in `README.md:220`) remain. Neutral labels (`Mic`, `Dictate with Wispr Flow`, `voiceProviderNotice`, `deviceSpeechNotice`) are active in `lib/l10n/app_{en,hi,mr}.arb`.

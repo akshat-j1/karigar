@@ -1,7 +1,10 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show kDebugMode, kIsWeb;
 import 'package:karigar/l10n/app_localizations.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:permission_handler/permission_handler.dart'
+    show openAppSettings;
 
 import '../contracts/contracts.dart';
 import '../localization/language_capabilities.dart';
@@ -18,6 +21,7 @@ Future<VoiceSheetResult?> openVoiceInputSheet(
   void Function()? onCaptureFailure,
   VoiceSessionConfig config = const VoiceSessionConfig(),
   Widget? guidance,
+  Future<bool> Function()? openSettings,
 }) => showModalBottomSheet<VoiceSheetResult>(
   context: context,
   isScrollControlled: true,
@@ -30,6 +34,7 @@ Future<VoiceSheetResult?> openVoiceInputSheet(
     onCaptureFailure: onCaptureFailure,
     config: config,
     guidance: guidance,
+    openSettings: openSettings,
   ),
 );
 
@@ -42,6 +47,7 @@ Future<String?> openVoiceSheet(
   bool usesProviderCheck = false,
   void Function()? onCaptureFailure,
   VoiceSessionConfig config = const VoiceSessionConfig(),
+  Future<bool> Function()? openSettings,
 }) async => (await openVoiceInputSheet(
   context,
   speechService: speechService,
@@ -50,6 +56,7 @@ Future<String?> openVoiceSheet(
   usesProviderCheck: usesProviderCheck,
   onCaptureFailure: onCaptureFailure,
   config: config,
+  openSettings: openSettings,
 ))?.transcript;
 
 class _VoiceSheet extends StatefulWidget {
@@ -61,6 +68,7 @@ class _VoiceSheet extends StatefulWidget {
     required this.usesProviderCheck,
     this.onCaptureFailure,
     this.guidance,
+    this.openSettings,
   });
 
   final SpeechCaptureService speechService;
@@ -70,6 +78,7 @@ class _VoiceSheet extends StatefulWidget {
   final bool usesProviderCheck;
   final void Function()? onCaptureFailure;
   final Widget? guidance;
+  final Future<bool> Function()? openSettings;
 
   @override
   State<_VoiceSheet> createState() => _VoiceSheetState();
@@ -82,6 +91,7 @@ class _VoiceSheetState extends State<_VoiceSheet> {
   int failedAttempts = 0;
   bool busy = false;
   String? error;
+  bool _showOpenSettings = false;
   bool autoListen = false;
   bool typedInput = false;
   bool _fromMic = false;
@@ -154,13 +164,40 @@ class _VoiceSheetState extends State<_VoiceSheet> {
     setState(() {
       busy = true;
       error = null;
+      _showOpenSettings = false;
       typedInput = false;
       _fromMic = false;
       sessionState = VoiceSessionState.processing;
     });
 
     try {
-      await widget.speechService.startListening(
+      final service = widget.speechService;
+      if (service is MicrophonePermissionRequester) {
+        var permission = await service.checkPermission();
+        if (permission != MicrophonePermissionStatus.granted &&
+            permission != MicrophonePermissionStatus.permanentlyDenied &&
+            permission != MicrophonePermissionStatus.insecureContextWeb) {
+          permission = await (service as MicrophonePermissionRequester)
+              .requestPermission();
+        }
+        if (!mounted) return;
+        if (permission != MicrophonePermissionStatus.granted) {
+          final code = switch (permission) {
+            MicrophonePermissionStatus.permanentlyDenied =>
+              'permanently_denied',
+            MicrophonePermissionStatus.insecureContextWeb =>
+              'insecure_context_web',
+            MicrophonePermissionStatus.busyOtherApp => 'busy_other_app',
+            MicrophonePermissionStatus.unavailableNoHardware =>
+              'unavailable_no_hardware',
+            MicrophonePermissionStatus.unknown => 'unknown_mic_error',
+            _ => 'permission_denied',
+          };
+          showError(code);
+          return;
+        }
+      }
+      await service.startListening(
         languageCode: widget.languageCode,
         onTranscript: (transcript) {
           if (!mounted || typedInput) return;
@@ -209,7 +246,12 @@ class _VoiceSheetState extends State<_VoiceSheet> {
         },
         onError: showError,
       );
-    } catch (_) {
+    } catch (error, stackTrace) {
+      if (kDebugMode) {
+        debugPrint(
+          '[VoiceSheet.useMicrophone] ${error.runtimeType}: $error\n$stackTrace',
+        );
+      }
       showError();
     } finally {
       if (mounted) setState(() => busy = false);
@@ -223,14 +265,48 @@ class _VoiceSheetState extends State<_VoiceSheet> {
     _pauseSubmitTimer?.cancel();
     widget.onCaptureFailure?.call();
     final l10n = AppLocalizations.of(context)!;
+    final isHindi = widget.languageCode.startsWith('hi');
+    final isInsecureLanHttp =
+        kIsWeb &&
+        Uri.base.scheme == 'http' &&
+        Uri.base.host != 'localhost' &&
+        Uri.base.host != '127.0.0.1';
     setState(() {
       failedAttempts += 1;
       sessionState = failedAttempts >= widget.config.maxFailuresBeforeManual
           ? VoiceSessionState.manual
           : VoiceSessionState.failed;
-      error = reason == DailyVoiceQuotaExceeded.code
-          ? l10n.voiceDailyQuota
-          : l10n.speechUnavailableError;
+      _showOpenSettings = reason == 'permanently_denied' && !kIsWeb;
+      error = switch (reason) {
+        DailyVoiceQuotaExceeded.code => l10n.voiceDailyQuota,
+        'insecure_context_web' =>
+          isHindi
+              ? 'माइक के लिए HTTPS लिंक खोलें या Android ऐप इस्तेमाल करें — नीचे टाइप करें।'
+              : 'Open the HTTPS link or use the Android app. You can also type below.',
+        'permission_denied' when isInsecureLanHttp =>
+          isHindi
+              ? 'माइक के लिए HTTPS लिंक खोलें या Android ऐप इस्तेमाल करें — नीचे टाइप करें।'
+              : 'Open the HTTPS link or use the Android app. You can also type below.',
+        'permanently_denied' =>
+          kIsWeb
+              ? (isHindi
+                    ? 'ब्राउज़र में माइक ब्लॉक है। साइट सेटिंग्स से माइक चालू करें या नीचे टाइप करें।'
+                    : 'Microphone is blocked in browser settings. Allow mic access or type below.')
+              : (isHindi
+                    ? 'माइक्रोफ़ोन अनुमति स्थायी रूप से बंद है। सेटिंग्स खोलकर अनुमति दें या नीचे टाइप करें।'
+                    : 'Microphone permission is blocked. Open settings to enable it, or type below.'),
+        'busy_other_app' =>
+          isHindi
+              ? 'कोई अन्य ऐप माइक इस्तेमाल कर रहा है। उसे बंद करें या नीचे टाइप करें।'
+              : 'Another app is using the microphone. Close it and try again, or type below.',
+        'unavailable_no_hardware' =>
+          isHindi ? 'इस डिवाइस पर माइक उपलब्ध नहीं है। नीचे टाइप करके लिखें।' : 'No working microphone is available on this device. Type below instead.',
+        'unknown_mic_error' =>
+          isHindi
+              ? 'माइक्रोफ़ोन शुरू नहीं हो सका। दोबारा कोशिश करें या नीचे टाइप करें।'
+              : 'Could not access the microphone. Try again or type below.',
+        _ => l10n.speechUnavailableError,
+      };
     });
   }
 
@@ -353,7 +429,28 @@ class _VoiceSheetState extends State<_VoiceSheet> {
               if (error != null)
                 Padding(
                   padding: const EdgeInsets.symmetric(vertical: 8),
-                  child: Text(error!),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(error!),
+                      if (_showOpenSettings) ...[
+                        const SizedBox(height: 6),
+                        OutlinedButton.icon(
+                          onPressed: () async {
+                            final opener =
+                                widget.openSettings ?? openAppSettings;
+                            await opener();
+                          },
+                          icon: const Icon(Icons.settings_outlined, size: 18),
+                          label: Text(
+                            widget.languageCode.startsWith('hi')
+                                ? 'सेटिंग्स खोलें'
+                                : 'Open settings',
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
                 ),
               const SizedBox(height: 12),
               TextField(

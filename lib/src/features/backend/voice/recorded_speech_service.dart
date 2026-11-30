@@ -1,10 +1,13 @@
 import 'dart:async';
 import 'dart:typed_data';
 
+import 'package:flutter/foundation.dart';
 import 'package:record/record.dart';
 
 import '../../../core/contracts/contracts.dart';
 import '../../../core/repositories/repositories.dart';
+import 'browser_mic_permission.dart';
+import 'mic_permission_classifier.dart';
 import 'supabase_voice_transport.dart';
 
 class SupabaseAudioTranscription implements AudioTranscriptionService {
@@ -50,11 +53,33 @@ class RecordedSpeechService
         SpeechCaptureService,
         FinalTranscriptCapture,
         MicrophonePermissionRequester {
-  RecordedSpeechService(this._transcription, this._fallback);
+  RecordedSpeechService(
+    this._transcription,
+    this._fallback, {
+    AudioRecorder? initialRecorder,
+    this.isWeb = kIsWeb,
+    Future<MicrophonePermissionStatus> Function()? checkBrowserPermission,
+    Future<MicrophonePermissionStatus> Function()? requestBrowserPermission,
+    Future<MicrophonePermissionStatus?> Function()? checkNativePermission,
+    Future<MicrophonePermissionStatus?> Function()? requestNativePermission,
+  }) : _recorder = initialRecorder,
+       _checkBrowserPermission =
+           checkBrowserPermission ?? checkBrowserMicPermission,
+       _requestBrowserPermission =
+           requestBrowserPermission ?? requestBrowserMicPermission,
+       _checkNativePermission =
+           checkNativePermission ?? nativeCheckMicrophonePermission,
+       _requestNativePermission =
+           requestNativePermission ?? nativeRequestMicrophonePermission;
 
   static const _maxBytes = 25 * 16000 * 2;
   final AudioTranscriptionService _transcription;
   final SpeechCaptureService _fallback;
+  final bool isWeb;
+  final Future<MicrophonePermissionStatus> Function() _checkBrowserPermission;
+  final Future<MicrophonePermissionStatus> Function() _requestBrowserPermission;
+  final Future<MicrophonePermissionStatus?> Function() _checkNativePermission;
+  final Future<MicrophonePermissionStatus?> Function() _requestNativePermission;
   AudioRecorder? _recorder;
   Future<void>? _closing;
   Future<void> get _ready => _closing ?? Future.value();
@@ -82,25 +107,48 @@ class RecordedSpeechService
 
   @override
   Future<MicrophonePermissionStatus> checkPermission() async {
+    if (isWeb) {
+      return _checkBrowserPermission();
+    }
+    final nativeStatus = await _checkNativePermission();
+    if (nativeStatus != null) return nativeStatus;
     try {
       return (await (_recorder ??= AudioRecorder()).hasPermission(
             request: false,
           ))
           ? MicrophonePermissionStatus.granted
           : MicrophonePermissionStatus.denied;
-    } catch (_) {
-      return MicrophonePermissionStatus.unavailable;
+    } catch (error, stackTrace) {
+      return classifyMicrophoneException(
+        error,
+        stackTrace,
+        source: 'RecordedSpeechService.checkPermission',
+        isWeb: false,
+      );
     }
   }
 
   @override
   Future<MicrophonePermissionStatus> requestPermission() async {
+    if (isWeb) {
+      return _requestBrowserPermission();
+    }
+    final nativeStatus = await _requestNativePermission();
+    if (nativeStatus != null &&
+        nativeStatus != MicrophonePermissionStatus.granted) {
+      return nativeStatus;
+    }
     try {
-      return (await (_recorder ??= AudioRecorder()).hasPermission())
-          ? MicrophonePermissionStatus.granted
-          : MicrophonePermissionStatus.denied;
-    } catch (_) {
-      return MicrophonePermissionStatus.unavailable;
+      final granted = await (_recorder ??= AudioRecorder()).hasPermission();
+      if (granted) return MicrophonePermissionStatus.granted;
+      return nativeStatus ?? MicrophonePermissionStatus.denied;
+    } catch (error, stackTrace) {
+      return classifyMicrophoneException(
+        error,
+        stackTrace,
+        source: 'RecordedSpeechService.requestPermission',
+        isWeb: false,
+      );
     }
   }
 
@@ -138,19 +186,42 @@ class RecordedSpeechService
       if (generation != _generation) await _fallback.cancel();
       return;
     }
-    final recorder = _recorder ??= AudioRecorder();
-    if (!await recorder.hasPermission()) {
-      if (generation == _generation) onError('permission_denied');
-      return;
+    var permission = await checkPermission();
+    if (permission != MicrophonePermissionStatus.granted) {
+      permission = await requestPermission();
     }
     if (generation != _generation) return;
-    final stream = await recorder.startStream(
-      const RecordConfig(
-        encoder: AudioEncoder.pcm16bits,
-        sampleRate: 16000,
-        numChannels: 1,
-      ),
-    );
+    if (permission != MicrophonePermissionStatus.granted) {
+      onError(micErrorCodeForStatus(permission) ?? 'permission_denied');
+      return;
+    }
+    final recorder = _recorder ??= AudioRecorder();
+    final Stream<Uint8List> stream;
+    try {
+      stream = await recorder.startStream(
+        const RecordConfig(
+          encoder: AudioEncoder.pcm16bits,
+          sampleRate: 16000,
+          numChannels: 1,
+        ),
+      );
+    } catch (error, stackTrace) {
+      final classified = classifyMicrophoneException(
+        error,
+        stackTrace,
+        source: 'RecordedSpeechService.startStream',
+        isWeb: isWeb,
+        isSecureContext: isBrowserSecureContext,
+      );
+      if (generation == _generation) {
+        onError(
+          classified == MicrophonePermissionStatus.unknown
+              ? 'recording_failed'
+              : micErrorCodeForStatus(classified),
+        );
+      }
+      return;
+    }
     if (generation != _generation) {
       await recorder.cancel();
       return;
@@ -215,7 +286,12 @@ class RecordedSpeechService
       if (generation == _generation) {
         callbacks.onError(DailyVoiceQuotaExceeded.code);
       }
-    } catch (_) {
+    } catch (error, stackTrace) {
+      if (kDebugMode) {
+        debugPrint(
+          '[RecordedSpeechService.transcribe] ${error.runtimeType}: $error\n$stackTrace',
+        );
+      }
       if (generation == _generation) callbacks.onError('transcription_failed');
     } finally {
       if (generation == _generation) callbacks.onListeningChanged(false);
