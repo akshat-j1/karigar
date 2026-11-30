@@ -181,6 +181,17 @@ const normalized = (text: string) =>
   text.normalize("NFC").toLowerCase()
     .replace(/[०-९]/g, (digit) => String(digit.charCodeAt(0) - 0x966));
 
+const orderWord = /\borders?\b|ऑर्डर|आर्डर|आडर/u;
+const salesWord = /sales|revenue|earnings|बिक्री|कमाई|\bkam(?:a)?ai\b/u;
+const monthlyPeriod = /\bmonth(?:ly)?\b|\bis{1,2}\s+mah(?:i|ee)n[ae]\b|इस\s+(?:महीन[ेा]|माह)|सितंबर|september/u;
+
+function navigationText(input: string): string {
+  return normalized(input)
+    .replace(/^(?:(?:अरे|भैया|यार|bhaiya|yaar|please)[\s,]+)+/iu, "")
+    .replace(/(?:[\s,]+(?:अरे|भैया|यार|ज़रा|जरा|ना|bhaiya|yaar|zara|please|na))+[.!?।]?$/iu, "")
+    .trim();
+}
+
 export function spokenNumbers(input: string): number[] {
   const text = normalized(input).replace(
     /\s+(?:कर\s+दो|kar\s+do)(?:\s+(?:ना|na|please))?[.!।!?]?$/u,
@@ -268,7 +279,7 @@ export function parseOrderTransitionStatus(
   if (/(?:भेज\s*दिया|भेज\s*दो|shipped|\bship\b|dispatch)/u.test(text)) {
     return "shipped";
   }
-  if (/(?:पैक\s*(?:करो|हो\s*गया|किया)|packed|\bpack\b)/u.test(text)) {
+  if (/(?:पैक\s*(?:कर\s*(?:दो|दिया)|करो|हो\s*गया|किया)|packed|\bpack\b)/u.test(text)) {
     return "packed";
   }
   if (/(?:डिलीवर|पहुंच|delivered|\bdeliver\b)/u.test(text)) {
@@ -300,7 +311,7 @@ export function fallbackOrderTransition(
 
 export function fallbackDestination(input: string): NavigationMatch | null {
   const raw = input.normalize("NFC").trim();
-  const text = normalized(raw);
+  const text = navigationText(raw);
   if (/(?:admin|एडमिन|moderation\s*queue)/iu.test(text)) return null;
   if (/^(?:वापस|पीछे)(?:\s*(?:जाओ|चलो))?[.!।]?$|\bgo\s*back\b|^back$/iu.test(text)) {
     return { destination: "back" };
@@ -315,7 +326,7 @@ export function fallbackDestination(input: string): NavigationMatch | null {
     return { destination: "home" };
   }
   if (
-    /(?:स्टॉक|इन्वेंटरी|inventory|stock)\s*(?:खोलो|दिखाओ|पेज)|(?:open|show|go\s*to)\s*(?:stock|inventory)/iu
+    /(?:स्टॉ?क|इन्वेंटरी|inventory|stock)\s*(?:खोलो|खोल\s*दो|दिखाओ|पेज|khol(?:o|\s+do))|(?:open|show|go\s*to)\s*(?:stock|inventory)/iu
       .test(text)
   ) {
     return { destination: "stock" };
@@ -327,11 +338,11 @@ export function fallbackDestination(input: string): NavigationMatch | null {
   if (khataCustomer) {
     return { destination: "khata", customer: khataCustomer.trim() };
   }
-  if (/(?:खाता|बही\s*खाता)\s*(?:खोलो|दिखाओ)|(?:open|show)\s*khata\b/iu.test(text)) {
+  if (/(?:खात[ाे]|बही\s*खाता)\s*(?:वाला\s*पेज\s*)?(?:खोलो|दिखाओ|दिखा\s*दो)|(?:open|show)\s*khata\b/iu.test(text)) {
     return { destination: "khata" };
   }
   if (
-    /(?:कमाई|बिक्री)\s*(?:खोलो|पेज)|(?:open|show)\s*(?:earnings|sales)\s*(?:page|screen)?/iu
+    /(?:कमाई|बिक्री)\s*(?:खोलो|पेज)|(?:open|show|take\s+me\s+to)\s+(?:the\s+)?(?:earnings|sales)(?:\s+(?:page|screen))?[.!?]?$/iu
       .test(text)
   ) {
     return { destination: "earnings" };
@@ -339,7 +350,7 @@ export function fallbackDestination(input: string): NavigationMatch | null {
   if (/(?:सत्यापन|वेरिफिकेशन|verification)\s*(?:खोलो|पेज)|(?:open|go\s*to)\s*verification/iu.test(text)) {
     return { destination: "verification" };
   }
-  if (/दुकान\s*(?:सेटिंग्स|संपादित|बदलो|पेज)|shop\s*settings|edit\s*shop(?!\s*name)|open\s*shop\s*settings/iu.test(text)) {
+  if (/दुकान\s*(?:सेटिंग्स|संपादित|बदलो|पेज)|shop\s*(?:ki\s+)?settings|edit\s*shop(?!\s*name)/iu.test(text)) {
     return { destination: "shopSettings" };
   }
   if (/फोटो\s*(?:कोच|लो|खींचो|खोलो)|photo\s*coach|open\s*camera|take\s*(?:a\s*)?product\s*photo/iu.test(text)) {
@@ -351,7 +362,7 @@ export function fallbackDestination(input: string): NavigationMatch | null {
   if (/(?:मदद|help)\s*(?:खोलो|पेज)|open\s*help/iu.test(text)) {
     return { destination: "help" };
   }
-  if (/आज\s*के\s*ऑर्डर\s*(?:दिखाओ|खोलो)|(?:open|show)\s*today(?:'s)?\s*orders/iu.test(text)) {
+  if (/(?:आज\s*के\s*(?:ऑर्डर|आर्डर|आडर)\s*(?:दिखाओ|खोलो)|aaj\s+ke\s+orders?\s+dikha(?:o|\s+do))|(?:open|show)\s*today(?:'s)?\s*orders/iu.test(text)) {
     return { destination: "orders", period: "today" };
   }
   const orderDetail = text.match(
@@ -364,7 +375,7 @@ export function fallbackDestination(input: string): NavigationMatch | null {
     }
   }
   if (
-    /(?:प्रोडक्ट|उत्पाद)\s*(?:जोड़ने\s*वाला\s*)?(?:पेज|एडिटर)\s*(?:खोलो|बनाओ)|(?:उत्पाद|प्रोडक्ट)\s*(?:संपादित|एडिट)\s*करो|open\s*product\s*editor|edit\s*product\b/iu
+    /(?:प्रोडक्ट|उत्पाद)\s*(?:जोड़ने\s*वाला\s*)?(?:पेज|एडिटर)\s*(?:खोलो|बनाओ)|(?:उत्पाद|प्रोडक्ट)\s*(?:संपादित|एडिट)\s*करो|open\s*product\s*editor|edit\s*product\b|open\s+(?:the\s+)?(?:listing editor|(?:page|screen)\s+for\s+editing\s+listings)/iu
       .test(text)
   ) {
     const product = raw.match(/(?:edit\s*product|उत्पाद\s*संपादित\s*करो)\s+(.+)/iu)?.[1]?.trim();
@@ -415,18 +426,18 @@ export function fallbackIntent(input: string): Intent {
   }
   if (fallbackDestination(input)) return "navigate";
   if (/cancelled order|cancellation|रद्द/.test(text)) return "showOrders";
-  if (/hello|hi\b|namaste|नमस्ते|मदद|help|क्या कर सकते हो|what can you do/.test(text)) {
+  if (/\b(?:hello|hi|namaste|help)\b|नमस्ते|मदद|क्या कर सकते हो|what can you do/.test(text)) {
     return "help";
   }
   if (/verify|verification|approved|सत्यापन/.test(text)) {
     return "verificationStatus";
   }
   if (
-    /new shop|create.*shop|open a shop|shop banao|dukaan (banao|kholo)|दुकान (बना|खोल)|नई दुकान/
+    /new shop|create.*shop|open a shop|shop banao|dukaan (banao|kholo|shuru)|दुकान (बना|खोल|शुरू)|नई दुकान/
       .test(text)
   ) return "createShop";
   if (
-    /new product|add.*product|create.*product|product (banao|jodo|add)|naya product|नया उत्पाद|उत्पाद जोड़|प्रोडक्ट जोड़/
+    /new product|add.*product|create.*product|product (banao|jodo|add)|naya product|नया उत्पाद|उत्पाद जोड़|प्रोडक्ट जोड़|(?:नया|नयी|नई)\s+(?:सामान|चीज़?)\s+लिस्ट|\blist\s+(?:a|another|new)\b.*\b(?:item|craft|product)\b/
       .test(text)
   ) return "createProduct";
   const explicitPrice = /\b(?:change|set|update)\b[^\n]*\bprice\b|कीमत|भाव|दाम/
@@ -441,8 +452,8 @@ export function fallbackIntent(input: string): Intent {
   ) {
     return "createProduct";
   }
-  if (/low stock|kam stock|कम स्टॉक|running low/.test(text)) return "lowStock";
-  if (/quantity\s*:|मात्रा\s*:|चार का स्टॉक|stock only|स्टॉक/.test(text)) {
+  if (/low stock|kam stock|कम स्टॉक|running low|nearly out of stock/.test(text)) return "lowStock";
+  if (/quantity\s*:|मात्रा\s*:|stock only|स्टॉ?क/.test(text)) {
     return "updateStock";
   }
   if (/नीला कटोरा|हरा कटोरा|green bowl|bowl or vase/.test(text)) {
@@ -451,19 +462,17 @@ export function fallbackIntent(input: string): Intent {
   if (/top product|best seller|सबसे.*(?:बेच|बिक)|top selling/.test(text)) {
     return "topProducts";
   }
-  const monthly = /monthly|this month|is mahine|इस महीने|month|सितंबर|september/
-    .test(text);
-  if (/outstanding|received|money|paise|पैसा|baki|बकाया|udhaar/.test(text)) {
+  const monthly = monthlyPeriod.test(text);
+  if (/(?:record|log|note)\b.*\b(?:payment|receipt)\b|राशि\s*:|amount\s*:|(?:mila|मिला).*(?:note\s+kar|लिख\s*लो)/u.test(text)) return "recordPayment";
+  if (/(?:receivable|owes)|(?:उधार|udhaar).*(?:लिख|जोड़|likh|jod)/u.test(text)) return "recordReceivable";
+  if (/outstanding|received|money|paise|पैसा|ba?aki|बाकी|बकाया|udhaar/.test(text)) {
     return "sellerMoney";
   }
-  if (monthly && /sales|revenue|earnings|बिक्री|कमाई/.test(text)) {
+  if (monthly && salesWord.test(text)) {
     return "monthlySales";
   }
-  if (monthly && /order|ऑर्डर|आर्डर/.test(text)) return "monthlyOrders";
-  if (/amount\s*:|राशि\s*:/.test(text)) return "recordPayment";
-  if (
-    /earnings|revenue|sales today|sales हुई|sales|kamai|कमाई|बिक्री/.test(text)
-  ) {
+  if (monthly && orderWord.test(text)) return "monthlyOrders";
+  if (salesWord.test(text)) {
     return "todayEarnings";
   }
   if (/saved|सेव|पसंदीदा/.test(text)) return "openSaved";
@@ -472,7 +481,7 @@ export function fallbackIntent(input: string): Intent {
       text,
     )
   ) return "showProducts";
-  if (/price|कीमत|भाव|दाम/.test(text)) return "updateProductPrice";
+  if (/price|कीमत|भाव|दाम|\bkeemat\b/.test(text)) return "updateProductPrice";
   if (/stock|स्टॉक/.test(text)) return "updateStock";
   if (/record (a )?payment|paid|भुगतान|चुका|chuka/.test(text)) {
     return "recordPayment";
@@ -480,7 +489,7 @@ export function fallbackIntent(input: string): Intent {
   if (/receivable|owes|khata|उधार|बकाया|udhaar|baaki/.test(text)) {
     return "recordReceivable";
   }
-  if (!/order|ऑर्डर|आर्डर/.test(text)) return "unknown";
+  if (!orderWord.test(text)) return "unknown";
   return /today|aaj|आज|kitne|कितने|how many/.test(text)
     ? "todayOrders"
     : "showOrders";

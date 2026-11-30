@@ -25,25 +25,26 @@ PHASE7_MIGRATIONS = {
     "20261130000100": "ai_usage_input_path",
     "20261130000200": "seller_voice_nav_and_draft_delete",
     "20261130000300": "saathi_write_audit",
+    "20261130000400": "draft_photo_cleanup",
 }
 
 VERIFY_SQL = """
 select
-  (select count(*) = 3 and bool_and(relrowsecurity)
+  (select count(*) = 4 and bool_and(relrowsecurity)
    from pg_class where relnamespace = 'public'::regnamespace and relname in
-   ('saathi_audit_log','ai_usage_events','voice_daily_quota')) as tables_ok,
-  (select count(*) = 9 and bool_and(prosecdef and
+   ('saathi_audit_log','ai_usage_events','voice_daily_quota','draft_photo_cleanup')) as tables_ok,
+  (select count(*) = 10 and bool_and(prosecdef and
      exists(select 1 from unnest(proconfig) entry where entry like 'search_path=%')
      and not has_function_privilege('anon', oid, 'EXECUTE'))
    from pg_proc where pronamespace = 'public'::regnamespace and proname in
    ('seller_orders_summary','seller_sales_summary','seller_money_summary','seller_low_stock',
     'seller_top_products','ai_task_summary','cancel_pending_voice_action','execute_voice_action',
-    'seller_delete_draft_product')) as rpc_ok,
-  (select count(*) = 1 and bool_and(not prosecdef and
+    'seller_delete_draft_product','seller_finish_draft_photo_cleanup')) as rpc_ok,
+  (select count(*) = 2 and bool_and(not prosecdef and
      not has_function_privilege('anon', oid, 'EXECUTE') and
      has_function_privilege('authenticated', oid, 'EXECUTE'))
    from pg_proc where pronamespace = 'public'::regnamespace and
-     proname = 'seller_voice_order_reference') as order_ref_ok
+     proname in ('seller_voice_order_reference','seller_draft_photo_paths')) as order_ref_ok
 """
 
 
