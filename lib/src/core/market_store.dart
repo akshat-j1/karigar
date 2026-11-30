@@ -1039,7 +1039,7 @@ class MarketStore extends ChangeNotifier {
     if (!live.moderationStatus.isPubliclyVisible || live.stockCount <= 0) {
       throw StateError('Product unavailable');
     }
-    if (quantity > live.stockCount) {
+    if (quantity > live.stockCount && quantity >= existing.quantity) {
       throw StateError('Insufficient stock');
     }
     final next = Cart(

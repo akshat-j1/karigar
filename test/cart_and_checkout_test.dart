@@ -63,6 +63,31 @@ class _FlakySaveCartRepository extends LocalCartRepository {
 }
 
 void main() {
+  test(
+    'cart quantity can be reduced after stock drops below the cart quantity',
+    () async {
+      SharedPreferences.setMockInitialValues({});
+      final prefs = await SharedPreferences.getInstance();
+      final catalogRepo = LocalCatalogRepository();
+      final store = MarketStore(prefs, catalogRepository: catalogRepo);
+      addTearDown(store.dispose);
+      final product = store.publicCatalog.firstWhere(
+        (item) => item.stockCount >= 5,
+      );
+      await store.addToCart(product, quantity: 5);
+      await catalogRepo.saveSellerProduct(product.copyWith(stockCount: 2));
+      await store.updateCartQuantity(product.id, 4);
+      expect(store.cart.items.single.quantity, 4);
+      await expectLater(
+        store.updateCartQuantity(product.id, 5),
+        throwsStateError,
+      );
+      expect((await store.checkoutCart()).orders, isEmpty);
+      await store.updateCartQuantity(product.id, 2);
+      expect(store.cart.items.single.quantity, 2);
+    },
+  );
+
   group('LocalCartRepository persistence and validation', () {
     test(
       'persists cart across restarts and skips malformed or sold-out rows',
