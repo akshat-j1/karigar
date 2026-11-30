@@ -116,7 +116,10 @@ class _SellerHomeState extends State<SellerHome> {
   }
 
   void _startHoldToTalk() {
-    if (_voiceBusy) return;
+    if (_voiceBusy ||
+        _saathiState == VoiceSessionState.speaking ||
+        _pushToTalk?.isActive == true)
+      return;
     _unlockAudioOnGesture();
     _pushToTalk?.dispose();
     _pushToTalk = PushToTalkController(
@@ -341,7 +344,10 @@ class _SellerHomeState extends State<SellerHome> {
     ValueChanged<VoiceSessionState>? onStateChanged,
     Future<bool> Function(SellerNavigationTarget target)? onLocalNavigate,
   }) async {
-    if (_voiceBusy) return;
+    if (_voiceBusy ||
+        _saathiState == VoiceSessionState.speaking ||
+        _pushToTalk?.isActive == true)
+      return;
     _unlockAudioOnGesture();
     final l10n = AppLocalizations.of(context)!;
     const limits = VoiceSessionConfig();

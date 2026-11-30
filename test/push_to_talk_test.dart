@@ -19,6 +19,7 @@ class _FakeHoldSpeechService
   bool requestedPermission = false;
   bool started = false;
   bool stopped = false;
+  int cancelled = 0;
   void Function(String)? _onTranscript;
   void Function(bool)? _onListeningChanged;
 
@@ -67,7 +68,7 @@ class _FakeHoldSpeechService
   }
 
   @override
-  Future<void> cancel() async {}
+  Future<void> cancel() async => cancelled++;
 }
 
 class _SlowAsyncSpeechService extends _FakeHoldSpeechService {
@@ -95,6 +96,53 @@ class _SlowAsyncSpeechService extends _FakeHoldSpeechService {
 }
 
 void main() {
+  testWidgets(
+    'double start is ignored and backgrounding cancels an active hold',
+    (tester) async {
+      final speech = _FakeHoldSpeechService();
+      final states = <VoiceSessionState>[];
+      var submitted = false;
+      late PushToTalkController controller;
+      await tester.pumpWidget(
+        MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Builder(
+            builder: (context) {
+              controller = PushToTalkController(
+                context: context,
+                speechService: speech,
+                languageCode: 'en',
+                onStateChanged: states.add,
+                onResult: (_) async {
+                  submitted = true;
+                },
+              );
+              return const Scaffold();
+            },
+          ),
+        ),
+      );
+      addTearDown(() {
+        controller.dispose();
+        tester.binding.handleAppLifecycleStateChanged(
+          AppLifecycleState.resumed,
+        );
+      });
+      await Future.wait([controller.startHold(), controller.startHold()]);
+      await tester.pump();
+      expect(states, [VoiceSessionState.listening]);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+      expect(controller.isActive, isFalse);
+      expect(speech.cancelled, 1);
+      expect(states.last, VoiceSessionState.idle);
+      await controller.endHold();
+      expect(submitted, isFalse);
+    },
+  );
+
   testWidgets(
     'long-press mic starts capture, release shows preview, confirm submits result',
     (tester) async {

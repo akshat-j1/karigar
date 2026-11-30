@@ -99,6 +99,8 @@ class _VoiceSheetState extends State<_VoiceSheet> {
   late bool _autoSubmitOnPause = widget.config.autoSubmitOnPause;
   Timer? _handsFreeStop;
   Timer? _pauseSubmitTimer;
+  late final AppLifecycleListener _lifecycle;
+  int _captureGeneration = 0;
 
   bool get _micSupported =>
       LanguageCapabilities.supportsVoiceCapture(widget.languageCode);
@@ -106,12 +108,34 @@ class _VoiceSheetState extends State<_VoiceSheet> {
   @override
   void initState() {
     super.initState();
+    _lifecycle = AppLifecycleListener(onHide: _cancelOnBackground);
     autoListen = widget.config.handsFreeEnabled && _micSupported;
     if (autoListen) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) useMicrophone();
       });
     }
+  }
+
+  void _cancelOnBackground() {
+    _pauseSubmitTimer?.cancel();
+    if (_submitted ||
+        sessionState != VoiceSessionState.listening &&
+            sessionState != VoiceSessionState.processing)
+      return;
+    ++_captureGeneration;
+    _handsFreeStop?.cancel();
+    setState(() {
+      autoListen = false;
+      busy = false;
+      sessionState = VoiceSessionState.idle;
+    });
+    unawaited(
+      widget.speechService.cancel().catchError((Object error) {
+        if (kDebugMode)
+          debugPrint('Voice input cancellation failed (${error.runtimeType})');
+      }),
+    );
   }
 
   void _schedulePauseSubmit() {
@@ -146,7 +170,9 @@ class _VoiceSheetState extends State<_VoiceSheet> {
       setState(() => busy = true);
       try {
         await widget.speechService.stopListening();
-      } catch (_) {
+      } catch (error) {
+        if (kDebugMode)
+          debugPrint('Voice input could not stop (${error.runtimeType})');
         showError();
       } finally {
         if (mounted) {
@@ -161,6 +187,9 @@ class _VoiceSheetState extends State<_VoiceSheet> {
       return;
     }
 
+    final generation = ++_captureGeneration;
+    bool isCurrent() =>
+        mounted && generation == _captureGeneration && !_submitted;
     setState(() {
       busy = true;
       error = null;
@@ -174,13 +203,14 @@ class _VoiceSheetState extends State<_VoiceSheet> {
       final service = widget.speechService;
       if (service is MicrophonePermissionRequester) {
         var permission = await service.checkPermission();
+        if (!isCurrent()) return;
         if (permission != MicrophonePermissionStatus.granted &&
             permission != MicrophonePermissionStatus.permanentlyDenied &&
             permission != MicrophonePermissionStatus.insecureContextWeb) {
           permission = await (service as MicrophonePermissionRequester)
               .requestPermission();
         }
-        if (!mounted) return;
+        if (!isCurrent()) return;
         if (permission != MicrophonePermissionStatus.granted) {
           final code = switch (permission) {
             MicrophonePermissionStatus.permanentlyDenied =>
@@ -200,11 +230,11 @@ class _VoiceSheetState extends State<_VoiceSheet> {
       await service.startListening(
         languageCode: widget.languageCode,
         onTranscript: (transcript) {
-          if (!mounted || typedInput) return;
+          if (!isCurrent() || typedInput) return;
           final cleaned = transcript.trim();
           if (cleaned == 'बस' || cleaned.toLowerCase() == 'bas') {
             autoListen = false;
-            unawaited(widget.speechService.stopListening());
+            _submitted = true;
             Navigator.pop(context);
             return;
           }
@@ -213,14 +243,20 @@ class _VoiceSheetState extends State<_VoiceSheet> {
           failedAttempts = 0;
         },
         onListeningChanged: (listening) {
-          if (!mounted) return;
+          if (!isCurrent()) return;
           _handsFreeStop?.cancel();
           if (listening && autoListen) {
             _handsFreeStop = Timer(const Duration(seconds: 8), () {
-              if (mounted) {
+              if (isCurrent()) {
                 unawaited(
-                  widget.speechService.stopListening().catchError((Object _) {
-                    showError();
+                  widget.speechService.stopListening().catchError((
+                    Object error,
+                  ) {
+                    if (kDebugMode)
+                      debugPrint(
+                        'Voice input timeout stop failed (${error.runtimeType})',
+                      );
+                    if (isCurrent()) showError();
                   }),
                 );
               }
@@ -244,7 +280,9 @@ class _VoiceSheetState extends State<_VoiceSheet> {
             submit();
           }
         },
-        onError: showError,
+        onError: (reason) {
+          if (isCurrent()) showError(reason);
+        },
       );
     } catch (error, stackTrace) {
       if (kDebugMode) {
@@ -252,9 +290,9 @@ class _VoiceSheetState extends State<_VoiceSheet> {
           '[VoiceSheet.useMicrophone] ${error.runtimeType}: $error\n$stackTrace',
         );
       }
-      showError();
+      if (isCurrent()) showError();
     } finally {
-      if (mounted) setState(() => busy = false);
+      if (isCurrent()) setState(() => busy = false);
     }
   }
 
@@ -324,6 +362,7 @@ class _VoiceSheetState extends State<_VoiceSheet> {
 
   @override
   void dispose() {
+    _lifecycle.dispose();
     _handsFreeStop?.cancel();
     _pauseSubmitTimer?.cancel();
     unawaited(widget.speechService.cancel().catchError((Object _) {}));

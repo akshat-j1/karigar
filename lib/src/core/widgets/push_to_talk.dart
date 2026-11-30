@@ -91,7 +91,9 @@ class PushToTalkController {
     this.onErrorMessage,
     this.onStateChanged,
     Future<bool> Function()? openSettings,
-  }) : _openSettings = openSettings ?? openAppSettings;
+  }) : _openSettings = openSettings ?? openAppSettings {
+    _lifecycle = AppLifecycleListener(onHide: _cancelOnBackground);
+  }
 
   final BuildContext context;
   final SpeechCaptureService speechService;
@@ -100,6 +102,7 @@ class PushToTalkController {
   final void Function(String message)? onErrorMessage;
   final ValueChanged<VoiceSessionState>? onStateChanged;
   final Future<bool> Function() _openSettings;
+  late final AppLifecycleListener _lifecycle;
 
   OverlayEntry? _overlay;
   final ValueNotifier<_HoldOverlayState> _overlayState = ValueNotifier(
@@ -114,6 +117,7 @@ class PushToTalkController {
   String _transcript = '';
   String? _errorReason;
   Completer<void>? _doneCompleter;
+  int _captureGeneration = 0;
 
   bool get isActive => _active;
 
@@ -135,6 +139,7 @@ class PushToTalkController {
     }
 
     _active = true;
+    final generation = ++_captureGeneration;
     _handledPermissionFailure = false;
     _isListening = false;
     _releaseRequested = false;
@@ -154,6 +159,7 @@ class PushToTalkController {
       permission = MicrophonePermissionStatus.unknown;
     }
 
+    if (generation != _captureGeneration) return;
     if (!context.mounted || _disposed) {
       _active = false;
       _completeDone();
@@ -181,10 +187,12 @@ class PushToTalkController {
       await speechService.startListening(
         languageCode: languageCode,
         onTranscript: (text) {
+          if (generation != _captureGeneration || _disposed) return;
           _transcript = text;
           _updateOverlay(_overlayState.value.copyWith(partialTranscript: text));
         },
         onListeningChanged: (listening) {
+          if (generation != _captureGeneration || _disposed) return;
           _isListening = listening;
           if (listening && _releaseRequested) {
             unawaited(_stopAndAwait());
@@ -195,14 +203,19 @@ class PushToTalkController {
           }
         },
         onError: (reason) {
+          if (generation != _captureGeneration || _disposed) return;
           _errorReason = reason ?? 'capture_failed';
           _completeDone();
         },
       );
-      if (_releaseRequested && _isListening) {
+      if (generation == _captureGeneration &&
+          _releaseRequested &&
+          _isListening) {
         await _stopAndAwait();
       }
-    } catch (_) {
+    } catch (error) {
+      if (generation != _captureGeneration || _disposed) return;
+      if (kDebugMode) debugPrint('Hold capture failed (${error.runtimeType})');
       _errorReason = 'capture_failed';
       _completeDone();
     }
@@ -212,6 +225,8 @@ class PushToTalkController {
   /// and opens the transcript preview sheet before running the command.
   Future<void> endHold() async {
     if (!_active || _releaseRequested || _disposed) return;
+    final generation = _captureGeneration;
+    final done = _doneCompleter;
     _releaseRequested = true;
     _updateOverlay(_overlayState.value.copyWith(isTranscribing: true));
     onStateChanged?.call(VoiceSessionState.transcribing);
@@ -221,17 +236,17 @@ class PushToTalkController {
     }
 
     try {
-      await _doneCompleter?.future.timeout(
-        const Duration(seconds: 12),
-        onTimeout: () {},
-      );
+      await done?.future.timeout(const Duration(seconds: 12), onTimeout: () {});
     } finally {
-      _removeOverlay();
-      _active = false;
-      onStateChanged?.call(VoiceSessionState.idle);
+      if (generation == _captureGeneration && !_disposed) {
+        _removeOverlay();
+        _active = false;
+        onStateChanged?.call(VoiceSessionState.idle);
+      }
     }
 
-    if (!context.mounted || _disposed) return;
+    if (!context.mounted || _disposed || generation != _captureGeneration)
+      return;
 
     final captured = _transcript.trim();
     if (captured.isEmpty) {
@@ -295,10 +310,26 @@ class PushToTalkController {
     );
   }
 
+  void _cancelOnBackground() {
+    if (!_active || _disposed) return;
+    ++_captureGeneration;
+    _active = false;
+    _completeDone();
+    _removeOverlay();
+    onStateChanged?.call(VoiceSessionState.idle);
+    unawaited(
+      speechService.cancel().catchError((Object error) {
+        if (kDebugMode)
+          debugPrint('Hold cancellation failed (${error.runtimeType})');
+      }),
+    );
+  }
+
   /// Cancels any active hold session and cleans up overlays.
   void dispose() {
     if (_disposed) return;
     _disposed = true;
+    _lifecycle.dispose();
     _completeDone();
     _removeOverlay();
     _overlayState.dispose();
