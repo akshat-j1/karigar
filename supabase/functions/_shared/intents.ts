@@ -341,60 +341,87 @@ export function fallbackDestination(input: string): NavigationMatch | null {
   const raw = input.normalize("NFC").trim();
   const text = navigationText(raw);
   if (/(?:admin|एडमिन|moderation\s*queue)/iu.test(text)) return null;
-  if (/^(?:वापस|पीछे)(?:\s*(?:जाओ|चलो))?[.!।]?$|\bgo\s*back\b|^back$/iu.test(text)) {
+  if (
+    /^(?:वापस|पीछे|peeche|piche|wapas|vaapas)(?:\s*(?:जाओ|चलो|jao|chalo))?[.!।]?$|\bgo\s*back\b|^back$/iu
+      .test(text)
+  ) {
     return { destination: "back" };
   }
-  if (/^(?:बंद\s*करो|साथी\s*बंद\s*करो|close(?:\s+saathi)?)[.!।]?$/iu.test(text)) {
+  if (/^(?:बंद\s*करो|साथी\s*बंद\s*करो|band\s*karo|close(?:\s+saathi)?)[.!।]?$/iu.test(text)) {
     return { destination: "close" };
   }
   if (
-    /(?:होम|डैशबोर्ड)\s*(?:जाओ|खोलो|दिखाओ)|(?:go|open|back\s+to)\s*(?:home|dashboard)/iu
+    /^(?:home|होम|डैशबोर्ड)(?:\s+(?:screen|page))?[.!।]?$|(?:होम|डैशबोर्ड)\s*(?:जाओ|खोलो|दिखाओ)|(?:home|dashboard)\s*(?:jao|kholo|dikhao)|(?:go|open|back\s+to)\s*(?:home|dashboard)/iu
       .test(text)
   ) {
     return { destination: "home" };
   }
   if (
-    /(?:स्टॉ?क|इन्वेंटरी|inventory|stock)\s*(?:खोलो|खोल\s*दो|दिखाओ|पेज|khol(?:o|\s+do))|(?:open|show|go\s*to)\s*(?:stock|inventory)/iu
+    /(?:स्टॉ?क|इन्वेंटरी|inventory|stock)\s*(?:खोलो|खोल\s*दो|दिखाओ|पेज|khol(?:o|\s+do)|dikha(?:o|\s+do))|(?:open|show|go\s*to)\s*(?:stock|inventory)/iu
       .test(text)
   ) {
     return { destination: "stock" };
   }
   const khataCustomer = raw.match(
-    /^(.+?)\s+का\s+खाता\s*(?:खोलो|दिखाओ)/iu,
+    /^(.+?)\s+(?:का|ka)\s+(?:खाता|khata)\s*(?:खोलो|दिखाओ|kholo|dikhao)/iu,
   )?.[1] ??
     raw.match(/^(?:open|show)\s+(.+?)(?:'s)?\s+khata\b/iu)?.[1];
   if (khataCustomer) {
     return { destination: "khata", customer: khataCustomer.trim() };
   }
-  if (/(?:खात[ाे]|बही\s*खाता)\s*(?:वाला\s*पेज\s*)?(?:खोलो|दिखाओ|दिखा\s*दो)|(?:open|show)\s*khata\b/iu.test(text)) {
+  if (
+    /(?:खात[ाे]|बही\s*खाता|khata)\s*(?:वाला\s*पेज\s*)?(?:खोलो|खोल\s*दो|दिखाओ|दिखा\s*दो|khol(?:o|\s+do)|dikha(?:o|\s+do))|(?:open|show)\s*khata\b/iu
+      .test(text)
+  ) {
     return { destination: "khata" };
   }
   if (
-    /(?:कमाई|बिक्री)\s*(?:खोलो|पेज)|(?:open|show|take\s+me\s+to)\s+(?:the\s+)?(?:earnings|sales)(?:\s+(?:page|screen))?[.!?]?$/iu
+    /(?:कमाई|बिक्री|kamai|kamaai|earnings|sales)\s*(?:खोलो|पेज|kholo|dikhao)|(?:open|show|take\s+me\s+to)\s+(?:the\s+)?(?:earnings|sales)(?:\s+(?:page|screen))?[.!?]?$/iu
       .test(text)
   ) {
     return { destination: "earnings" };
   }
-  if (/(?:सत्यापन|वेरिफिकेशन|verification)\s*(?:खोलो|पेज)|(?:open|go\s*to)\s*verification/iu.test(text)) {
+  if (
+    /(?:सत्यापन|वेरिफिकेशन|satyapan|verification)\s*(?:खोलो|पेज|kholo|dikhao)|(?:open|go\s*to)\s*verification/iu
+      .test(text)
+  ) {
     return { destination: "verification" };
   }
-  if (/दुकान\s*(?:सेटिंग्स|संपादित|बदलो|पेज)|shop\s*(?:ki\s+)?settings|edit\s*shop(?!\s*name)/iu.test(text)) {
+  if (
+    /दुकान\s*(?:सेटिंग्स|संपादित|बदलो|पेज)|(?:shop|duka+n)\s*(?:ki\s+)?(?:settings|edit(?:\s*karo)?)|edit\s*shop(?!\s*name)|(?:duka+n|shop)\s*(?:settings\s*)?(?:kholo|edit\s*karo)/iu
+      .test(text)
+  ) {
     return { destination: "shopSettings" };
   }
-  if (/फोटो\s*(?:कोच|लो|खींचो|खोलो)|photo\s*coach|open\s*camera|take\s*(?:a\s*)?product\s*photo/iu.test(text)) {
+  if (
+    /फोटो\s*(?:कोच|लो|खींचो|खोलो)|photo\s*(?:coach|studio|kholo|dikhao)|photos?\s*kholo|open\s*camera|take\s*(?:a\s*)?product\s*photo/iu
+      .test(text)
+  ) {
     return { destination: "photoCoach" };
   }
-  if (/भाषा\s*(?:बदलो|चुनो|खोलो)|change\s*language|switch\s*language|open\s*language|language\s*settings/iu.test(text)) {
+  if (
+    /भाषा\s*(?:बदलो|चुनो|खोलो)|(?:bhasha|language)\s*(?:badlo|kholo)|(?:change|switch|open)\s*language(?:\s*settings)?/iu
+      .test(text)
+  ) {
     return { destination: "language" };
   }
-  if (/(?:मदद|help)\s*(?:खोलो|पेज)|open\s*help/iu.test(text)) {
+  if (/(?:मदद|help)\s*(?:खोलो|पेज|kholo)|open\s*help/iu.test(text)) {
     return { destination: "help" };
   }
-  if (/(?:आज\s*के\s*(?:ऑर्डर|आर्डर|आडर)\s*(?:दिखाओ|खोलो)|aaj\s+ke\s+orders?\s+dikha(?:o|\s+do))|(?:open|show)\s*today(?:'s)?\s*orders/iu.test(text)) {
+  if (
+    /(?:आज\s*के\s*(?:ऑर्डर|आर्डर|आडर)\s*(?:दिखाओ|खोलो)|aaj\s+ke\s+orders?\s+(?:dikha(?:o|\s+do)|kholo))|(?:open|show)\s*today(?:'s)?\s*orders/iu
+      .test(text)
+  ) {
     return { destination: "orders", period: "today" };
   }
+  if (
+    /(?:ऑर्डर|आर्डर|\borders?)\s*(?:खोलो|khol(?:o|\s+do)|पेज)|open\s*(?:all\s*)?orders/iu
+      .test(text)
+  ) {
+    return { destination: "orders" };
+  }
   const orderDetail = text.match(
-    /(?:ऑर्डर|आर्डर|\border\b)\s*(?:नंबर|number|no\.?)?\s*#?\s*([a-z0-9-]+)\s*(?:खोलो|दिखाओ|डिटेल|details?)|(?:open|show)\s*\border\b\s*#?\s*([a-z0-9-]+)/iu,
+    /(?:ऑर्डर|आर्डर|\border\b)\s*(?:नंबर|number|no\.?)?\s*#?\s*([a-z0-9-]+)\s*(?:खोलो|दिखाओ|डिटेल|details?|kholo|dikhao)|(?:open|show)\s*\border\b\s*#?\s*([a-z0-9-]+)/iu,
   );
   if (orderDetail) {
     const orderRef = orderDetail[1] ?? orderDetail[2];
@@ -403,7 +430,7 @@ export function fallbackDestination(input: string): NavigationMatch | null {
     }
   }
   if (
-    /(?:प्रोडक्ट|उत्पाद)\s*(?:जोड़ने\s*वाला\s*)?(?:पेज|एडिटर)\s*(?:खोलो|बनाओ)|(?:उत्पाद|प्रोडक्ट)\s*(?:संपादित|एडिट)\s*करो|open\s*product\s*editor|edit\s*product\b|open\s+(?:the\s+)?(?:listing editor|(?:page|screen)\s+for\s+editing\s+listings)/iu
+    /(?:प्रोडक्ट|उत्पाद|product)\s*(?:जोड़ने\s*वाला\s*)?(?:पेज|एडिटर|page|editor)\s*(?:खोलो|बनाओ|kholo)|(?:उत्पाद|प्रोडक्ट)\s*(?:संपादित|एडिट)\s*करो|(?:open|add)\s*product\s*(?:editor|page)|edit\s*product\b|open\s+(?:the\s+)?(?:listing editor|(?:page|screen)\s+for\s+editing\s+listings)/iu
       .test(text)
   ) {
     const product = raw.match(/(?:edit\s*product|उत्पाद\s*संपादित\s*करो)\s+(.+)/iu)?.[1]?.trim();
@@ -411,12 +438,12 @@ export function fallbackDestination(input: string): NavigationMatch | null {
   }
   if (spokenNumbers(input).length === 0) {
     const priceEditTarget = raw.match(
-      /^(?:इस\s+)?(.+?)\s+(?:की|का|के|ki|ka)?\s*(?:कीमत|भाव|दाम|price)\s*(?:बदलो|बदलना\s*है|एडिट|edit|change)/iu,
+      /^(?:इस\s+)?(.+?)\s+(?:की|का|के|ki|ka)?\s*(?:कीमत|भाव|दाम|price|keemat)\s*(?:बदलो|बदलना\s*है|एडिट|edit|change|badlo|badalna)/iu,
     )?.[1] ??
       raw.match(/^(?:edit|change)\s+(?:the\s+)?price\s+(?:of|for)\s+(.+)/iu)?.[1];
     if (priceEditTarget) {
       const cleaned = priceEditTarget
-        .replace(/^(?:मेरे|मेरी|this|the)\s+/iu, "")
+        .replace(/^(?:मेरे|मेरी|this|the|arre|bhai|bhaiya)\s+/iu, "")
         .replace(/कटोरे(?=\s|$)/gu, "कटोरा")
         .trim();
       return {
@@ -434,7 +461,10 @@ export function fallbackIntent(input: string): Intent {
   if (/delete.*shop|(?:दुकान).*(?:हटा|मिटा|डिलीट)/u.test(text)) {
     return "deleteShop";
   }
-  if (/approve.*(?:seller|account)|(?:विक्रेता|खाता).*(?:मंज़ूर|मंजूर)/u.test(text)) {
+  if (
+    /approve.*(?:seller|account)|(?:विक्रेता|खाता).*(?:मंज़ूर|मंजूर)|(?:admin\s*panel|admin\s*dashboard|moderation\s*queue)|एडमिन\s*पैनल/iu
+      .test(text)
+  ) {
     return "approveSeller";
   }
   if (/publish.*(?:restricted|banned|unapproved)/u.test(text)) {
@@ -462,7 +492,7 @@ export function fallbackIntent(input: string): Intent {
     /new product|add.*product|create.*product|product (banao|jodo|add)|naya product|नया उत्पाद|उत्पाद जोड़|प्रोडक्ट जोड़|(?:नया|नयी|नई)\s+(?:सामान|चीज़?)\s+लिस्ट|\blist\s+(?:a|another|new)\b.*\b(?:item|craft|product)\b/
       .test(text)
   ) return "createProduct";
-  if (/\b(?:hello|hi|namaste|help)\b|नमस्ते|मदद|क्या कर सकते हो|what can you do/.test(text)) {
+  if (/\b(?:hello|hi|namaste|help|madad)\b|नमस्ते|मदद|क्या कर सकते हो|what can you do/.test(text)) {
     return "help";
   }
   if (/verify|verification|approved|सत्यापन/.test(text)) {
@@ -505,7 +535,7 @@ export function fallbackIntent(input: string): Intent {
   }
   if (/saved|सेव|पसंदीदा/.test(text)) return "openSaved";
   if (
-    /show products|open products|my products|products dikhao|उत्पाद दिखा/.test(
+    /show products|open products|my products|products?\s*(?:dikha(?:o|\s+do)|kholo)|उत्पाद दिखा/.test(
       text,
     )
   ) return "showProducts";

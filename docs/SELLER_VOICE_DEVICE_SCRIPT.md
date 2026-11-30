@@ -25,5 +25,7 @@ Manual verification script for traversing the entire Karigar Seller Studio by vo
 | 17 | `ऑर्डर <ref> कन्फर्म करो` / `Confirm order <ref>` | Orders tab | Check the reference and proposed status on the review card. Confirm to update that order. | Pending |
 | 18 | `ऑर्डर <ref> रद्द करो` / `Cancel order <ref>` | Orders tab | Use a cancellable order. Check the reference, confirm, and verify the order status and restored stock. | Pending |
 | 19 | `भाषा बदलो` / `Change language` | Seller Home or Tools | Opens the language picker. Marathi keeps the keyboard path available while the app microphone is disabled. | Pending |
-| 20 | `what is the weather?` | Seller Home or Tools | Shows available screen actions and a Back control. Use touch to leave dialogs that lack a shared dock. | Pending |
-| 21 | `open admin reviews` *(as non-admin)* | Seller Home | Refused / routed to safe help options; `SellerAdminPage` is never opened for non-admins. | Pending |
+| 20 | `what is the weather?` | Seller Home or Tools | Shows up to 3 tappable screen actions and a Back control. Use touch to leave dialogs that lack a shared dock. | Pending |
+| 21 | `admin panel kholo` / `open admin reviews` *(as non-admin)* | Seller Home | Refused and audited in `saathi_audit_log`; `SellerAdminPage` is never opened for non-admins. | Pending |
+| 22 | `orders dikhao` · `khata kholo` · `peeche jao` · `home` · `shop edit karo` · `madad` | Any seller screen | Hinglish equivalents route through the allowlisted dispatcher with a toast and keep Saathi available. | Pending |
+| 23 | `kulhad ka price badlo` / `wo bowl wala price badlo` | Seller Home | Unique match opens editor with price focused; multiple matches show tappable disambiguation chips. | Pending |

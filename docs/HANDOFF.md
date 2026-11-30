@@ -1,5 +1,37 @@
 # Karigar Developer Handoff Log
 
+## Audit Prompt 5 · Seller voice navigation, allowlist hardening, and disambiguation · 2026-12-01
+
+- **Gap fixes verified against existing Phase 7c foundation:**
+  - **Edge intent + allowlist parity:** Added Hinglish navigation phrases (`orders dikhao`, `orders kholo`, `khata kholo`, `peeche jao`, `home`, `shop edit karo`, `kulhad ka price badlo`, `madad`, plus `"admin panel kholo"` -> `approveSeller` refused & audited while keeping `"open secret admin page"` -> `unknown` and existing `showOrders` fixture labels intact) in [`intents.ts`](../supabase/functions/_shared/intents.ts#L340) and [`handler.ts`](../supabase/functions/voice-interpret/handler.ts#L459).
+  - **Local fallback + disambiguation:** Added matching Hinglish navigation/price-edit/help phrases in [`seller_destination.dart`](../lib/src/core/contracts/seller_destination.dart) and [`local_voice_assistant.dart`](../lib/src/features/backend/voice/local_voice_assistant.dart). On multi-match product navigation (`_resolveProductCandidates`), [`seller_home.dart`](../lib/src/features/seller/seller_home.dart) opens `"Which product?"` with tappable `ActionChip`s; on single-product navigation, focuses the product editor directly (with price-field focus when requested); shows brief confirmation SnackBars for destination transitions; and expands help-state quick chips to 5 destinations and unknown-command fallback to 3 allowlisted chips in [`saathi_chrome.dart`](../lib/src/features/seller/saathi_chrome.dart).
+  - **Tests & device script:** Added 40 Hindi/Hinglish/English navigation cases + negative `"admin panel kholo"` refusal/audit + pending-confirmation `topicSwitch` guard in [`navigation_40_test.ts`](../supabase/functions/voice-interpret/navigation_40_test.ts), widget tests covering `"orders dikhao"`, multi-product `"Which product?"` chip disambiguation -> `"Edit product"`, `"admin panel kholo"` refusal without navigation, and `"peeche jao"` back-stack restoration in [`seller_voice_navigation_test.dart`](../test/seller_voice_navigation_test.dart), and navigation + security acceptance checks in [`SELLER_VOICE_DEVICE_SCRIPT.md`](SELLER_VOICE_DEVICE_SCRIPT.md).
+
+### Gate output
+
+```text
+dart format --output=none --set-exit-if-changed lib test
+Formatted 123 files (0 changed) in 1.20 seconds.
+
+flutter analyze --no-pub
+No issues found! (ran in 5.8s)
+
+flutter test --no-pub --reporter failures-only
++118: All tests passed!
+
+deno test --no-check --allow-read=supabase/functions supabase/functions
+110/110 intent labels · 20/20 held-out matches · 20/20 audit matches
+ok | 26 passed | 0 failed (1s)
+
+deno check supabase/functions/**/*.ts
+Exit 0 (25 TypeScript files checked)
+```
+
+### Needs human
+
+- Deploy updated `voice-interpret` Edge Function (`npx supabase functions deploy voice-interpret`) to hosted `karigar-dev`.
+- Run the end-to-end phone traversal and voice navigation/admin-refusal checks in [`SELLER_VOICE_DEVICE_SCRIPT.md`](SELLER_VOICE_DEVICE_SCRIPT.md) on a physical Android device.
+
 ## Audit Prompt 3 · Verify speech-back & close remaining TTS gaps · 2026-12-01
 
 - **Verified existing path (`file:line`):** `SellerHome._reply` (`lib/src/features/seller/seller_home.dart:1182`) -> `SellerHome._speak` (`seller_home.dart:1070`) -> `FallbackTextToSpeech.speak` (`lib/src/features/backend/voice/fallback_text_to_speech.dart:77`) -> `SarvamTextToSpeech.speak` (`lib/src/features/backend/voice/sarvam_text_to_speech.dart:24`, Edge `voice-speak` -> base64 MP3 -> `audioplayers`) with `DeviceTextToSpeech` fallback (`device_text_to_speech_native.dart` via `flutter_tts`, `device_text_to_speech_web.dart` via `window.speechSynthesis`), plus `SellerOnboarding._announce` (`lib/src/features/seller/seller_onboarding.dart:57`).

@@ -390,4 +390,67 @@ void main() {
     expect(find.text('Help'), findsOneWidget);
     expect(find.text('Go back'), findsOneWidget);
   });
+
+  testWidgets(
+    'Hinglish navigation dispatcher routes cleanly, disambiguates fuzzy products with chips, and unknown commands show 3 chips',
+    (tester) async {
+      SharedPreferences.setMockInitialValues({'mode': 'seller'});
+      final prefs = await SharedPreferences.getInstance();
+      final catalog = LocalCatalogRepository(
+        preferences: LocalPreferencesRepository(prefs),
+      );
+      final store = MarketStore(prefs, catalogRepository: catalog);
+      addTearDown(store.dispose);
+
+      // Add two bowl products so "wo bowl wala price badlo" triggers disambiguation chips.
+      await store.createProduct(
+        titleEn: 'Blue Ceramic Bowl',
+        titleHi: 'नीला कटोरा',
+        category: Category.pottery,
+        price: 200,
+        stock: 3,
+      );
+      await store.createProduct(
+        titleEn: 'Green Terracotta Bowl',
+        titleHi: 'हरा कटोरा',
+        category: Category.pottery,
+        price: 240,
+        stock: 5,
+      );
+
+      await tester.binding.setSurfaceSize(const Size(430, 960));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+
+      await tester.pumpWidget(KarigarApp(store: store));
+      await tester.pumpAndSettle();
+
+      // Hinglish navigation: orders dikhao -> Orders tab + toast
+      await _sendSaathiCommand(tester, 'orders dikhao');
+      expect(find.text('Orders opened'), findsOneWidget);
+
+      // Hinglish home -> returns to Seller Home
+      await _sendSaathiCommand(tester, 'home');
+      expect(find.text('Ask your studio'), findsOneWidget);
+
+      // Unknown command shows at most 3 tappable chips
+      await _sendSaathiCommand(tester, 'tell me a joke');
+      expect(find.text('What Saathi can do here'), findsOneWidget);
+      final unknownChips = find.descendant(
+        of: find.byType(BottomSheet),
+        matching: find.byType(ActionChip),
+      );
+      expect(unknownChips, findsNWidgets(3));
+      await tester.tap(find.text('Go back').last);
+      await tester.pumpAndSettle();
+
+      // Fuzzy price-edit matching 2 bowls asks "Which product?" with tappable chips
+      await _sendSaathiCommand(tester, 'wo bowl wala price badlo');
+      expect(find.text('Which product?'), findsOneWidget);
+      await tester.tap(find.widgetWithText(ActionChip, 'Blue Ceramic Bowl'));
+      await tester.pumpAndSettle();
+      expect(find.text('Edit product'), findsOneWidget);
+      await tester.tap(find.text('Cancel'));
+      await tester.pumpAndSettle();
+    },
+  );
 }

@@ -457,6 +457,8 @@ Future<void> showSaathiHelpSheet(
     hasShop: hasShop,
     hasProducts: hasProducts,
   );
+  final displayedChips = (isUnknownCommand ? chips.take(3) : chips.take(5))
+      .toList(growable: false);
   return showModalBottomSheet<void>(
     context: context,
     showDragHandle: true,
@@ -482,7 +484,7 @@ Future<void> showSaathiHelpSheet(
                 spacing: 8,
                 runSpacing: 8,
                 children: [
-                  for (final chip in chips)
+                  for (final chip in displayedChips)
                     ActionChip(
                       avatar: const Icon(Icons.arrow_forward_rounded, size: 16),
                       label: Text(chip.label(languageCode)),

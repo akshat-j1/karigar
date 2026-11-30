@@ -26,7 +26,7 @@ class LocalVoiceAssistant implements VoiceAssistantService {
       return SellerIntent.transitionOrder;
     }
     if (RegExp(
-      r'hello|hi\b|namaste|नमस्ते|मदद|help|क्या कर सकते हो|what can you do',
+      r'hello|hi\b|namaste|नमस्ते|मदद|madad|help|क्या कर सकते हो|what can you do',
     ).hasMatch(text)) {
       return SellerIntent.help;
     }

@@ -582,6 +582,13 @@ class _SellerHomeState extends State<SellerHome> {
             _finishVoiceTurn(onStateChanged);
             final target = response.navigationTarget;
             if (target != null) {
+              if (_activePendingConfirmation != null &&
+                  target.destination != SellerDestination.back &&
+                  target.destination != SellerDestination.close &&
+                  target.destination != SellerDestination.help) {
+                await _reply(l10n.voiceTopicSwitch);
+                return;
+              }
               if (onLocalNavigate != null && await onLocalNavigate(target)) {
                 return;
               }
@@ -597,6 +604,10 @@ class _SellerHomeState extends State<SellerHome> {
             return;
           case VoiceActionType.navigateToOrders:
             _finishVoiceTurn(onStateChanged);
+            if (_activePendingConfirmation != null) {
+              await _reply(l10n.voiceTopicSwitch);
+              return;
+            }
             const target = SellerNavigationTarget(
               destination: SellerDestination.orders,
             );
@@ -608,6 +619,7 @@ class _SellerHomeState extends State<SellerHome> {
               tab = 1;
               _ordersTodayOnly = false;
             });
+            _announceNavigation(SellerDestination.orders);
             return;
           case VoiceActionType.navigateToSaved:
             _finishVoiceTurn(onStateChanged);
@@ -615,6 +627,10 @@ class _SellerHomeState extends State<SellerHome> {
             return;
           case VoiceActionType.openProductDraft:
             _finishVoiceTurn(onStateChanged);
+            if (_activePendingConfirmation != null) {
+              await _reply(l10n.voiceTopicSwitch);
+              return;
+            }
             const target = SellerNavigationTarget(
               destination: SellerDestination.products,
             );
@@ -622,6 +638,7 @@ class _SellerHomeState extends State<SellerHome> {
               return;
             }
             _scrollToProducts();
+            _announceNavigation(SellerDestination.products);
             return;
           case VoiceActionType.showHelp:
             _finishVoiceTurn(onStateChanged);
@@ -807,21 +824,125 @@ class _SellerHomeState extends State<SellerHome> {
     });
   }
 
-  Product? _matchProduct(String? query) {
+  List<Product> _resolveProductCandidates(String? query) {
     final products = store.sellerProducts;
-    if (products.isEmpty) return null;
-    if (query == null || query.trim().isEmpty) return null;
-    final needle = query.trim().toLowerCase();
-    final exact = products.where(
-      (p) => p.en.toLowerCase() == needle || p.hi.toLowerCase() == needle,
+    if (products.isEmpty || query == null || query.trim().isEmpty) {
+      return const [];
+    }
+    var needle = query.trim().toLowerCase();
+    needle = needle
+        .replaceAll(
+          RegExp(
+            r'\b(?:wo|woh|wala|wali|this|the|my|mere|meri|product|item)\b|वाला|वाली|प्रोडक्ट|उत्पाद|वह|वो|इस',
+          ),
+          ' ',
+        )
+        .replaceAll(RegExp(r'\s+'), ' ')
+        .trim();
+    if (needle.isEmpty) needle = query.trim().toLowerCase();
+
+    if (RegExp(r'\b(?:pehla|first|1st)\b|पहला').hasMatch(needle)) {
+      return [products.first];
+    }
+    if (RegExp(r'\b(?:doosra|dusra|second|2nd)\b|दूसरा').hasMatch(needle) &&
+        products.length > 1) {
+      return [products[1]];
+    }
+    if (RegExp(r'\b(?:teesra|tisra|third|3rd)\b|तीसरा').hasMatch(needle) &&
+        products.length > 2) {
+      return [products[2]];
+    }
+
+    final exact = products
+        .where(
+          (p) => p.en.toLowerCase() == needle || p.hi.toLowerCase() == needle,
+        )
+        .toList();
+    if (exact.isNotEmpty) return exact;
+
+    final partial = products
+        .where(
+          (p) =>
+              p.en.toLowerCase().contains(needle) ||
+              p.hi.toLowerCase().contains(needle),
+        )
+        .toList();
+    if (partial.isNotEmpty) return partial;
+
+    final tokens = needle
+        .split(RegExp(r'[\s,]+'))
+        .where((t) => t.length >= 3)
+        .toList();
+    if (tokens.isEmpty) return const [];
+    return products
+        .where(
+          (p) => tokens.any(
+            (token) =>
+                p.en.toLowerCase().contains(token) ||
+                p.hi.toLowerCase().contains(token) ||
+                p.category.name.toLowerCase().contains(token),
+          ),
+        )
+        .toList();
+  }
+
+  Future<Product?> _pickProductForNavigation(String? query) async {
+    final candidates = _resolveProductCandidates(query);
+    if (candidates.isEmpty) return null;
+    if (candidates.length == 1) return candidates.single;
+    final isHindi = store.languageCode.startsWith('hi');
+    return showDialog<Product>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(isHindi ? 'कौन सा उत्पाद?' : 'Which product?'),
+        content: Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            for (final candidate in candidates.take(4))
+              ActionChip(
+                label: Text(localize(store.hindi, candidate.en, candidate.hi)),
+                onPressed: () => Navigator.pop(dialogContext, candidate),
+              ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: Text(
+              MaterialLocalizations.of(dialogContext).cancelButtonLabel,
+            ),
+          ),
+        ],
+      ),
     );
-    if (exact.isNotEmpty) return exact.length == 1 ? exact.single : null;
-    final partial = products.where(
-      (p) =>
-          p.en.toLowerCase().contains(needle) ||
-          p.hi.toLowerCase().contains(needle),
-    );
-    return partial.length == 1 ? partial.single : null;
+  }
+
+  void _announceNavigation(SellerDestination destination) {
+    if (!mounted) return;
+    final isHindi = store.languageCode.startsWith('hi');
+    final message = switch (destination) {
+      SellerDestination.home => isHindi ? 'होम खोल दिया' : 'Home opened',
+      SellerDestination.orders => isHindi ? 'ऑर्डर खोल दिए' : 'Orders opened',
+      SellerDestination.products =>
+        isHindi ? 'उत्पाद सूची खोली' : 'Products opened',
+      SellerDestination.stock =>
+        isHindi ? 'स्टॉक खोल दिया' : 'Inventory opened',
+      SellerDestination.earnings => isHindi ? 'कमाई खोल दी' : 'Earnings opened',
+      SellerDestination.khata => isHindi ? 'खाता खोल दिया' : 'Khata opened',
+      SellerDestination.verification =>
+        isHindi ? 'सत्यापन खोल दिया' : 'Verification opened',
+      SellerDestination.shopSettings =>
+        isHindi ? 'दुकान सेटिंग्स खोली' : 'Shop settings opened',
+      SellerDestination.back => isHindi ? 'वापस आ गए' : 'Went back',
+      _ => null,
+    };
+    if (message == null) return;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(content: Text(message), duration: const Duration(seconds: 2)),
+      );
   }
 
   Order? _matchOrder(String ref) {
@@ -969,11 +1090,13 @@ class _SellerHomeState extends State<SellerHome> {
           tab = 0;
           _ordersTodayOnly = false;
         });
+        _announceNavigation(SellerDestination.home);
       case SellerDestination.orders:
         setState(() {
           tab = 1;
           _ordersTodayOnly = target.todayOnly;
         });
+        _announceNavigation(SellerDestination.orders);
       case SellerDestination.orderDetail:
         setState(() => tab = 1);
         final orders = store.sellerOrderRecords;
@@ -989,16 +1112,22 @@ class _SellerHomeState extends State<SellerHome> {
         }
       case SellerDestination.products:
         _scrollToProducts();
+        _announceNavigation(SellerDestination.products);
       case SellerDestination.productEditor:
         if (store.activeShop == null) {
           await showSellerEditor(context, store, shop: true);
           return;
         }
-        final matched = _matchProduct(target.productQuery);
-        if (target.productQuery != null && matched == null) {
-          _scrollToProducts();
-          await _reply(l10n.voiceToolNotFound);
-          return;
+        Product? matched;
+        if (target.productQuery != null) {
+          final candidates = _resolveProductCandidates(target.productQuery);
+          if (candidates.isEmpty) {
+            _scrollToProducts();
+            await _reply(l10n.voiceToolNotFound);
+            return;
+          }
+          matched = await _pickProductForNavigation(target.productQuery);
+          if (!mounted || matched == null) return;
         }
         await showSellerEditor(
           context,
@@ -1008,10 +1137,13 @@ class _SellerHomeState extends State<SellerHome> {
           focusPrice: target.focusPrice,
         );
       case SellerDestination.stock:
+        _announceNavigation(SellerDestination.stock);
         await _openSellerTools(section: SellerToolsSection.inventory);
       case SellerDestination.earnings:
+        _announceNavigation(SellerDestination.earnings);
         await _openSellerTools(section: SellerToolsSection.earnings);
       case SellerDestination.khata:
+        _announceNavigation(SellerDestination.khata);
         await _openSellerTools(
           section: SellerToolsSection.khata,
           highlightCustomer: target.customerQuery,
@@ -1033,6 +1165,7 @@ class _SellerHomeState extends State<SellerHome> {
           await _reply(verificationExplanation(l10n, shop));
         }
       case SellerDestination.shopSettings:
+        _announceNavigation(SellerDestination.shopSettings);
         if (store.activeShop == null) {
           await showSellerEditor(context, store, shop: true);
         } else {
@@ -1041,7 +1174,8 @@ class _SellerHomeState extends State<SellerHome> {
       case SellerDestination.photoCoach:
         final matched = target.productQuery == null
             ? store.sellerProducts.firstOrNull
-            : _matchProduct(target.productQuery);
+            : await _pickProductForNavigation(target.productQuery);
+        if (!mounted) return;
         if (matched != null) {
           await showSellerPhoto(context, store, matched);
         } else if (target.productQuery != null) {
@@ -1061,6 +1195,7 @@ class _SellerHomeState extends State<SellerHome> {
       case SellerDestination.back:
       case SellerDestination.close:
         _goBack();
+        _announceNavigation(SellerDestination.back);
     }
   }
 

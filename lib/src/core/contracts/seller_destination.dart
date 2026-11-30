@@ -86,34 +86,46 @@ abstract final class SellerDestinationRegistry {
 
   /// Resolves Hindi/Hinglish/English navigation phrases offline.
   static SellerNavigationTarget? resolvePhrase(String input) {
-    final raw = input.trim();
+    final raw = input
+        .trim()
+        .replaceFirst(
+          RegExp(
+            r'^(?:अरे|भैया|यार|arre|bhai|bhaiya|yaar|please)[\s,]+',
+            caseSensitive: false,
+          ),
+          '',
+        )
+        .trim();
     final text = raw.toLowerCase();
     if (text.isEmpty) return null;
     if (RegExp(r'admin|एडमिन|moderation\s*queue').hasMatch(text)) {
       return null;
     }
-    if (RegExp(r'^(?:वापस|पीछे)(?:\s*(?:जाओ|चलो))?[.!।]?$|\bgo\s*back\b|^back$')
-        .hasMatch(text)) {
+    if (RegExp(
+      r'^(?:वापस|पीछे|peeche|piche|wapas|vaapas)(?:\s*(?:जाओ|चलो|jao|chalo))?[.!।]?$|\bgo\s*back\b|^back$',
+    ).hasMatch(text)) {
       return const SellerNavigationTarget(destination: SellerDestination.back);
     }
-    if (RegExp(r'^(?:बंद\s*करो|साथी\s*बंद\s*करो|close(?:\s+saathi)?)[.!।]?$')
-        .hasMatch(text)) {
+    if (RegExp(
+      r'^(?:बंद\s*करो|साथी\s*बंद\s*करो|band\s*karo|close(?:\s+saathi)?)[.!।]?$',
+    ).hasMatch(text)) {
       return const SellerNavigationTarget(destination: SellerDestination.close);
     }
     if (RegExp(
-      r'(?:होम|डैशबोर्ड)\s*(?:जाओ|खोलो|दिखाओ)|(?:go|open|back\s+to)\s*(?:home|dashboard)',
+      r'^(?:home|होम|डैशबोर्ड)(?:\s+(?:screen|page))?[.!।]?$|(?:होम|डैशबोर्ड)\s*(?:जाओ|खोलो|दिखाओ)|(?:home|dashboard)\s*(?:jao|kholo|dikhao)|(?:go|open|back\s+to)\s*(?:home|dashboard)',
     ).hasMatch(text)) {
       return const SellerNavigationTarget(destination: SellerDestination.home);
     }
     if (RegExp(
-      r'(?:स्टॉक|इन्वेंटरी|inventory|stock)\s*(?:खोलो|दिखाओ|पेज)|(?:open|show|go\s*to)\s*(?:stock|inventory)',
+      r'(?:स्टॉक|इन्वेंटरी|inventory|stock)\s*(?:खोलो|दिखाओ|पेज|kholo|dikhao)|(?:open|show|go\s*to)\s*(?:stock|inventory)',
     ).hasMatch(text)) {
       return const SellerNavigationTarget(destination: SellerDestination.stock);
     }
     final khataCustomer =
-        RegExp(r'^(.+?)\s+का\s+खाता\s*(?:खोलो|दिखाओ)')
-            .firstMatch(raw)
-            ?.group(1) ??
+        RegExp(
+          r'^(.+?)\s+(?:का|ka)\s+(?:खाता|khata)\s*(?:खोलो|दिखाओ|kholo|dikhao)',
+          caseSensitive: false,
+        ).firstMatch(raw)?.group(1) ??
         RegExp(
           r"^(?:open|show)\s+(.+?)(?:'s)?\s+khata\b",
           caseSensitive: false,
@@ -124,50 +136,52 @@ abstract final class SellerDestinationRegistry {
         customerQuery: khataCustomer.trim(),
       );
     }
-    if (RegExp(r'(?:खाता|बही\s*खाता)\s*(?:खोलो|दिखाओ)|(?:open|show)\s*khata\b')
-        .hasMatch(text)) {
+    if (RegExp(
+      r'(?:खाता|बही\s*खाता|khata)\s*(?:खोलो|दिखाओ|kholo|dikhao)|(?:open|show)\s*khata\b',
+    ).hasMatch(text)) {
       return const SellerNavigationTarget(destination: SellerDestination.khata);
     }
     if (RegExp(
-      r'(?:कमाई|बिक्री)\s*(?:खोलो|पेज)|(?:open|show)\s*(?:earnings|sales)\s*(?:page|screen)?',
+      r'(?:कमाई|बिक्री|kamai|kamaai|earnings|sales)\s*(?:खोलो|पेज|kholo|dikhao)|(?:open|show)\s*(?:earnings|sales)\s*(?:page|screen)?',
     ).hasMatch(text)) {
       return const SellerNavigationTarget(
         destination: SellerDestination.earnings,
       );
     }
     if (RegExp(
-      r'(?:सत्यापन|वेरिफिकेशन|verification)\s*(?:खोलो|पेज)|(?:open|go\s*to)\s*verification',
+      r'(?:सत्यापन|वेरिफिकेशन|satyapan|verification)\s*(?:खोलो|पेज|kholo|dikhao)|(?:open|go\s*to)\s*verification',
     ).hasMatch(text)) {
       return const SellerNavigationTarget(
         destination: SellerDestination.verification,
       );
     }
     if (RegExp(
-      r'दुकान\s*(?:सेटिंग्स|संपादित|बदलो|पेज)|shop\s*settings|edit\s*shop(?!\s*name)|open\s*shop\s*settings',
+      r'दुकान\s*(?:सेटिंग्स|संपादित|बदलो|पेज)|(?:shop|duka+n)\s*(?:ki\s+)?(?:settings|edit(?:\s*karo)?)|edit\s*shop(?!\s*name)|open\s*shop\s*settings',
     ).hasMatch(text)) {
       return const SellerNavigationTarget(
         destination: SellerDestination.shopSettings,
       );
     }
     if (RegExp(
-      r'फोटो\s*(?:कोच|लो|खींचो|खोलो)|photo\s*coach|open\s*camera|take\s*(?:a\s*)?product\s*photo',
+      r'फोटो\s*(?:कोच|लो|खींचो|खोलो)|photo\s*(?:coach|studio|kholo|dikhao)|photos?\s*kholo|open\s*camera|take\s*(?:a\s*)?product\s*photo',
     ).hasMatch(text)) {
       return const SellerNavigationTarget(
         destination: SellerDestination.photoCoach,
       );
     }
     if (RegExp(
-      r'भाषा\s*(?:बदलो|चुनो|खोलो)|change\s*language|switch\s*language|open\s*language|language\s*settings',
+      r'भाषा\s*(?:बदलो|चुनो|खोलो)|(?:bhasha|language)\s*(?:badlo|kholo)|(?:change|switch|open)\s*language(?:\s*settings)?',
     ).hasMatch(text)) {
       return const SellerNavigationTarget(
         destination: SellerDestination.language,
       );
     }
-    if (RegExp(r'(?:मदद|help)\s*(?:खोलो|पेज)|open\s*help').hasMatch(text)) {
+    if (RegExp(r'(?:मदद|help)\s*(?:खोलो|पेज|kholo)|open\s*help')
+        .hasMatch(text)) {
       return const SellerNavigationTarget(destination: SellerDestination.help);
     }
     if (RegExp(
-      r"आज\s*के\s*ऑर्डर\s*(?:दिखाओ|खोलो)|(?:open|show)\s*today(?:'s)?\s*orders",
+      r"आज\s*के\s*ऑर्डर\s*(?:दिखाओ|खोलो)|aaj\s+ke\s+orders?\s+(?:dikhao|kholo)|(?:open|show)\s*today(?:'s)?\s*orders",
     ).hasMatch(text)) {
       return const SellerNavigationTarget(
         destination: SellerDestination.orders,
@@ -175,7 +189,7 @@ abstract final class SellerDestinationRegistry {
       );
     }
     final orderDetail = RegExp(
-      r'(?:ऑर्डर|आर्डर|\border\b)\s*(?:नंबर|number|no\.?)?\s*#?\s*([a-z0-9-]+)\s*(?:खोलो|दिखाओ|डिटेल|details?)|(?:open|show)\s*\border\b\s*#?\s*([a-z0-9-]+)',
+      r'(?:ऑर्डर|आर्डर|\border\b)\s*(?:नंबर|number|no\.?)?\s*#?\s*([a-z0-9-]+)\s*(?:खोलो|दिखाओ|डिटेल|details?|kholo|dikhao)|(?:open|show)\s*\border\b\s*#?\s*([a-z0-9-]+)',
     ).firstMatch(text);
     if (orderDetail != null) {
       final ref = orderDetail.group(1) ?? orderDetail.group(2);
@@ -187,7 +201,7 @@ abstract final class SellerDestinationRegistry {
       }
     }
     if (RegExp(
-      r'(?:प्रोडक्ट|उत्पाद)\s*(?:जोड़ने\s*वाला\s*)?(?:पेज|एडिटर)\s*(?:खोलो|बनाओ)|(?:उत्पाद|प्रोडक्ट)\s*(?:संपादित|एडिट)\s*करो|open\s*product\s*editor|edit\s*product\b',
+      r'(?:प्रोडक्ट|उत्पाद|product)\s*(?:जोड़ने\s*वाला\s*)?(?:पेज|एडिटर|page|editor)\s*(?:खोलो|बनाओ|kholo)|(?:उत्पाद|प्रोडक्ट)\s*(?:संपादित|एडिट)\s*करो|(?:open|add)\s*product\s*(?:editor|page)|edit\s*product\b',
     ).hasMatch(text)) {
       final product = RegExp(
         r'(?:edit\s*product|उत्पाद\s*संपादित\s*करो)\s+(.+)',
@@ -201,7 +215,7 @@ abstract final class SellerDestinationRegistry {
     if (!RegExp(r'\d').hasMatch(text)) {
       final priceTarget =
           RegExp(
-            r'^(?:इस\s+)?(.+?)\s+(?:की|का|के|ki|ka)?\s*(?:कीमत|भाव|दाम|price)\s*(?:बदलो|बदलना\s*है|एडिट|edit|change)',
+            r'^(?:इस\s+)?(.+?)\s+(?:की|का|के|ki|ka)?\s*(?:कीमत|भाव|दाम|price|keemat)\s*(?:बदलो|बदलना\s*है|एडिट|edit|change|badlo|badalna)',
           ).firstMatch(raw)?.group(1) ??
           RegExp(
             r'^(?:edit|change)\s+(?:the\s+)?price\s+(?:of|for)\s+(.+)',
@@ -224,14 +238,15 @@ abstract final class SellerDestinationRegistry {
       }
     }
     if (RegExp(
-      r'show products|open products|my products|products dikhao|उत्पाद दिखा',
+      r'show products|open products|my products|products?\s*(?:dikhao|kholo)|उत्पाद दिखा',
     ).hasMatch(text)) {
       return const SellerNavigationTarget(
         destination: SellerDestination.products,
       );
     }
-    if (RegExp(r'(?:show|open)\s*(?:all\s*)?orders|ऑर्डर दिखाओ|ऑर्डर खोलो')
-        .hasMatch(text)) {
+    if (RegExp(
+      r'(?:show|open)\s*(?:all\s*)?orders|orders?\s*(?:dikhao|dikha\s*do|kholo)|ऑर्डर\s*(?:दिखाओ|खोलो)',
+    ).hasMatch(text)) {
       return const SellerNavigationTarget(
         destination: SellerDestination.orders,
       );
