@@ -105,6 +105,25 @@ VoiceResponse voiceResponseFromJson(Map<String, dynamic> row) {
           navTarget == null
       ? 'unknown'
       : intent;
+  final steps = (row['steps'] as List?)?.cast<String>() ?? const <String>[];
+  final changedSlots =
+      (row['changedSlots'] as List?)?.cast<String>().toSet() ??
+      const <String>{};
+  final correctedSlots =
+      (row['correctedSlots'] as List?)?.cast<String>().toSet() ??
+      const <String>{};
+  final taskProgress = steps.isEmpty
+      ? null
+      : VoiceTaskProgress(
+          intent: resolvedIntent,
+          steps: steps,
+          slots: slots,
+          changedSlots: changedSlots,
+          correctedSlots: correctedSlots,
+          nextField: row['field'] as String?,
+          confirmationNeeded: row['confirmationNeeded'] == true,
+          pendingActionId: row['pendingActionId'] as String?,
+        );
   return VoiceResponse(
     messageEn: '',
     messageHi: '',
@@ -143,6 +162,7 @@ VoiceResponse voiceResponseFromJson(Map<String, dynamic> row) {
     requiresConfirmation: kind == VoiceResponseKind.confirmation,
     isSimulated: false,
     isSimpleMode: row['simpleMode'] == true,
+    taskProgress: taskProgress,
     clarification: kind == VoiceResponseKind.clarify
         ? VoiceClarification(
             field: row['field'] as String,

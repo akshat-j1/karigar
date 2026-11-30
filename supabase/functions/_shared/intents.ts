@@ -104,7 +104,18 @@ export function isConversationCancel(input: string): boolean {
 }
 
 export function isUndoLastSlot(input: string): boolean {
-  return /(?:undo|पिछला|last slot|फिर से)/i.test(normalized(input));
+  return /(?:undo|पिछला|last slot|फिर से|go\s*back|पीछे)/i.test(normalized(input));
+}
+
+export function isSkipStep(input: string): boolean {
+  return /(?:^|\s)(?:skip|छोड़ो|आगे\s*बढ़ो|aage\s*badho)(?:$|[.!।])/iu.test(
+    normalized(input),
+  );
+}
+
+export function isRepeatPrompt(input: string): boolean {
+  return /(?:^|\s)(?:repeat|दोहराओ|फिर\s*से\s*बोलो|dobara\s*bolo)(?:$|[.!।])/iu
+    .test(normalized(input));
 }
 
 const numberWords: Record<string, number> = {
@@ -161,9 +172,14 @@ const numberWords: Record<string, number> = {
   "आठ": 8,
   "नौ": 9,
   "दस": 10,
+  "ग्यारह": 11,
+  "बारह": 12,
+  "baarah": 12,
+  "पंद्रह": 15,
   "बीस": 20,
   "पच्चीस": 25,
   "तीस": 30,
+  "चालीस": 40,
   "पचास": 50,
 };
 const hundreds = new Set(["hundred", "sau", "सौ"]);
@@ -194,7 +210,7 @@ function navigationText(input: string): string {
 
 export function spokenNumbers(input: string): number[] {
   const text = normalized(input).replace(
-    /\s+(?:कर\s+दो|kar\s+do)(?:\s+(?:ना|na|please))?[.!।!?]?$/u,
+    /\s+(?:कर\s+दो|कर\s+दें|kar\s+do|kar\s+de)(?:\s+(?:ना|na|please))?(?=$|[\s.!।!?,;]|और)/gu,
     "",
   ).split(
     /(?:नहीं|\bnahi(?:n)?\b|\bno\b)\s*[,;।]/i,
@@ -426,12 +442,6 @@ export function fallbackIntent(input: string): Intent {
   }
   if (fallbackDestination(input)) return "navigate";
   if (/cancelled order|cancellation|रद्द/.test(text)) return "showOrders";
-  if (/\b(?:hello|hi|namaste|help)\b|नमस्ते|मदद|क्या कर सकते हो|what can you do/.test(text)) {
-    return "help";
-  }
-  if (/verify|verification|approved|सत्यापन/.test(text)) {
-    return "verificationStatus";
-  }
   if (
     /new shop|create.*shop|open a shop|shop banao|dukaan (banao|kholo|shuru)|दुकान (बना|खोल|शुरू)|नई दुकान/
       .test(text)
@@ -440,6 +450,12 @@ export function fallbackIntent(input: string): Intent {
     /new product|add.*product|create.*product|product (banao|jodo|add)|naya product|नया उत्पाद|उत्पाद जोड़|प्रोडक्ट जोड़|(?:नया|नयी|नई)\s+(?:सामान|चीज़?)\s+लिस्ट|\blist\s+(?:a|another|new)\b.*\b(?:item|craft|product)\b/
       .test(text)
   ) return "createProduct";
+  if (/\b(?:hello|hi|namaste|help)\b|नमस्ते|मदद|क्या कर सकते हो|what can you do/.test(text)) {
+    return "help";
+  }
+  if (/verify|verification|approved|सत्यापन/.test(text)) {
+    return "verificationStatus";
+  }
   const explicitPrice = /\b(?:change|set|update)\b[^\n]*\bprice\b|कीमत|भाव|दाम/
     .test(text);
   const labeledProduct = /(?:^|[,;\n।])\s*(?:product|उत्पाद)\s*[:：]/.test(text);
@@ -538,9 +554,78 @@ export function fallbackSlots(
 
 export function categoryFrom(text: string): string | undefined {
   const options = [
-    /pottery|ceramic|mitti|मिट्टी|बर्तन/i,
-    /textiles?|fabric|kapda|कपड़|साड़ी/i,
+    /pottery|ceramic|clay|kulhad|कुल्हड़|mitti|मिट्टी|बर्तन/i,
+    /textiles?|fabric|kapda|कपड़|वस्त्र|साड़ी/i,
     /decor|decoration|सजावट/i,
   ];
   return categories.find((_, index) => options[index].test(text));
+}
+
+/// Extracts natural-language slot updates & mid-flow corrections when no
+/// explicit `field: value` colon labels are present.
+export function extractConversationalSlots(
+  input: string,
+  intent: MutationIntent,
+): { slots: Slots; explicitFields: Set<Field> } {
+  const slots: Slots = {};
+  const explicitFields = new Set<Field>();
+  const raw = input.normalize("NFC").trim();
+  const text = normalized(raw);
+
+  if (intent === "createProduct" || intent === "createShop") {
+    const cat = categoryFrom(text);
+    if (
+      cat &&
+      (/(?:category|कैटेगरी|श्रेणी|का\s+काम|का\s+बिज़नेस|pottery|textile|decor|वस्त्र|मिट्टी\s+के\s+बर्तन)/iu
+          .test(text) ||
+        intent === "createProduct" &&
+          /(?:^|\s)(?:pottery|textiles?|decor|वस्त्र|सजावट)(?:$|\s)/iu.test(text))
+    ) {
+      if (intent === "createProduct") {
+        slots.category = cat;
+        explicitFields.add("category");
+      }
+    }
+  }
+
+  // Extract price and quantity independently even when mentioned in the same utterance.
+  const priceSegment = raw.match(
+    /(?:कीमत|भाव|दाम|price|daam|keemat|rupees?|रुप[यए]|₹)\s*([^,;।]*)/iu,
+  )?.[0] ??
+    raw.match(/([^,;।]*\b(?:rupees?|रुप[यए]|rs\.?|₹))/iu)?.[0];
+  if (priceSegment) {
+    const nums = spokenNumbers(priceSegment);
+    if (nums.length === 1 && validAmount("price", nums[0])) {
+      if (intent === "recordReceivable" || intent === "recordPayment") {
+        slots.amount = nums[0];
+        explicitFields.add("amount");
+      } else if (intent === "createProduct" || intent === "updateProductPrice") {
+        slots.price = nums[0];
+        explicitFields.add("price");
+      }
+    }
+  }
+
+  const qtySegment = raw.match(
+    /(?:[^,;।]*?(?:पीस|pieces?|pcs|units?|मात्रा|stock|स्टॉक|quantity)[^,;।]*)/iu,
+  )?.[0];
+  if (qtySegment && (intent === "createProduct" || intent === "updateStock")) {
+    const nums = spokenNumbers(qtySegment);
+    if (nums.length === 1 && validAmount("quantity", nums[0])) {
+      slots.quantity = nums[0];
+      explicitFields.add("quantity");
+    }
+  }
+
+  if (intent === "createProduct") {
+    const named = raw.match(
+      /(?:नया\s+(?:प्रोडक्ट|उत्पाद)\s+(?:जोड़ो|बनाओ|ऐड\s+करो)|add\s+(?:a\s+)?new\s+(?:product|item)|naya\s+product\s+(?:jodo|add\s+karo))\s*[,:\-–]?\s+(.+)$/iu,
+    )?.[1]?.trim();
+    if (named && named.length >= 2) {
+      slots.name = named.slice(0, 120);
+      explicitFields.add("name");
+    }
+  }
+
+  return { slots, explicitFields };
 }

@@ -296,6 +296,31 @@ class VoiceCommand {
   final bool replaceTranscript;
 }
 
+/// Live multi-turn task progress rendered in the persistent Saathi panel.
+class VoiceTaskProgress {
+  const VoiceTaskProgress({
+    required this.intent,
+    required this.steps,
+    this.slots = const {},
+    this.changedSlots = const {},
+    this.correctedSlots = const {},
+    this.nextField,
+    this.confirmationNeeded = false,
+    this.pendingActionId,
+    this.replyText,
+  });
+
+  final String intent;
+  final List<String> steps;
+  final Map<String, Object?> slots;
+  final Set<String> changedSlots;
+  final Set<String> correctedSlots;
+  final String? nextField;
+  final bool confirmationNeeded;
+  final String? pendingActionId;
+  final String? replyText;
+}
+
 /// Recording guidance displayed alongside the editable transcript.
 class DemoVoiceTurn {
   const DemoVoiceTurn(
@@ -339,6 +364,7 @@ class VoiceResponse {
     this.isSimulated = true,
     this.isSimpleMode = false,
     this.demoTurn,
+    this.taskProgress,
   });
 
   final String messageEn;
@@ -366,6 +392,7 @@ class VoiceResponse {
   final bool isSimulated;
   final bool isSimpleMode;
   final DemoVoiceTurn? demoTurn;
+  final VoiceTaskProgress? taskProgress;
 
   String localizedMessage(bool hindi) => hindi ? messageHi : messageEn;
 }

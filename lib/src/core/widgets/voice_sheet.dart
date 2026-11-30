@@ -164,6 +164,13 @@ class _VoiceSheetState extends State<_VoiceSheet> {
         languageCode: widget.languageCode,
         onTranscript: (transcript) {
           if (!mounted || typedInput) return;
+          final cleaned = transcript.trim();
+          if (cleaned == 'बस' || cleaned.toLowerCase() == 'bas') {
+            autoListen = false;
+            unawaited(widget.speechService.stopListening());
+            Navigator.pop(context);
+            return;
+          }
           controller.text = transcript;
           _fromMic = true;
           failedAttempts = 0;
@@ -172,7 +179,7 @@ class _VoiceSheetState extends State<_VoiceSheet> {
           if (!mounted) return;
           _handsFreeStop?.cancel();
           if (listening && autoListen) {
-            _handsFreeStop = Timer(const Duration(seconds: 7), () {
+            _handsFreeStop = Timer(const Duration(seconds: 8), () {
               if (mounted) {
                 unawaited(
                   widget.speechService.stopListening().catchError((Object _) {

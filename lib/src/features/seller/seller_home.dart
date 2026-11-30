@@ -56,6 +56,13 @@ class _SellerHomeState extends State<SellerHome> {
   final _productsSectionKey = GlobalKey();
   late int _lastMarketVersion;
   PushToTalkController? _pushToTalk;
+  VoiceTaskProgress? _activeTaskProgress;
+  String? _activeTranscript;
+  String? _activeSaathiReply;
+  String? _activeSummaryText;
+  String? _activeConversationToken;
+  String? _activeClarifyToken;
+  VoiceResponse? _activePendingConfirmation;
 
   SellerScreenContext get _currentScreenContext => switch (tab) {
     1 => SellerScreenContext.orders,
@@ -148,6 +155,109 @@ class _SellerHomeState extends State<SellerHome> {
     );
   }
 
+  void _clearTaskSession() {
+    if (!mounted) return;
+    setState(() {
+      _activeTaskProgress = null;
+      _activeTranscript = null;
+      _activeSaathiReply = null;
+      _activeSummaryText = null;
+      _activeConversationToken = null;
+      _activeClarifyToken = null;
+      _activePendingConfirmation = null;
+    });
+  }
+
+  Future<void> _confirmActiveTask() async {
+    final l10n = AppLocalizations.of(context)!;
+    final pending = _activePendingConfirmation;
+    final pendingId = pending?.confirmation?.pendingActionId;
+    if (pending == null || pendingId == null) return;
+    _clearTaskSession();
+    final result = await store.confirmSellerVoice(pendingId, confirmed: true);
+    if (!mounted) return;
+    final reply =
+        result.demoTurn?.reply ??
+        (pending.sellerIntent == SellerIntent.createShop ||
+                pending.sellerIntent == SellerIntent.createProduct
+            ? l10n.voiceSavedForReview
+            : pending.sellerIntent == SellerIntent.transitionOrder
+            ? l10n.orderTransitionSaved
+            : l10n.voiceBusinessSaved);
+    await _reply(reply);
+  }
+
+  Future<void> _cancelActiveTask() async {
+    final pendingId = _activePendingConfirmation?.confirmation?.pendingActionId;
+    _clearTaskSession();
+    if (pendingId != null) {
+      await store.confirmSellerVoice(pendingId, confirmed: false);
+    }
+    if (!mounted) return;
+    final isHindi = store.languageCode.startsWith('hi');
+    await _reply(isHindi ? 'ठीक है, कुछ नहीं बदला।' : 'Okay, nothing changed.');
+  }
+
+  Future<void> _onTapChecklistStep(String stepKey) async {
+    final l10n = AppLocalizations.of(context)!;
+    final isHindi = store.languageCode.startsWith('hi');
+    final fieldLabel = stepKey == 'city'
+        ? l10n.sellerCity
+        : voiceFieldLabel(l10n, stepKey);
+    final controller = TextEditingController();
+    final updated = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(isHindi ? '$fieldLabel बदलें' : 'Update $fieldLabel'),
+        content: TextField(
+          controller: controller,
+          autofocus: true,
+          textInputAction: TextInputAction.send,
+          onSubmitted: (v) => Navigator.pop(dialogContext, v),
+          decoration: InputDecoration(
+            labelText: fieldLabel,
+            border: const OutlineInputBorder(),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: Text(
+              MaterialLocalizations.of(dialogContext).cancelButtonLabel,
+            ),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, controller.text),
+            child: Text(isHindi ? 'भेजें' : 'Send'),
+          ),
+        ],
+      ),
+    );
+    controller.dispose();
+    final value = updated?.trim();
+    if (!mounted || value == null || value.isEmpty) return;
+    final command = store.isScriptedDemo ? value : '$stepKey: $value';
+    await askStudio(
+      directResult: VoiceSheetResult(
+        transcript: command,
+        source: VoiceInputSource.typed,
+      ),
+    );
+  }
+
+  static bool _isDirectConfirmPhrase(String input) {
+    final normalized = input.trim().toLowerCase();
+    return RegExp(
+      r'^(?:yes|yes confirm|confirm|ok|okay|haan|han|haan bana do|haan jodo|haan jod do|haan kar do|हाँ|हाँ बना दो|हाँ जोड़ दो|हाँ कर दो|हो|हो करा)$',
+    ).hasMatch(normalized);
+  }
+
+  static bool _isDirectCancelPhrase(String input) {
+    final normalized = input.trim().toLowerCase();
+    return RegExp(r'^(?:no|cancel|stop|bas|rehne do|रहने दो|रुको|बस|रद्द)$')
+        .hasMatch(normalized);
+  }
+
   void _setSaathiState(
     VoiceSessionState state, [
     ValueChanged<VoiceSessionState>? onStateChanged,
@@ -175,8 +285,10 @@ class _SellerHomeState extends State<SellerHome> {
     _setSaathiState(VoiceSessionState.listening, onStateChanged);
     var failures = 0;
     var idleTurns = 0;
-    String? clarify;
-    String? continuation;
+    String? clarify = directResult != null ? _activeClarifyToken : null;
+    String? continuation = directResult != null
+        ? _activeConversationToken
+        : null;
     VoiceRevision? edit;
     var hint = l10n.sellerVoicePromptHint;
     var errorFallback = l10n.voiceTryTyped;
@@ -231,8 +343,21 @@ class _SellerHomeState extends State<SellerHome> {
                         ));
         edit = null;
         if (!mounted || sheetResult == null) return;
+        final isDirectTurn = direct != null;
         _setSaathiState(VoiceSessionState.interpreting, onStateChanged);
         final input = sheetResult.transcript;
+        if (isDirectTurn &&
+            _activePendingConfirmation != null &&
+            !store.isScriptedDemo) {
+          if (_isDirectConfirmPhrase(input)) {
+            await _confirmActiveTask();
+            return;
+          }
+          if (_isDirectCancelPhrase(input)) {
+            await _cancelActiveTask();
+            return;
+          }
+        }
         final response = await store.askSellerStudio(
           input,
           source: sheetResult.source,
@@ -245,6 +370,7 @@ class _SellerHomeState extends State<SellerHome> {
           final pendingId = response.confirmation?.pendingActionId;
           if (response.intentName == 'confirm' ||
               response.intentName == 'cancel') {
+            _clearTaskSession();
             if (pendingId != null) {
               final result = await store.confirmSellerVoice(
                 pendingId,
@@ -259,11 +385,31 @@ class _SellerHomeState extends State<SellerHome> {
             return;
           }
           if (turn.steps.isEmpty) {
+            _clearTaskSession();
             await _reply(turn.reply);
             return;
           }
           guidance = turn;
           awaitingDemoConfirmation = pendingId != null;
+          final demoProgress = VoiceTaskProgress(
+            intent: response.intentName,
+            steps: turn.steps.keys.toList(),
+            slots: turn.steps,
+            changedSlots: turn.changed,
+            correctedSlots: turn.changed,
+            confirmationNeeded: pendingId != null,
+            pendingActionId: pendingId,
+            replyText: turn.reply,
+          );
+          if (mounted) {
+            setState(() {
+              _activeTaskProgress = demoProgress;
+              _activeTranscript = input;
+              _activeSaathiReply = turn.reply;
+              _activeSummaryText = turn.summary;
+              _activePendingConfirmation = pendingId != null ? response : null;
+            });
+          }
           if (!await _speak(turn.reply, onStateChanged: onStateChanged) &&
               mounted) {
             await showReply(turn.reply);
@@ -274,6 +420,7 @@ class _SellerHomeState extends State<SellerHome> {
               await showReply(summary);
             }
           }
+          if (isDirectTurn) return;
           continue;
         }
         if (response.isSimpleMode || response.isSimulated && !store.isDemo) {
@@ -311,15 +458,50 @@ class _SellerHomeState extends State<SellerHome> {
           clarify = question.clarifyToken;
           continuation = response.conversationToken;
           hint = l10n.voiceClarify(voiceFieldLabel(l10n, question.field));
+          if (response.taskProgress != null && mounted) {
+            setState(() {
+              _activeTaskProgress = response.taskProgress;
+              _activeTranscript = input;
+              _activeSaathiReply = hint;
+              _activeSummaryText = null;
+              _activeClarifyToken = clarify;
+              _activeConversationToken = continuation;
+              _activePendingConfirmation = null;
+            });
+          }
           if (!await _speak(hint, onStateChanged: onStateChanged) && mounted) {
             await showReply(hint);
           }
+          if (isDirectTurn) return;
           continue;
         }
         if (response.confirmation case final confirmation?
             when !response.isSimulated ||
                 (store.isDemo &&
                     response.sellerIntent == SellerIntent.transitionOrder)) {
+          if (isDirectTurn && response.taskProgress != null) {
+            final isHindi = store.languageCode.startsWith('hi');
+            final isMarathi = store.languageCode.startsWith('mr');
+            final summaryPrompt = isHindi
+                ? 'यह रहा सारांश। सेव कर दूँ?'
+                : isMarathi
+                ? 'हा सारांश आहे. जतन करू का?'
+                : 'Here is the summary. Should I save it?';
+            setState(() {
+              _activeTaskProgress = response.taskProgress;
+              _activeTranscript = input;
+              _activeSaathiReply = summaryPrompt;
+              _activeSummaryText = null;
+              _activeClarifyToken = null;
+              _activeConversationToken = response.conversationToken;
+              _activePendingConfirmation = response;
+            });
+            if (!await _speak(summaryPrompt, onStateChanged: onStateChanged) &&
+                mounted) {
+              await showReply(summaryPrompt);
+            }
+            return;
+          }
           final demoTransition =
               store.isDemo &&
               response.sellerIntent == SellerIntent.transitionOrder;
@@ -1170,11 +1352,12 @@ class _SellerHomeState extends State<SellerHome> {
         ),
         child: Column(
           children: [
-            Row(
-              mainAxisAlignment: MainAxisAlignment.center,
+            Wrap(
+              alignment: WrapAlignment.center,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: 4,
               children: [
                 SaathiStateBadge(state: _saathiState),
-                const SizedBox(width: 4),
                 IconButton(
                   tooltip: l10n.saathiHelpTitle,
                   onPressed: () => unawaited(_openCurrentStepHelp()),
@@ -1270,6 +1453,29 @@ class _SellerHomeState extends State<SellerHome> {
                 style: const TextStyle(color: muted, fontSize: 13),
               ),
             ),
+            if (_activeTaskProgress != null)
+              SaathiTaskChecklistPanel(
+                progress: _activeTaskProgress!,
+                languageCode: store.languageCode,
+                formatPrice: store.formatPrice,
+                transcript: _activeTranscript,
+                replyText: _activeSaathiReply,
+                summaryText: _activeSummaryText,
+                onTapStep: (stepKey) => unawaited(_onTapChecklistStep(stepKey)),
+                onConfirm: _activePendingConfirmation != null
+                    ? () => unawaited(_confirmActiveTask())
+                    : null,
+                onChange: _activePendingConfirmation != null
+                    ? () => unawaited(
+                        _onTapChecklistStep(
+                          _activeTaskProgress!.steps.contains('price')
+                              ? 'price'
+                              : _activeTaskProgress!.steps.first,
+                        ),
+                      )
+                    : null,
+                onCancel: () => unawaited(_cancelActiveTask()),
+              ),
             const SizedBox(height: 10),
             if (!store.isScriptedDemo)
               SaathiSuggestionChips(

@@ -1,5 +1,41 @@
 # Karigar Developer Handoff Log
 
+## Demo-critical Prompts C, D & F · Contextual tips, conversational step loop, and final gate · 2026-11-30
+
+- **Prompt A, B & E status:** Verified Prompt A (spoken replies with device-TTS fallback + tap-to-hear), Prompt B (no user-visible "Sarvam" in `lib/` or `web/`), and Prompt E (`Continue in demo mode` scripted Meera flow + logo long-press reset) remain active on `main`.
+- **Prompt C (Contextual tips):** Replaced the repeating 3-step `SaathiTourCard` with `SaathiTipCatalog` + `SaathiContextualTipCard` (`tip_seen_<id>` persistence, **Got it** and **Explain** buttons, completed steps never re-shown, hidden while Saathi is listening/thinking/speaking), added the `?` current-step help button on Seller Studio, and added a persisted **Hide tips** toggle in settings (defaulting `true` in demo mode). [Saathi chrome](../lib/src/features/seller/saathi_chrome.dart) · [Preferences](../lib/src/features/backend/local/local_preferences_repository.dart) · [Tips tests](../test/saathi_contextual_tips_test.dart)
+- **Prompt D (Conversational agent loop & live checklist):**
+  - **Edge backend:** Added `extractConversationalSlots`, `isRepeatPrompt`, `isSkipStep`, multi-slot/mid-flow correction handling (e.g. `"bhai category to textile hai"`, `"नहीं नहीं, कीमत दो सौ पचास कर दो और कैटेगरी मिट्टी के बर्तन"`), last-3-turn history passed to Groq when configured, and `steps`, `slots`, `changedSlots`, `correctedSlots`, `missingSlots`, `nextQuestionEn`, and `confirmationNeeded` on `voice-interpret` responses. [Shared intents](../supabase/functions/_shared/intents.ts) · [Interpret handler](../supabase/functions/voice-interpret/handler.ts) · [15-utterance Deno suite](../supabase/functions/voice-interpret/conversational_loop_test.ts)
+  - **Flutter UI:** Added `VoiceTaskProgress` and persistent `SaathiTaskChecklistPanel` in Seller Studio (ticks filled slots, highlights corrected/changed steps, supports tap-to-correct on any step, and renders a localized Summary card with **Confirm and save** / **Change** across both Hold-to-Talk and scripted/live multi-turn flows). [Voice contract](../lib/src/core/contracts/voice_contract.dart) · [Seller Studio](../lib/src/features/seller/seller_home.dart) · [Loop widget tests](../test/conversational_loop_ui_test.dart)
+
+### Gate output
+
+```text
+dart format --output=none --set-exit-if-changed lib test
+Formatted 118 files (0 changed) in 0.41 seconds.
+
+flutter analyze --no-pub
+No issues found! (ran in 1.6s)
+
+flutter test --no-pub --reporter failures-only
++102: All tests passed!
+
+deno check supabase/functions/**/*.ts
+Exit 0 (all 23 TypeScript files + 8 test suites)
+
+deno test --allow-read=supabase/functions supabase/functions
+ok | 23 passed | 0 failed (632ms)
+```
+
+### Final `sarvam` UI scan (`lib/` and `web/`)
+
+`Select-String` across `lib/` and `web/` returned only code/enum/telemetry identifiers (`SpeechProviderId.sarvam`, `SarvamTextToSpeech`, `'sarvam_mic'`) and zero user-facing UI strings.
+
+### Needs human
+
+- **Redeploy updated Edge Function:** `supabase/functions/voice-interpret` and `supabase/functions/_shared/intents.ts` / `pending.ts` changed in Prompt D. Run `npx supabase functions deploy voice-interpret --use-api` against the hosted Supabase project (`qbascxzkjnnkxfmksliz`) and re-run the smoke check in [Hosted apply](HOSTED_APPLY_PHASE7.md).
+- **Render web deploy & phone recording:** Trigger **Manual Deploy → Deploy latest image** in Render after the GitHub Actions `ghcr.io/akshat-j1/karigar:latest` build completes, and run [DEMO_SCRIPT.md](DEMO_SCRIPT.md) on the target phone to verify real-device latency, mic audio, and TTS speaker playback.
+
 ## Demo-critical Prompt B · Voice labels · 2026-11-30
 
 - The voice sheet now labels its paths **Mic** and **Dictate with Wispr Flow**, with Hindi and Marathi equivalents. Regenerated all three locales and updated the exact widget-test expectations. The README uses the same labels and describes synthesis and transcription generically. Its setup instructions retain the backend secret identifier.

@@ -2,7 +2,9 @@ import 'package:karigar/l10n/app_localizations.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/contracts/contracts.dart';
+import '../../core/localization/localized_labels.dart';
 import '../../core/theme/design.dart';
+import 'seller_voice_confirmation.dart';
 
 /// Plain-language verification summary for a seller shop.
 String verificationExplanation(AppLocalizations l10n, SellerShop? shop) {
@@ -506,4 +508,219 @@ Future<void> showSaathiHelpSheet(
       ),
     ),
   );
+}
+
+/// Persistent Saathi conversational panel showing live transcript, Saathi
+/// reply, live step checklist with tap-to-correct, and summary confirmation.
+class SaathiTaskChecklistPanel extends StatelessWidget {
+  const SaathiTaskChecklistPanel({
+    super.key,
+    required this.progress,
+    required this.languageCode,
+    required this.formatPrice,
+    this.transcript,
+    this.replyText,
+    this.summaryText,
+    this.onTapStep,
+    this.onConfirm,
+    this.onChange,
+    this.onCancel,
+  });
+
+  final VoiceTaskProgress progress;
+  final String languageCode;
+  final String Function(int inr) formatPrice;
+  final String? transcript;
+  final String? replyText;
+  final String? summaryText;
+  final void Function(String stepKey)? onTapStep;
+  final VoidCallback? onConfirm;
+  final VoidCallback? onChange;
+  final VoidCallback? onCancel;
+
+  String _stepLabel(AppLocalizations l10n, String key) =>
+      key == 'city' ? l10n.sellerCity : voiceFieldLabel(l10n, key);
+
+  String? _formatSlotValue(AppLocalizations l10n, String key, Object? value) {
+    if (value == null) return null;
+    switch (key) {
+      case 'category':
+        final matched = Category.values.asNameMap()['$value'];
+        return matched == null ? '$value' : categoryLabel(l10n, matched);
+      case 'price':
+      case 'amount':
+        return value is int ? formatPrice(value) : '$value';
+      case 'city':
+        return value == 'Jaipur' ? l10n.demoJaipur : '$value';
+      default:
+        return '$value';
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final isHindi = languageCode.startsWith('hi');
+    final isMarathi = languageCode.startsWith('mr');
+    final changeLabel = isHindi
+        ? 'बदलो'
+        : isMarathi
+        ? 'बदला'
+        : 'Change';
+    final updatedTag = isHindi
+        ? 'बदला गया'
+        : isMarathi
+        ? 'सुधारित'
+        : 'Updated';
+
+    return Card(
+      color: paper,
+      elevation: 1,
+      margin: const EdgeInsets.only(top: 12),
+      child: Padding(
+        padding: const EdgeInsets.all(14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                const Icon(Icons.checklist_rounded, color: rustDark, size: 20),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    progress.confirmationNeeded
+                        ? (isHindi
+                              ? 'सारांश जांचें'
+                              : isMarathi
+                              ? 'सारांश तपासा'
+                              : 'Review summary')
+                        : l10n.saathiLabel,
+                    style: Theme.of(context).textTheme.titleMedium
+                        ?.copyWith(fontWeight: FontWeight.w700),
+                  ),
+                ),
+                if (onCancel != null)
+                  IconButton(
+                    tooltip: MaterialLocalizations.of(context)
+                        .cancelButtonLabel,
+                    onPressed: onCancel,
+                    icon: const Icon(Icons.close_rounded, size: 18),
+                    visualDensity: VisualDensity.compact,
+                  ),
+              ],
+            ),
+            if (transcript != null && transcript!.trim().isNotEmpty) ...[
+              const SizedBox(height: 4),
+              Text(
+                '${isHindi ? 'आपने कहा' : 'You'}: $transcript',
+                style: Theme.of(context).textTheme.bodySmall
+                    ?.copyWith(color: muted),
+              ),
+            ],
+            if (replyText != null && replyText!.trim().isNotEmpty) ...[
+              const SizedBox(height: 6),
+              Text(
+                replyText!,
+                style: Theme.of(context).textTheme.bodyMedium
+                    ?.copyWith(fontWeight: FontWeight.w600),
+              ),
+            ],
+            const SizedBox(height: 8),
+            for (final stepKey in progress.steps)
+              _buildStepRow(context, l10n, stepKey, updatedTag: updatedTag),
+            if (summaryText != null && summaryText!.trim().isNotEmpty) ...[
+              const SizedBox(height: 8),
+              Text(summaryText!, style: Theme.of(context).textTheme.bodyMedium),
+            ],
+            if (progress.confirmationNeeded) ...[
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  if (onChange != null)
+                    Expanded(
+                      child: OutlinedButton(
+                        onPressed: onChange,
+                        child: Text(changeLabel),
+                      ),
+                    ),
+                  if (onChange != null && onConfirm != null)
+                    const SizedBox(width: 10),
+                  if (onConfirm != null)
+                    Expanded(
+                      child: FilledButton(
+                        onPressed: onConfirm,
+                        child: Text(l10n.voiceConfirm),
+                      ),
+                    ),
+                ],
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildStepRow(
+    BuildContext context,
+    AppLocalizations l10n,
+    String stepKey, {
+    required String updatedTag,
+  }) {
+    final value = _formatSlotValue(l10n, stepKey, progress.slots[stepKey]);
+    final isFilled = value != null && value.isNotEmpty;
+    final isCorrected =
+        progress.correctedSlots.contains(stepKey) ||
+        progress.changedSlots.contains(stepKey);
+
+    return InkWell(
+      onTap: onTapStep == null ? null : () => onTapStep!(stepKey),
+      borderRadius: BorderRadius.circular(10),
+      child: AnimatedContainer(
+        duration: motionDuration(context, const Duration(milliseconds: 220)),
+        margin: const EdgeInsets.symmetric(vertical: 3),
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+        decoration: BoxDecoration(
+          color: isCorrected
+              ? peach.withValues(alpha: 0.45)
+              : Colors.transparent,
+          borderRadius: BorderRadius.circular(10),
+        ),
+        child: Row(
+          children: [
+            Icon(
+              isFilled
+                  ? Icons.check_circle_rounded
+                  : Icons.radio_button_unchecked,
+              size: 18,
+              color: isFilled ? rustDark : muted,
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                isFilled
+                    ? '${_stepLabel(l10n, stepKey)}: $value'
+                    : _stepLabel(l10n, stepKey),
+                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                  fontWeight: isFilled ? FontWeight.w600 : FontWeight.w400,
+                ),
+              ),
+            ),
+            if (isCorrected && isFilled)
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                decoration: BoxDecoration(
+                  color: sand,
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Text(
+                  updatedTag,
+                  style: Theme.of(context).textTheme.labelSmall,
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
 }
