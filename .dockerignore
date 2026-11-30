@@ -1,0 +1,10 @@
+.git
+.dart_tool
+build
+node_modules
+android
+.env*.json
+*.apk
+*.aab
+*.jks
+*.keystore
