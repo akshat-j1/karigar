@@ -176,33 +176,83 @@ class _SellerHomeState extends State<SellerHome> {
   }
 
   Future<void> _confirmActiveTask() async {
+    if (_voiceBusy) return;
+    setState(() => _voiceBusy = true);
+    try {
+      await _performConfirmActiveTask();
+    } finally {
+      if (mounted) setState(() => _voiceBusy = false);
+    }
+  }
+
+  Future<void> _performConfirmActiveTask() async {
     final l10n = AppLocalizations.of(context)!;
     final pending = _activePendingConfirmation;
     final pendingId = pending?.confirmation?.pendingActionId;
     if (pending == null || pendingId == null) return;
-    _clearTaskSession();
-    final result = await store.confirmSellerVoice(pendingId, confirmed: true);
-    if (!mounted) return;
-    final reply =
-        result.demoTurn?.reply ??
-        (pending.sellerIntent == SellerIntent.createShop ||
-                pending.sellerIntent == SellerIntent.createProduct
-            ? l10n.voiceSavedForReview
-            : pending.sellerIntent == SellerIntent.transitionOrder
-            ? l10n.orderTransitionSaved
-            : l10n.voiceBusinessSaved);
-    await _reply(reply);
+    try {
+      final result = await store.confirmSellerVoice(pendingId, confirmed: true);
+      if (!mounted) return;
+      _clearTaskSession();
+      final reply =
+          result.demoTurn?.reply ??
+          (pending.sellerIntent == SellerIntent.createShop ||
+                  pending.sellerIntent == SellerIntent.createProduct
+              ? l10n.voiceSavedForReview
+              : pending.sellerIntent == SellerIntent.transitionOrder
+              ? l10n.orderTransitionSaved
+              : l10n.voiceBusinessSaved);
+      await _reply(reply);
+    } catch (error) {
+      if (mounted) {
+        await _reply(
+          localizedErrorMessage(
+            l10n,
+            error,
+            isDemo: store.isDemo,
+            fallback: l10n.voiceTryTyped,
+          ),
+        );
+      }
+    }
   }
 
   Future<void> _cancelActiveTask() async {
-    final pendingId = _activePendingConfirmation?.confirmation?.pendingActionId;
-    _clearTaskSession();
-    if (pendingId != null) {
-      await store.confirmSellerVoice(pendingId, confirmed: false);
+    if (_voiceBusy) return;
+    setState(() => _voiceBusy = true);
+    try {
+      await _performCancelActiveTask();
+    } finally {
+      if (mounted) setState(() => _voiceBusy = false);
     }
-    if (!mounted) return;
-    final isHindi = store.languageCode.startsWith('hi');
-    await _reply(isHindi ? 'ठीक है, कुछ नहीं बदला।' : 'Okay, nothing changed.');
+  }
+
+  Future<void> _performCancelActiveTask() async {
+    final l10n = AppLocalizations.of(context)!;
+    final pendingId = _activePendingConfirmation?.confirmation?.pendingActionId;
+    try {
+      if (pendingId != null) {
+        await store.confirmSellerVoice(pendingId, confirmed: false);
+      }
+      if (!mounted) return;
+      _clearTaskSession();
+      final isHindi = store.languageCode.startsWith('hi');
+      await _reply(
+        isHindi ? 'ठीक है, कुछ नहीं बदला।' : 'Okay, nothing changed.',
+      );
+    } catch (error) {
+      if (mounted) {
+        _clearTaskSession();
+        await _reply(
+          localizedErrorMessage(
+            l10n,
+            error,
+            isDemo: store.isDemo,
+            fallback: l10n.voiceTryTyped,
+          ),
+        );
+      }
+    }
   }
 
   Future<void> _onTapChecklistStep(String stepKey) async {
@@ -369,11 +419,11 @@ class _SellerHomeState extends State<SellerHome> {
             _activePendingConfirmation != null &&
             !store.isScriptedDemo) {
           if (_isDirectConfirmPhrase(input)) {
-            await _confirmActiveTask();
+            await _performConfirmActiveTask();
             return;
           }
           if (_isDirectCancelPhrase(input)) {
-            await _cancelActiveTask();
+            await _performCancelActiveTask();
             return;
           }
         }
@@ -555,7 +605,10 @@ class _SellerHomeState extends State<SellerHome> {
                 nextStatus != null &&
                 nextSellerOrderStatuses(order.status).contains(nextStatus)) {
               await store.transitionSellerOrder(order, nextStatus);
-              if (mounted) await _reply(l10n.orderTransitionSaved);
+              if (mounted) {
+                _clearTaskSession();
+                await _reply(l10n.orderTransitionSaved);
+              }
             } else {
               if (mounted) await _reply(l10n.toolsError);
             }
@@ -565,6 +618,7 @@ class _SellerHomeState extends State<SellerHome> {
             confirmation.pendingActionId,
             confirmed: decision == true,
           );
+          if (mounted) _clearTaskSession();
           if (mounted && decision == true) {
             await _reply(
               response.sellerIntent == SellerIntent.createShop ||
@@ -653,6 +707,7 @@ class _SellerHomeState extends State<SellerHome> {
             if (response.kind == VoiceResponseKind.cancelled) {
               clarify = null;
               continuation = null;
+              _clearTaskSession();
               await _reply(l10n.voiceDraftCancelled);
               return;
             }

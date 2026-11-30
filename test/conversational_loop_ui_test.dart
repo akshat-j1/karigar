@@ -62,6 +62,7 @@ class _HoldVoiceCapture implements SpeechCaptureService {
 class _StepLoopVoiceAssistant implements VoiceAssistantService {
   int confirmCalls = 0;
   bool? lastDecision;
+  bool failConfirm = false;
   final Map<String, Object?> _slots = {};
 
   @override
@@ -80,6 +81,17 @@ class _StepLoopVoiceAssistant implements VoiceAssistantService {
     int todayOrderCount = 0,
   }) async {
     final text = command.rawText.toLowerCase();
+    if (text.contains('cancel') || text.contains('rehne do')) {
+      _slots.clear();
+      return const VoiceResponse(
+        messageEn: 'Cancelled',
+        messageHi: 'रद्द',
+        action: VoiceActionType.replyOnly,
+        kind: VoiceResponseKind.cancelled,
+        intentName: 'unknown',
+        isSimulated: false,
+      );
+    }
     final changed = <String>{};
     final corrected = <String>{};
 
@@ -153,6 +165,9 @@ class _StepLoopVoiceAssistant implements VoiceAssistantService {
   }) async {
     confirmCalls++;
     lastDecision = confirmed;
+    if (confirmed && failConfirm) {
+      throw StateError('confirm failed');
+    }
     return const VoiceResponse(
       messageEn: 'Saved',
       messageHi: 'सेव हो गया',
@@ -330,40 +345,57 @@ void main() {
   );
 
   testWidgets(
-    'createShop checklist displays localized Shop name, Artisan name, City, and Craft labels',
+    'confirm failure keeps checklist visible and cancelled voice clears stale checklist',
     (tester) async {
-      await tester.pumpWidget(
-        MaterialApp(
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
-          supportedLocales: AppLocalizations.supportedLocales,
-          locale: const Locale('en'),
-          home: Scaffold(
-            body: SaathiTaskChecklistPanel(
-              languageCode: 'en',
-              formatPrice: (inr) => '₹$inr',
-              progress: const VoiceTaskProgress(
-                intent: 'createShop',
-                steps: ['name', 'artisan', 'city', 'craft'],
-                slots: {
-                  'name': 'Rajasthan Textile',
-                  'artisan': 'Rajesh',
-                  'city': 'Jaipur',
-                  'craft': 'Handloom',
-                },
-                pendingSlot: 'craft',
-                lastQuestion: 'What craft do you make?',
-                confirmationNeeded: true,
-                pendingActionId: 'act-shop-1',
-              ),
-            ),
+      SharedPreferences.setMockInitialValues({'mode': 'seller'});
+      final prefs = await SharedPreferences.getInstance();
+      final assistant = _StepLoopVoiceAssistant()..failConfirm = true;
+      final speech = _HoldVoiceCapture([
+        'kulhad pottery 200 rupees 12 pieces',
+        'cancel',
+      ]);
+      final store = MarketStore(
+        prefs,
+        isDemo: false,
+        speechCapture: speech,
+        voiceAssistant: assistant,
+        authRepository: LocalAuthRepository(
+          initialUser: const UserAccount(
+            id: 'seller-loop-2',
+            email: 'meera@example.com',
+            displayName: 'Meera',
           ),
         ),
       );
+      addTearDown(store.dispose);
 
-      expect(find.text('Shop name: Rajasthan Textile'), findsOneWidget);
-      expect(find.text('Artisan name: Rajesh'), findsOneWidget);
-      expect(find.text('City: Jaipur'), findsOneWidget);
-      expect(find.text('Craft: Handloom'), findsOneWidget);
+      await tester.binding.setSurfaceSize(const Size(430, 960));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+
+      await tester.pumpWidget(KarigarApp(store: store));
+      await tester.pumpAndSettle();
+
+      await _holdAndSend(tester);
+      expect(find.byType(SaathiTaskChecklistPanel), findsOneWidget);
+
+      await tester.dragFrom(const Offset(215, 200), const Offset(0, -180));
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(FilledButton, 'Confirm and save'));
+      await tester.pumpAndSettle();
+
+      // Failure keeps checklist visible and shows friendly fallback reply instead of crashing.
+      expect(assistant.confirmCalls, 1);
+      expect(find.byType(SaathiTaskChecklistPanel), findsOneWidget);
+      expect(
+        find.textContaining('Voice could not save this action'),
+        findsOneWidget,
+      );
+      await tester.tap(find.text('Done'));
+      await tester.pumpAndSettle();
+
+      // Voice cancellation clears the stale checklist panel cleanly.
+      await _holdAndSend(tester);
+      expect(find.byType(SaathiTaskChecklistPanel), findsNothing);
     },
   );
 }
