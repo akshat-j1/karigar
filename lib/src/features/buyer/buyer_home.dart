@@ -646,14 +646,12 @@ class _BuyerHomeState extends State<BuyerHome> {
                 ),
               ],
             ),
-            child: GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onLongPressStart: (_) => _startHoldToTalk(),
-              onLongPressEnd: (_) => _endHoldToTalk(),
-              child: IconButton(
-                onPressed: voiceSearch,
-                color: Colors.white,
-                icon: const Icon(Icons.mic_rounded, size: 27),
+            child: HoldToTalkGesture(
+              onTap: voiceSearch,
+              onHoldStart: _startHoldToTalk,
+              onHoldEnd: _endHoldToTalk,
+              child: const Center(
+                child: Icon(Icons.mic_rounded, color: Colors.white, size: 27),
               ),
             ),
           ),
