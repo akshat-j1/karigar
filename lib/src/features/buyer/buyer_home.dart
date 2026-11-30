@@ -647,11 +647,11 @@ class _BuyerHomeState extends State<BuyerHome> {
               ],
             ),
             child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
               onLongPressStart: (_) => _startHoldToTalk(),
               onLongPressEnd: (_) => _endHoldToTalk(),
               child: IconButton(
                 onPressed: voiceSearch,
-                tooltip: l10n.voiceSearchTooltip,
                 color: Colors.white,
                 icon: const Icon(Icons.mic_rounded, size: 27),
               ),

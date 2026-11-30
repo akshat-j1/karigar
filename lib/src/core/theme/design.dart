@@ -592,7 +592,11 @@ class MarketBottomBar extends StatelessWidget {
                       label: voiceTooltip,
                       child: Tooltip(
                         message: voiceTooltip,
+                        triggerMode: onVoiceLongPressStart != null
+                            ? TooltipTriggerMode.manual
+                            : null,
                         child: GestureDetector(
+                          behavior: HitTestBehavior.opaque,
                           onLongPressStart: onVoiceLongPressStart == null
                               ? null
                               : (_) => onVoiceLongPressStart!(),

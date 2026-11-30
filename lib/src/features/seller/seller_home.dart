@@ -109,7 +109,13 @@ class _SellerHomeState extends State<SellerHome> {
         ScaffoldMessenger.of(context)
             .showSnackBar(SnackBar(content: Text(msg)));
       },
-      onResult: (result) => askStudio(directResult: result),
+      onResult: (result) {
+        if (!_speakReplies &&
+            LanguageCapabilities.supportsTextToSpeech(store.languageCode)) {
+          setState(() => _speakReplies = true);
+        }
+        return askStudio(directResult: result);
+      },
     );
     unawaited(_pushToTalk!.startHold());
   }
@@ -1186,11 +1192,11 @@ class _SellerHomeState extends State<SellerHome> {
                         ],
                       ),
                       child: GestureDetector(
+                        behavior: HitTestBehavior.opaque,
                         onLongPressStart: (_) => _startHoldToTalk(),
                         onLongPressEnd: (_) => _endHoldToTalk(),
                         child: IconButton(
                           onPressed: askStudio,
-                          tooltip: l10n.askStudioTooltip,
                           color: Colors.white,
                           icon: const Icon(Icons.mic_rounded, size: 49),
                         ),

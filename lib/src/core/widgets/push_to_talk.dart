@@ -459,7 +459,6 @@ class _TranscriptPreviewSheetState extends State<_TranscriptPreviewSheet> {
 
   @override
   Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
     final isHindi = widget.languageCode.startsWith('hi');
     return Padding(
       padding: EdgeInsets.fromLTRB(
@@ -505,9 +504,10 @@ class _TranscriptPreviewSheetState extends State<_TranscriptPreviewSheet> {
                 ),
                 const SizedBox(width: 10),
                 Expanded(
-                  child: FilledButton(
+                  child: FilledButton.icon(
                     onPressed: _confirm,
-                    child: Text(l10n.continueButton),
+                    icon: const Icon(Icons.send_rounded, size: 18),
+                    label: Text(isHindi ? 'भेजें' : 'Send'),
                   ),
                 ),
               ],
