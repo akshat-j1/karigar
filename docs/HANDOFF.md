@@ -1,5 +1,45 @@
 # Karigar Developer Handoff Log
 
+## Audit Prompt 4 · Verify no user-visible Sarvam strings · 2026-12-01
+
+- **Verified:** Case-insensitive scan for `sarvam` across `lib/`, `web/`, `assets/`, `android/app/src/main/res`, `docs/DEMO_SCRIPT.md`, and `README.md` found **zero user-visible strings**; only code identifiers/telemetry (`SarvamTextToSpeech`, `SpeechProviderId.sarvam`, `'sarvam_mic'`) and the server-only secret name (`SARVAM_API_KEY` in `README.md:220`) remain. Neutral labels (`Mic`, `Dictate with Wispr Flow`, `voiceProviderNotice`, `deviceSpeechNotice`) are active in `lib/l10n/app_{en,hi,mr}.arb`.
+
+### Grep scan
+
+```text
+lib\main.dart:34: import 'src/features/backend/voice/sarvam_text_to_speech.dart';
+lib\main.dart:151: primary: SarvamTextToSpeech(voiceTransport),
+lib\src\core\contracts\voice_contract.dart:23: enum SpeechProviderId { device, sarvam, wispr, manual }
+lib\src\features\backend\voice\recorded_speech_service.dart:16: SpeechProviderId get providerId => SpeechProviderId.sarvam;
+lib\src\features\backend\voice\sarvam_text_to_speech.dart:11: class SarvamTextToSpeech implements TextToSpeechService {
+lib\src\features\backend\voice\sarvam_text_to_speech.dart:12: SarvamTextToSpeech(this._transport);
+lib\src\features\backend\voice\supabase_voice_assistant.dart:80: VoiceInputSource.microphone => 'sarvam_mic',
+README.md:220: ... Edge Function secrets (`SARVAM_API_KEY`, `GROQ_API_KEY`, ...)
+```
+
+### Gate output
+
+```text
+dart format --output=none --set-exit-if-changed lib test
+Formatted 122 files (0 changed) in 1.13 seconds.
+
+flutter analyze --no-pub
+No issues found! (ran in 8.3s)
+
+flutter test --no-pub --reporter failures-only
++107: All tests passed!
+
+deno test --no-check --allow-read=supabase/functions supabase/functions
+ok | 23 passed | 0 failed (1s)
+
+deno check supabase/functions/**/*.ts
+Exit 0 (23 TypeScript files checked)
+```
+
+### Needs human
+
+- None for Prompt 4.
+
 ## Demo-critical Prompts C, D & F · Contextual tips, conversational step loop, and final gate · 2026-11-30
 
 - **Prompt A, B & E status:** Verified Prompt A (spoken replies with device-TTS fallback + tap-to-hear), Prompt B (no user-visible "Sarvam" in `lib/` or `web/`), and Prompt E (`Continue in demo mode` scripted Meera flow + logo long-press reset) remain active on `main`.
