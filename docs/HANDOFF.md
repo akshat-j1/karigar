@@ -1,5 +1,49 @@
 # Karigar Developer Handoff Log
 
+## Demo-critical Prompt B · Voice labels · 2026-11-30
+
+- The voice sheet now labels its paths **Mic** and **Dictate with Wispr Flow**, with Hindi and Marathi equivalents. Regenerated all three locales and updated the exact widget-test expectations. The README uses the same labels and describes synthesis and transcription generically. Its setup instructions retain the backend secret identifier.
+- The initial `rg -ni sarvam lib web assets android/app/src/main/res` returned 15 matches. The seven display-copy hits were `app_en.arb:196`, `app_hi.arb:181`, `app_mr.arb:181`, `app_localizations.dart:1174`, `app_localizations_en.dart:581`, `app_localizations_hi.dart:582`, and `app_localizations_mr.dart:585`. The provider documentation comment at `voice_service.dart:72` was also neutralized. The other seven hits appear in the final scan below. The web source, assets, and Android resources had zero hits.
+
+### Final source scan
+
+```text
+rg -ni sarvam lib web
+lib\main.dart:34:import 'src/features/backend/voice/sarvam_text_to_speech.dart';
+lib\main.dart:151:        primary: SarvamTextToSpeech(voiceTransport),
+lib\src\features\backend\voice\recorded_speech_service.dart:16:  SpeechProviderId get providerId => SpeechProviderId.sarvam;
+lib\src\core\contracts\voice_contract.dart:23:enum SpeechProviderId { device, sarvam, wispr, manual }
+lib\src\features\backend\voice\sarvam_text_to_speech.dart:11:class SarvamTextToSpeech implements TextToSpeechService {
+lib\src\features\backend\voice\sarvam_text_to_speech.dart:12:  SarvamTextToSpeech(this._transport);
+lib\src\features\backend\voice\supabase_voice_assistant.dart:80:  VoiceInputSource.microphone => 'sarvam_mic',
+```
+
+### Gate output
+
+```text
+flutter gen-l10n
+Because l10n.yaml exists, the options defined there will be used instead.
+
+dart format --output=none --set-exit-if-changed lib test
+Formatted 116 files (0 changed) in 1.06 seconds.
+
+flutter analyze --no-pub
+No issues found! (ran in 7.4s)
+
+flutter test --no-pub --reporter failures-only
++97: All tests passed!
+
+flutter build web --release --no-pub --no-wasm-dry-run --output .dart_tool/prompt-b-web
+Compiling lib\main.dart for the Web... 122.9s
+√ Built .dart_tool\prompt-b-web
+```
+
+The compiled bundle contains both new English labels. Its sole case-insensitive provider-name match was the telemetry value `sarvam_mic`. The Edge Function tree is unchanged. The conditional Deno gate did not apply.
+
+### Needs human
+
+- Prompt B changes display copy and requires no hosted Supabase deployment. Start Prompt C in its own session, followed by Prompt D.
+
 ## Demo-critical Prompt E · Recording demo · 2026-11-30
 
 - **Entry and presentation.** **Continue in demo mode** creates a local Meera seller session and opens Seller Studio. The selection, app language and marketplace mode persist. The recording session hides tips and TTS diagnostics, keeps the debug banner hidden, and requests portrait on Android and iOS. Long-press the logo to confirm a reset to seeded data. [Recording setup](SETUP.md#recording-demo)
@@ -474,3 +518,5 @@ For Phase 7 preparation, checked the current provider contracts. Groq Chat Compl
 - **2026-11-30 · Demo-critical Prompt A** — Enabled English and Hindi Saathi playback and added Android and web fallback, a tap-to-play action, debug diagnostics, and widget regressions. Authenticated cloud playback and the phone speaker check remain pending.
 
 - **2026-11-30 · Demo-critical Prompt E** — Added Meera’s recording session, the localized Saathi script, independent local reviews, and a logo reset. Phone recording and hosted Groq on an unmatched line remain pending.
+
+- **2026-11-30 · Demo-critical Prompt B** — Updated voice-path labels in English, Hindi and Marathi and removed speech-provider branding from README copy.

@@ -97,7 +97,7 @@ void main() {
         ),
         findsOneWidget,
       );
-      expect(find.text('🎙 साथी माइक (Sarvam)'), findsNothing);
+      expect(find.text('माईक'), findsNothing);
     },
   );
 
@@ -137,12 +137,12 @@ void main() {
         ),
         findsOneWidget,
       );
-      expect(find.text('🎙 Saathi mic (Sarvam)'), findsNothing);
+      expect(find.text('Mic'), findsNothing);
 
       await tester.enterText(find.byType(TextField), 'diya');
       await tester.tap(find.text('Continue'));
       await tester.pumpAndSettle();
-      expect(find.text('🎙 Saathi mic (Sarvam)'), findsNothing);
+      expect(find.text('Mic'), findsNothing);
     },
   );
 

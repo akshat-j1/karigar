@@ -579,10 +579,10 @@ class AppLocalizationsHi extends AppLocalizations {
   String get stopListeningButton => 'सुनना बंद करें';
 
   @override
-  String get useMicrophoneButton => '🎙 साथी माइक (Sarvam)';
+  String get useMicrophoneButton => 'माइक';
 
   @override
-  String get dictateKeyboardButton => '⌨️ Wispr Flow / कीबोर्ड से बोलकर लिखें';
+  String get dictateKeyboardButton => 'Wispr Flow से बोलकर लिखें';
 
   @override
   String get dictateInputHint =>

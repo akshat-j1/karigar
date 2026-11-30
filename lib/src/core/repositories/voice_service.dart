@@ -68,8 +68,7 @@ abstract interface class MicrophonePermissionRequester {
   Future<MicrophonePermissionStatus> requestPermission();
 }
 
-/// Boundary for uploading recorded native audio clips to server STT
-/// (e.g., Sarvam `saaras:v4` or partner-gated Wispr Flow).
+/// Uploads recorded audio clips for transcription by the configured provider.
 abstract class AudioTranscriptionService {
   SpeechProviderId get providerId;
   Future<SpeechProviderStatus> providerStatus();

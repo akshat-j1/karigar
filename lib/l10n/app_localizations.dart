@@ -1171,13 +1171,13 @@ abstract class AppLocalizations {
   /// No description provided for @useMicrophoneButton.
   ///
   /// In en, this message translates to:
-  /// **'🎙 Saathi mic (Sarvam)'**
+  /// **'Mic'**
   String get useMicrophoneButton;
 
   /// No description provided for @dictateKeyboardButton.
   ///
   /// In en, this message translates to:
-  /// **'⌨️ Dictate with Wispr Flow / keyboard'**
+  /// **'Dictate with Wispr Flow'**
   String get dictateKeyboardButton;
 
   /// No description provided for @dictateInputHint.

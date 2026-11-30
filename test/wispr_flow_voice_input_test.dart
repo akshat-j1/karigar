@@ -125,11 +125,8 @@ void main() {
       await tester.tap(find.text('Open'));
       await tester.pumpAndSettle();
 
-      expect(find.text('🎙 Saathi mic (Sarvam)'), findsOneWidget);
-      expect(
-        find.text('⌨️ Dictate with Wispr Flow / keyboard'),
-        findsOneWidget,
-      );
+      expect(find.text('Mic'), findsOneWidget);
+      expect(find.text('Dictate with Wispr Flow'), findsOneWidget);
 
       final field = tester.widget<TextField>(find.byType(TextField));
       expect(field.autofocus, isTrue);
@@ -142,7 +139,7 @@ void main() {
       expect(field.textCapitalization, TextCapitalization.none);
       expect(field.autofillHints, isNull);
 
-      await tester.tap(find.text('⌨️ Dictate with Wispr Flow / keyboard'));
+      await tester.tap(find.text('Dictate with Wispr Flow'));
       await tester.pumpAndSettle();
       await tester.enterText(
         find.byType(TextField),
@@ -259,7 +256,7 @@ void main() {
       captured = null;
       await tester.tap(find.text('Open'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('🎙 Saathi mic (Sarvam)'));
+      await tester.tap(find.text('Mic'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Continue'));
       await tester.pumpAndSettle();
@@ -286,7 +283,7 @@ void main() {
 
       await tester.tap(find.byTooltip('Ask the studio').hitTestable().first);
       await tester.pumpAndSettle();
-      await tester.tap(find.text('⌨️ Dictate with Wispr Flow / keyboard'));
+      await tester.tap(find.text('Dictate with Wispr Flow'));
       await tester.pumpAndSettle();
       await tester.enterText(find.byType(TextField), 'naya diya 350 rupaye');
       await tester.tap(find.text('Continue'));

@@ -63,9 +63,9 @@ Saathi is a controlled assistant, not a free-roaming chatbot.
 - Keeps context within a task and asks for missing details one at a time.
 - Answers business questions **from SQL**, never from the model's memory.
 - Two input paths into the **same** safe pipeline:
-  - 🎙 **Saathi mic** (Sarvam speech-to-text)
-  - ⌨️ **Dictate with Wispr Flow / your keyboard** (the typed field is tuned for dictation; see [honest limits](#8-honest-limits-what-is-real-and-what-is-simulated))
-- Replies in text and, optionally, in speech (Sarvam text-to-speech).
+  - **Mic** for Saathi voice input.
+  - **Dictate with Wispr Flow** opens a text field that also accepts keyboard input. [Dictation details](#8-honest-limits-what-is-real-and-what-is-simulated)
+- Replies in text and can read them aloud.
 
 **Example**
 
@@ -106,12 +106,12 @@ flowchart LR
       CAP["voice-capabilities"]
     end
   end
-  Mic -->|audio| STT -->|Sarvam Saaras v4| INT
+  Mic -->|audio| STT -->|transcript| INT
   Mic -->|typed / Flow text| INT
   INT -->|Groq gpt-oss-120b| EXE
   EXE -->|signed single-use confirmation| DB
   INT -->|read RPCs| DB
-  INT --> TTS -->|Sarvam Bulbul v3| UI
+  INT --> TTS -->|spoken reply| UI
   UI --> Auth
   UI --> Store
 ```
@@ -120,9 +120,9 @@ flowchart LR
 |---|---|
 | Client | Flutter / Dart (Android + Web), single `MarketStore` over repository interfaces |
 | Backend | Supabase: Auth, Postgres with Row-Level Security, private Storage, Edge Functions (Deno) |
-| Speech-to-text | Sarvam Saaras v4 |
+| Speech-to-text | Server-configured transcription with device fallback |
 | Language understanding | Groq `openai/gpt-oss-120b`, with a deterministic rule fallback |
-| Text-to-speech | Sarvam Bulbul v3 |
+| Text-to-speech | Server-configured synthesis with device fallback |
 | Providers | Behind interfaces and server config; Wispr and Azure exist only as "unconfigured" stubs |
 
 Details: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) · [`docs/VOICE_ARCHITECTURE.md`](docs/VOICE_ARCHITECTURE.md) · [`docs/API_CONTRACTS.md`](docs/API_CONTRACTS.md) · [`docs/DATA_MODELS.md`](docs/DATA_MODELS.md)
@@ -136,7 +136,7 @@ Details: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) · [`docs/VOICE_ARCHITEC
 - **Authorization lives in the database.** Seller approval and product approval are independent and enforced with RLS and `SECURITY DEFINER` functions that check `auth.uid()`. Voice navigation uses an allowlist of destinations, and admin screens are unreachable for non-admins.
 - **Audit trail.** Executed and refused writes are recorded in `saathi_audit_log`; every provider call is recorded in `ai_usage_events` (stage, provider, model, tokens, latency).
 - **Rate limits and a daily quota** (120 attempts per user per day).
-- **Secrets stay on the server.** The app contains only the public Supabase URL and anon key; Sarvam, Groq and signing secrets live in Edge Function secrets.
+- **Secrets stay on the server.** The app contains only the public Supabase URL and anon key. Speech, Groq, and signing credentials live in Edge Function secrets.
 - Typed input and an editable transcript are always available.
 
 See [`docs/SECURITY.md`](docs/SECURITY.md).
@@ -257,6 +257,6 @@ A change is "done" only when this gate is green. Automated tests run with no key
 ## 14. Team and credits
 **Team Mythos**: Aryan Raj, Akshat, `TODO: add third member`.
 
-Built with Flutter, Supabase, Sarvam AI (Saaras v4 speech-to-text, Bulbul v3 text-to-speech), Groq (gpt-oss-120b) and developed with AI coding agents under human review. Product images and attributions: see [`docs/IMAGE_CREDITS.md`](docs/IMAGE_CREDITS.md).
+Built with Flutter, Supabase, and Groq, with support for Wispr Flow dictation. Developed with AI coding agents under human review. [Product image credits](docs/IMAGE_CREDITS.md)
 
 `TODO: add a LICENSE file and state it here.`
