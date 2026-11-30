@@ -142,7 +142,7 @@ void main() {
       expect(find.text('You said'), findsOneWidget);
       expect(find.text('Show handmade terracotta pots'), findsOneWidget);
 
-      await tester.tap(find.text('Continue'));
+      await tester.tap(find.text('Send'));
       await tester.pumpAndSettle();
 
       expect(capturedResult?.transcript, 'Show handmade terracotta pots');
