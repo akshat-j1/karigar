@@ -890,7 +890,7 @@ class MarketStore extends ChangeNotifier {
     );
     if (currentUser?.id != userId) return;
     _sellerProducts = [..._sellerProducts, product];
-    if (isScriptedDemo) _notify();
+    if (isDemo) _notify();
     await refresh();
   }
 

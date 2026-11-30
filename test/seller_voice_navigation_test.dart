@@ -42,6 +42,34 @@ Future<void> _sendSaathiCommand(WidgetTester tester, String command) async {
 }
 
 void main() {
+  test('saving a regular local demo listing notifies Seller Studio', () async {
+    SharedPreferences.setMockInitialValues({});
+    final prefs = await SharedPreferences.getInstance();
+    final store = MarketStore(prefs);
+    addTearDown(store.dispose);
+    final before = store.marketVersion;
+    var notified = false;
+    store.addListener(() {
+      if (store.sellerProducts.any(
+        (item) => item.en == 'Demo notification fixture',
+      )) {
+        notified = true;
+      }
+    });
+    await store.createProduct(
+      titleEn: 'Demo notification fixture',
+      titleHi: 'परीक्षण',
+      category: Category.pottery,
+      price: 100,
+      stock: 2,
+    );
+    expect(store.marketVersion, greaterThan(before));
+    expect(notified, isTrue);
+    expect(
+      store.publicCatalog.any((item) => item.en == 'Demo notification fixture'),
+      isFalse,
+    );
+  });
   test('SellerDestinationRegistry validates allowlist and resolves all 15 destinations', () {
     expect(SellerDestinationRegistry.fromName('adminReviews'), isNull);
     expect(SellerDestinationRegistry.fromName('/admin/queue'), isNull);
