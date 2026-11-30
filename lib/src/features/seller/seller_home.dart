@@ -46,12 +46,17 @@ class _SellerHomeState extends State<SellerHome> {
 
   bool _voiceBusy = false;
   bool _simpleMode = false;
-  bool _speakReplies = true;
   bool _handsFree = false;
   bool _ordersTodayOnly = false;
   VoiceSessionState _saathiState = VoiceSessionState.idle;
   int _replyGeneration = 0;
-  final _replyAudio = ValueNotifier((debug: '', retry: false, failed: false));
+  String? _deferredSpeakText;
+  final _replyAudio = ValueNotifier((
+    debug: '',
+    retry: false,
+    failed: false,
+    missingVoice: false,
+  ));
   final _scroll = ScrollController();
   final _productsSectionKey = GlobalKey();
   late int _lastMarketVersion;
@@ -103,8 +108,16 @@ class _SellerHomeState extends State<SellerHome> {
     super.dispose();
   }
 
+  void _unlockAudioOnGesture() {
+    final tts = store.ttsService;
+    if (tts is TtsGestureUnlocker) {
+      (tts as TtsGestureUnlocker).unlockOnUserGesture();
+    }
+  }
+
   void _startHoldToTalk() {
     if (_voiceBusy) return;
+    _unlockAudioOnGesture();
     _pushToTalk?.dispose();
     _pushToTalk = PushToTalkController(
       context: context,
@@ -116,13 +129,7 @@ class _SellerHomeState extends State<SellerHome> {
         ScaffoldMessenger.of(context)
             .showSnackBar(SnackBar(content: Text(msg)));
       },
-      onResult: (result) {
-        if (!_speakReplies &&
-            LanguageCapabilities.supportsTextToSpeech(store.languageCode)) {
-          setState(() => _speakReplies = true);
-        }
-        return askStudio(directResult: result);
-      },
+      onResult: (result) => askStudio(directResult: result),
     );
     unawaited(_pushToTalk!.startHold());
   }
@@ -265,6 +272,11 @@ class _SellerHomeState extends State<SellerHome> {
   ]) {
     if (mounted) setState(() => _saathiState = state);
     onStateChanged?.call(state);
+    if (state != VoiceSessionState.listening && _deferredSpeakText != null) {
+      final deferred = _deferredSpeakText!;
+      _deferredSpeakText = null;
+      unawaited(_speak(deferred));
+    }
   }
 
   void _finishVoiceTurn(ValueChanged<VoiceSessionState>? onStateChanged) {
@@ -280,10 +292,16 @@ class _SellerHomeState extends State<SellerHome> {
     Future<bool> Function(SellerNavigationTarget target)? onLocalNavigate,
   }) async {
     if (_voiceBusy) return;
+    _unlockAudioOnGesture();
     final l10n = AppLocalizations.of(context)!;
     const limits = VoiceSessionConfig();
     if (mounted) setState(() => _voiceBusy = true);
-    _setSaathiState(VoiceSessionState.listening, onStateChanged);
+    _setSaathiState(
+      directResult == null && prefilledCommand == null
+          ? VoiceSessionState.listening
+          : VoiceSessionState.interpreting,
+      onStateChanged,
+    );
     var failures = 0;
     var idleTurns = 0;
     String? clarify = directResult != null ? _activeClarifyToken : null;
@@ -1009,9 +1027,7 @@ class _SellerHomeState extends State<SellerHome> {
           await showSellerOnboarding(
             context,
             store,
-            speakPrompts:
-                _speakReplies &&
-                LanguageCapabilities.supportsTextToSpeech(store.languageCode),
+            speakPrompts: store.speakReplies && store.ttsService.isAvailable,
           );
         } else {
           await _reply(verificationExplanation(l10n, shop));
@@ -1048,18 +1064,25 @@ class _SellerHomeState extends State<SellerHome> {
     }
   }
 
-  bool get _canSpeak =>
-      store.ttsService.isAvailable &&
-      LanguageCapabilities.supportsTextToSpeech(store.languageCode);
+  bool get _canSpeak => store.ttsService.isAvailable;
 
   Future<bool> _speak(
     String message, {
     ValueChanged<VoiceSessionState>? onStateChanged,
     bool fromUserGesture = false,
   }) async {
-    if (!_speakReplies || !_canSpeak) return true;
+    if (!store.speakReplies || !_canSpeak) return true;
+    if (_saathiState == VoiceSessionState.listening && !fromUserGesture) {
+      _deferredSpeakText = message;
+      return true;
+    }
     final generation = ++_replyGeneration;
-    _replyAudio.value = (debug: '', retry: false, failed: false);
+    _replyAudio.value = (
+      debug: '',
+      retry: false,
+      failed: false,
+      missingVoice: false,
+    );
     void report(String step) {
       if (!kDebugMode || !mounted || generation != _replyGeneration) return;
       final debug = _replyAudio.value.debug;
@@ -1067,6 +1090,7 @@ class _SellerHomeState extends State<SellerHome> {
         debug: debug.isEmpty ? step : '$debug · $step',
         retry: false,
         failed: false,
+        missingVoice: false,
       );
     }
 
@@ -1095,10 +1119,14 @@ class _SellerHomeState extends State<SellerHome> {
     } catch (error) {
       if (mounted && generation == _replyGeneration) {
         report('Playback error: $error');
+        final missingVoice = error.toString().toLowerCase().contains(
+          'voice unavailable',
+        );
         _replyAudio.value = (
           debug: _replyAudio.value.debug,
           retry: true,
           failed: fromUserGesture || error is! SpeechPlaybackBlocked,
+          missingVoice: missingVoice,
         );
       }
       return false;
@@ -1155,13 +1183,20 @@ class _SellerHomeState extends State<SellerHome> {
 
   Future<void> _reply(String message) async {
     // Open the text card immediately. The microphone sheet has already closed.
-    _replyAudio.value = (debug: '', retry: false, failed: false);
+    _replyAudio.value = (
+      debug: '',
+      retry: false,
+      failed: false,
+      missingVoice: false,
+    );
     unawaited(_speak(message));
     await showReply(message);
   }
 
   Future<void> showReply(String message) async {
     final l10n = AppLocalizations.of(context)!;
+    final isHindi = store.languageCode.startsWith('hi');
+    final isMarathi = store.languageCode.startsWith('mr');
     await showDialog<void>(
       context: context,
       builder: (context) => ValueListenableBuilder(
@@ -1175,7 +1210,19 @@ class _SellerHomeState extends State<SellerHome> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(message),
-              if (audio.failed) Text(l10n.voicePlaybackUnavailable),
+              if (audio.missingVoice)
+                Padding(
+                  padding: const EdgeInsets.only(top: 6),
+                  child: Text(
+                    isHindi
+                        ? 'इस भाषा की आवाज़ इंस्टॉल नहीं है — आप ऊपर जवाब पढ़ सकते हैं।'
+                        : isMarathi
+                        ? 'या भाषेचा आवाज इंस्टॉल केलेला नाही — तुम्ही वरील उत्तर वाचू शकता.'
+                        : 'Voice pack is not installed for this language. You can still read the reply above.',
+                  ),
+                )
+              else if (audio.failed)
+                Text(l10n.voicePlaybackUnavailable),
               if (kDebugMode && !store.isScriptedDemo && audio.debug.isNotEmpty)
                 _ttsDebug(audio.debug),
             ],
@@ -1363,6 +1410,25 @@ class _SellerHomeState extends State<SellerHome> {
               spacing: 4,
               children: [
                 SaathiStateBadge(state: _saathiState),
+                if (store.ttsService.isAvailable)
+                  IconButton(
+                    tooltip: l10n.voiceSpokenReplies,
+                    onPressed: () {
+                      final next = !store.speakReplies;
+                      if (!next) {
+                        ++_replyGeneration;
+                        unawaited(
+                          store.ttsService.stop().catchError((Object _) {}),
+                        );
+                      }
+                      unawaited(store.setSpeakReplies(next));
+                    },
+                    icon: Icon(
+                      store.speakReplies
+                          ? Icons.volume_up_rounded
+                          : Icons.volume_off_rounded,
+                    ),
+                  ),
                 IconButton(
                   tooltip: l10n.saathiHelpTitle,
                   onPressed: () => unawaited(_openCurrentStepHelp()),
@@ -2171,9 +2237,7 @@ class _SellerHomeState extends State<SellerHome> {
         onPressed: () => showSellerOnboarding(
           context,
           store,
-          speakPrompts:
-              _speakReplies &&
-              LanguageCapabilities.supportsTextToSpeech(store.languageCode),
+          speakPrompts: store.speakReplies && store.ttsService.isAvailable,
         ),
         child: Text(l10n.sellerVerification),
       ),
@@ -2201,14 +2265,10 @@ class _SellerHomeState extends State<SellerHome> {
     if (store.ttsService.isAvailable)
       SwitchListTile(
         title: Text(l10n.voiceSpokenReplies),
-        value:
-            _speakReplies &&
-            LanguageCapabilities.supportsTextToSpeech(store.languageCode),
-        onChanged:
-            _voiceBusy ||
-                !LanguageCapabilities.supportsTextToSpeech(store.languageCode)
+        value: store.speakReplies,
+        onChanged: _voiceBusy
             ? null
-            : (value) => setState(() => _speakReplies = value),
+            : (value) => unawaited(store.setSpeakReplies(value)),
       ),
     if (!store.isDemo) ...[
       SwitchListTile(

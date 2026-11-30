@@ -121,6 +121,11 @@ abstract class TextToSpeechService {
   Future<void> stop();
 }
 
+/// Optional capability to prime browser audio playback on a user tap/hold.
+abstract interface class TtsGestureUnlocker {
+  void unlockOnUserGesture();
+}
+
 /// Browser speech needs a fresh user gesture to start playback.
 class SpeechPlaybackBlocked implements Exception {
   const SpeechPlaybackBlocked(this.reason);

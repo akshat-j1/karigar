@@ -5,9 +5,12 @@ import 'package:flutter_tts/flutter_tts.dart';
 
 import '../../../core/repositories/voice_service.dart';
 
-class DeviceTextToSpeech implements TextToSpeechService {
+class DeviceTextToSpeech implements TextToSpeechService, TtsGestureUnlocker {
   late final FlutterTts _tts = FlutterTts();
   Completer<void>? _playback;
+
+  @override
+  void unlockOnUserGesture() {}
 
   @override
   bool get isAvailable => switch (defaultTargetPlatform) {
@@ -25,7 +28,11 @@ class DeviceTextToSpeech implements TextToSpeechService {
     bool fromUserGesture = false,
     void Function(String)? onProgress,
   }) async {
-    final locale = languageCode == 'hi' ? 'hi-IN' : 'en-IN';
+    final locale = switch (languageCode.split(RegExp(r'[-_]')).first) {
+      'hi' => 'hi-IN',
+      'mr' => 'mr-IN',
+      _ => 'en-IN',
+    };
     onProgress?.call('Device TTS requested ($locale)');
     if (!isAvailable) throw UnsupportedError('No device TTS on this platform');
     final playback = _playback = Completer<void>();

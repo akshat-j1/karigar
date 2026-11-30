@@ -22,4 +22,7 @@ abstract class PreferencesRepository {
 
   bool? get hideTipsPreference;
   Future<void> setHideTips(bool hidden);
+
+  bool get speakRepliesPreference;
+  Future<void> setSpeakReplies(bool enabled);
 }

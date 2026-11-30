@@ -16,6 +16,7 @@ class LocalPreferencesRepository implements PreferencesRepository {
   static const _savedKey = 'saved';
   static const _tourKey = 'saathi_tour_completed';
   static const _hideTipsKey = 'hide_tips';
+  static const _speakRepliesKey = 'speak_replies';
   static String _tipSeenKey(String tipId) => 'tip_seen_$tipId';
 
   @override
@@ -81,5 +82,13 @@ class LocalPreferencesRepository implements PreferencesRepository {
   @override
   Future<void> setHideTips(bool hidden) async {
     await _prefs.setBool(_hideTipsKey, hidden);
+  }
+
+  @override
+  bool get speakRepliesPreference => _prefs.getBool(_speakRepliesKey) ?? true;
+
+  @override
+  Future<void> setSpeakReplies(bool enabled) async {
+    await _prefs.setBool(_speakRepliesKey, enabled);
   }
 }

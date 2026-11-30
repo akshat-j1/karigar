@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:karigar/main.dart';
+import 'package:karigar/src/core/contracts/contracts.dart';
 import 'package:karigar/src/core/market_store.dart';
 import 'package:karigar/src/core/repositories/voice_service.dart';
 import 'package:karigar/src/features/backend/voice/fallback_text_to_speech.dart';
@@ -30,6 +31,7 @@ class _DeviceSpeech implements TextToSpeechService {
 
   final bool blockFirstAttempt;
   final spoken = <String>[];
+  final languages = <String>[];
   int attempts = 0;
 
   @override
@@ -46,12 +48,62 @@ class _DeviceSpeech implements TextToSpeechService {
       throw const SpeechPlaybackBlocked('Browser TTS: not-allowed');
     }
     spoken.add(text);
+    languages.add(languageCode);
     onProgress?.call('Play started (device)');
     onProgress?.call('Play finished');
   }
 
   @override
   Future<void> stop() async {}
+}
+
+class _LongHoldSpeech
+    implements SpeechCaptureService, MicrophonePermissionRequester {
+  void Function(bool)? _onListeningChanged;
+  void Function(String)? _onTranscript;
+
+  @override
+  SpeechProviderId get providerId => SpeechProviderId.device;
+
+  @override
+  Future<SpeechProviderStatus> providerStatus() async =>
+      const SpeechProviderStatus(
+        providerId: SpeechProviderId.device,
+        isConfigured: true,
+        isAvailable: true,
+      );
+
+  @override
+  Future<MicrophonePermissionStatus> checkPermission() async =>
+      MicrophonePermissionStatus.granted;
+
+  @override
+  Future<MicrophonePermissionStatus> requestPermission() async =>
+      MicrophonePermissionStatus.granted;
+
+  @override
+  Future<bool> supportsLanguage(String languageCode) async => true;
+
+  @override
+  Future<void> startListening({
+    required String languageCode,
+    required void Function(String transcript) onTranscript,
+    required void Function(bool listening) onListeningChanged,
+    required void Function(String? reason) onError,
+  }) async {
+    _onTranscript = onTranscript;
+    _onListeningChanged = onListeningChanged;
+    onListeningChanged(true);
+  }
+
+  @override
+  Future<void> stopListening() async {
+    _onTranscript?.call('How many orders today?');
+    _onListeningChanged?.call(false);
+  }
+
+  @override
+  Future<void> cancel() async {}
 }
 
 Future<void> _askForOrderCount(
@@ -122,4 +174,115 @@ void main() {
     expect(find.text('Tap to hear'), findsNothing);
     expect(find.text(playbackError), findsNothing);
   });
+
+  test(
+    'Marathi routes directly to device TTS without calling cloud voice-speak',
+    () async {
+      final transport = _FailingTransport();
+      final device = _DeviceSpeech();
+      final tts = FallbackTextToSpeech(
+        primary: SarvamTextToSpeech(transport),
+        device: device,
+      );
+
+      await tts.speak('तुमचे ऑर्डर तयार आहेत.', languageCode: 'mr');
+
+      expect(transport.calls, isEmpty);
+      expect(device.spoken, ['तुमचे ऑर्डर तयार आहेत.']);
+      expect(device.languages, ['mr']);
+    },
+  );
+
+  test('600-char reply is split into sequential chunks <= 350 chars', () async {
+    final sentence =
+        'Handcrafted terracotta pottery bowls are ready for shipping. ';
+    final longText = List.filled(10, sentence).join();
+    expect(longText.length, greaterThan(600));
+
+    final chunks = splitTtsChunks(longText);
+    expect(chunks.length, 2);
+    expect(chunks.every((chunk) => chunk.length <= 350), isTrue);
+
+    final transport = _FailingTransport();
+    final device = _DeviceSpeech();
+    final tts = FallbackTextToSpeech(
+      primary: SarvamTextToSpeech(transport),
+      device: device,
+    );
+    await tts.speak(longText, languageCode: 'en');
+    expect(device.spoken, chunks);
+  });
+
+  testWidgets(
+    'speaker toggle off silences playback and persists across restarts',
+    (tester) async {
+      SharedPreferences.setMockInitialValues({'mode': 'seller'});
+      final prefs = await SharedPreferences.getInstance();
+      final device = _DeviceSpeech();
+      final store1 = MarketStore(
+        prefs,
+        ttsService: FallbackTextToSpeech(device: device),
+      );
+      addTearDown(store1.dispose);
+
+      await tester.pumpWidget(KarigarApp(store: store1));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byIcon(Icons.volume_up_rounded).first);
+      await tester.pumpAndSettle();
+      expect(store1.speakReplies, isFalse);
+      expect(find.byIcon(Icons.volume_off_rounded), findsWidgets);
+
+      await tester.tap(find.byTooltip('Ask the studio').hitTestable().first);
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.byType(TextField).last,
+        'How many orders today?',
+      );
+      await tester.tap(find.text('Continue'));
+      await tester.pumpAndSettle();
+      expect(device.spoken, isEmpty);
+
+      // Restart store with same SharedPreferences -> preference remembered.
+      final store2 = MarketStore(
+        prefs,
+        ttsService: FallbackTextToSpeech(device: device),
+      );
+      addTearDown(store2.dispose);
+      expect(store2.speakReplies, isFalse);
+    },
+  );
+
+  testWidgets(
+    'TTS does not play while mic is recording and plays only after release',
+    (tester) async {
+      SharedPreferences.setMockInitialValues({'mode': 'seller'});
+      final prefs = await SharedPreferences.getInstance();
+      final device = _DeviceSpeech();
+      final speech = _LongHoldSpeech();
+      final store = MarketStore(
+        prefs,
+        speechCapture: speech,
+        ttsService: FallbackTextToSpeech(device: device),
+      );
+      addTearDown(store.dispose);
+
+      await tester.pumpWidget(KarigarApp(store: store));
+      await tester.pumpAndSettle();
+
+      final micFinder = find.byIcon(Icons.mic_rounded).first;
+      final gesture = await tester.startGesture(tester.getCenter(micFinder));
+      await tester.pump(const Duration(milliseconds: 260));
+      expect(find.text('Listening… Release to preview'), findsOneWidget);
+      expect(device.spoken, isEmpty);
+
+      await gesture.up();
+      await tester.pumpAndSettle();
+      expect(device.spoken, isEmpty);
+
+      await tester.tap(find.text('Send'));
+      await tester.pumpAndSettle();
+      expect(device.spoken, [reply]);
+    },
+  );
 }

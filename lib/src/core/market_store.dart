@@ -162,6 +162,7 @@ class MarketStore extends ChangeNotifier {
   bool get saathiTourCompleted =>
       isScriptedDemo || _preferences.saathiTourCompleted;
   bool get hideTips => _preferences.hideTipsPreference ?? isDemo;
+  bool get speakReplies => _preferences.speakRepliesPreference;
   bool isTipSeen(String tipId) => _preferences.isTipSeen(tipId);
   Locale get locale =>
       LanguageCapabilities.resolveSupportedLocale(_languageCode);
@@ -719,6 +720,11 @@ class MarketStore extends ChangeNotifier {
 
   Future<void> setHideTips(bool hidden) async {
     await _preferences.setHideTips(hidden);
+    _notify();
+  }
+
+  Future<void> setSpeakReplies(bool enabled) async {
+    await _preferences.setSpeakReplies(enabled);
     _notify();
   }
 

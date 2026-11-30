@@ -5,8 +5,17 @@ import 'package:web/web.dart' as web;
 
 import '../../../core/repositories/voice_service.dart';
 
-class DeviceTextToSpeech implements TextToSpeechService {
+class DeviceTextToSpeech implements TextToSpeechService, TtsGestureUnlocker {
   Completer<void>? _playback;
+
+  @override
+  void unlockOnUserGesture() {
+    try {
+      web.window.speechSynthesis.resume();
+    } catch (_) {
+      // Some browsers lack SpeechSynthesis support.
+    }
+  }
 
   @override
   bool get isAvailable => true;
@@ -18,7 +27,11 @@ class DeviceTextToSpeech implements TextToSpeechService {
     bool fromUserGesture = false,
     void Function(String)? onProgress,
   }) async {
-    final locale = languageCode == 'hi' ? 'hi-IN' : 'en-IN';
+    final locale = switch (languageCode.split(RegExp(r'[-_]')).first) {
+      'hi' => 'hi-IN',
+      'mr' => 'mr-IN',
+      _ => 'en-IN',
+    };
     onProgress?.call('Browser TTS requested ($locale)');
     final speech = web.window.speechSynthesis;
     final utterance = web.SpeechSynthesisUtterance(text)..lang = locale;

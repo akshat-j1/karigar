@@ -56,8 +56,7 @@ class _SellerOnboardingState extends State<_SellerOnboarding> {
 
   Future<void> _announce() async {
     final store = widget.store;
-    if (!widget.speakPrompts ||
-        (store.languageCode != 'en' && store.languageCode != 'hi')) {
+    if (!widget.speakPrompts || !store.ttsService.isAvailable) {
       return;
     }
     final step = _step;

@@ -1,5 +1,47 @@
 # Karigar Developer Handoff Log
 
+## Audit Prompt 3 · Verify speech-back & close remaining TTS gaps · 2026-12-01
+
+- **Verified existing path (`file:line`):** `SellerHome._reply` (`lib/src/features/seller/seller_home.dart:1182`) -> `SellerHome._speak` (`seller_home.dart:1070`) -> `FallbackTextToSpeech.speak` (`lib/src/features/backend/voice/fallback_text_to_speech.dart:77`) -> `SarvamTextToSpeech.speak` (`lib/src/features/backend/voice/sarvam_text_to_speech.dart:24`, Edge `voice-speak` -> base64 MP3 -> `audioplayers`) with `DeviceTextToSpeech` fallback (`device_text_to_speech_native.dart` via `flutter_tts`, `device_text_to_speech_web.dart` via `window.speechSynthesis`), plus `SellerOnboarding._announce` (`lib/src/features/seller/seller_onboarding.dart:57`).
+- **Gaps fixed:**
+  1. **Long-reply chunking (`<= 350` chars):** Added `splitTtsChunks()` in `fallback_text_to_speech.dart` to split on sentence/word boundaries into `<= 350`-char chunks and play sequentially, stopping on cancellation.
+  2. **Marathi (`mr`) device-TTS fallback:** Skipped `primary` cloud TTS for non-`en`/`hi` locales in `FallbackTextToSpeech`, mapped `mr` -> `mr-IN` in `device_text_to_speech_{native,web}.dart`, enabled `_canSpeak` / `SellerOnboarding._announce` when `ttsService.isAvailable`, and surfaced a localized missing-voice hint when system TTS lacks a locale pack.
+  3. **Web autoplay & mic echo guard:** Added `TtsGestureUnlocker` (`lib/src/core/repositories/voice_service.dart:120`) to prime browser `SpeechSynthesis` on mic tap/hold (`device_text_to_speech_web.dart`), and deferred `_speak` while `_saathiState == VoiceSessionState.listening` until recording ends.
+  4. **Persisted visible speaker toggle:** Added `speakRepliesPreference` (`speak_replies` in `LocalPreferencesRepository`, exposed on `MarketStore`), added a speaker `IconButton` in the Saathi panel header (`seller_home.dart:1413`), and removed the mic-hold override that forced `_speakReplies = true`.
+
+| Scenario | Expected | Actual | Proof |
+|---|---|---|---|
+| Cloud TTS (`voice-speak`) throws | Fall back to device TTS | Device TTS speaks reply & shows `Play finished` | Tested (`test/saathi_spoken_reply_test.dart`) |
+| Web autoplay blocked (`SpeechPlaybackBlocked`) | Show `Tap to hear`; tap retries device TTS | `Tap to hear` speaks on tap | Tested (`test/saathi_spoken_reply_test.dart`) |
+| Marathi (`mr`) spoken reply | Skip `voice-speak`; use device TTS (`mr-IN`) | `voice-speak` calls = 0; device receives `mr` | Tested (`test/saathi_spoken_reply_test.dart` + code read `mr-IN`) |
+| 600+ char reply | Split into `<= 350`-char sentence chunks in order | 2 chunks (`<= 350`) played sequentially | Tested (`test/saathi_spoken_reply_test.dart`) |
+| Speaker toggle off + restart | Nothing plays; setting persists | `spoken` empty; `store2.speakReplies == false` | Tested (`test/saathi_spoken_reply_test.dart`) |
+| Mic actively recording (`listening`) | Defer TTS until mic stops (no echo loop) | `spoken` empty during hold, plays after `Send` | Tested (`test/saathi_spoken_reply_test.dart`) |
+| Phone speaker volume / `flutter_tts` audio focus / `mr-IN` pack | Audible speech on physical device | Awaits hardware verification | Needs phone |
+
+### Gate output
+
+```text
+dart format --output=none --set-exit-if-changed lib test
+Formatted 123 files (0 changed) in 1.16 seconds.
+
+flutter analyze --no-pub
+No issues found! (ran in 5.7s)
+
+flutter test --no-pub --reporter failures-only
++117: All tests passed!
+
+deno test --no-check --allow-read=supabase/functions supabase/functions
+ok | 25 passed | 0 failed (1s)
+
+deno check supabase/functions/**/*.ts
+Exit 0 (24 TypeScript files checked)
+```
+
+### Needs human
+
+- Verify real speaker playback, `flutter_tts` fallback with `mr-IN` voice pack installed/missing, and Android media volume/focus on a physical phone (`docs/SAATHI_DEVICE_SCRIPT.md`).
+
 ## Audit Prompt 1 · Answer-to-question slot extraction (Groq strict schema + deterministic guard) · 2026-12-01
 
 - **Root cause & reproduction:** `supabase/functions/voice-interpret/handler.ts` set `candidate = transcript` whenever answering a pending question (`response === true`), bypassing `prediction?.[field]` and saving raw filler phrases verbatim (`[createShop.name] "dukan ka naam Rajasthan Textile": expected "Rajasthan Textile", got "dukan ka naam Rajasthan Textile"`).
