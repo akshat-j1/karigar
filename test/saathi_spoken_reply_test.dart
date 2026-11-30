@@ -8,8 +8,13 @@ import 'package:karigar/src/features/backend/voice/sarvam_text_to_speech.dart';
 import 'package:karigar/src/features/backend/voice/supabase_voice_transport.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:supabase_flutter/supabase_flutter.dart' show FunctionException;
 
 class _FailingTransport implements SupabaseVoiceTransport {
+  _FailingTransport({this.response, this.error});
+
+  final Map<String, dynamic>? response;
+  final Object? error;
   final calls = <String>[];
 
   @override
@@ -19,7 +24,8 @@ class _FailingTransport implements SupabaseVoiceTransport {
     Map<String, String>? headers,
   }) async {
     calls.add(function);
-    throw StateError('Provider unavailable');
+    if (response case final audio?) return audio;
+    throw error ?? StateError('Provider unavailable');
   }
 
   @override
@@ -125,6 +131,43 @@ Future<void> _askForOrderCount(
 }
 
 void main() {
+  test(
+    '401, 503, daily quota and empty MP3 each speak on the device',
+    () async {
+      final cases = [
+        (
+          _FailingTransport(error: const FunctionException(status: 401)),
+          'HTTP 401',
+        ),
+        (
+          _FailingTransport(error: const FunctionException(status: 503)),
+          'HTTP 503',
+        ),
+        (
+          _FailingTransport(error: const DailyVoiceQuotaExceeded()),
+          'DailyVoiceQuotaExceeded',
+        ),
+        (
+          _FailingTransport(response: {'mimeType': 'audio/mpeg', 'audio': ''}),
+          'empty audio',
+        ),
+      ];
+      for (final (cloud, diagnostic) in cases) {
+        final device = _DeviceSpeech();
+        final progress = <String>[];
+        await FallbackTextToSpeech(
+          primary: SarvamTextToSpeech(cloud),
+          device: device,
+        ).speak('आज के ऑर्डर', languageCode: 'hi', onProgress: progress.add);
+        expect(cloud.calls, ['voice-speak']);
+        expect(device.spoken, ['आज के ऑर्डर']);
+        expect(device.languages, ['hi']);
+        expect(progress.any((line) => line.contains(diagnostic)), isTrue);
+        expect(progress.last, 'Play finished');
+      }
+    },
+  );
+
   const reply = 'You received 0 demo orders today.';
   const playbackError = 'Audio is unavailable. You can read the reply above.';
 

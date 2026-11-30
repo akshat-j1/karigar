@@ -189,6 +189,48 @@ Future<void> _holdAndSend(WidgetTester tester) async {
 }
 
 void main() {
+  testWidgets('canonical category renders in the checklist for EN, HI and MR', (
+    tester,
+  ) async {
+    for (final (code, label) in [
+      ('en', 'Category: Textiles'),
+      (
+        'hi',
+        '${lookupAppLocalizations(const Locale('hi')).categoryField}: कपड़े',
+      ),
+      (
+        'mr',
+        '${lookupAppLocalizations(const Locale('mr')).categoryField}: वस्त्रोद्योग',
+      ),
+    ]) {
+      await tester.pumpWidget(
+        MaterialApp(
+          locale: Locale(code),
+          localizationsDelegates: [
+            AppLocalizations.delegate,
+            ...GlobalMaterialLocalizations.delegates,
+          ],
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Scaffold(
+            body: SaathiTaskChecklistPanel(
+              progress: const VoiceTaskProgress(
+                intent: 'createProduct',
+                steps: ['category'],
+                slots: {'category': 'textiles'},
+                confirmationNeeded: true,
+              ),
+              languageCode: code,
+              formatPrice: (inr) => '$inr',
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text(label), findsOneWidget);
+      expect(find.textContaining(': textiles'), findsNothing);
+    }
+  });
+
   testWidgets(
     'live step checklist updates per turn, highlights mid-flow correction, confirms once, and cancel writes nothing',
     (tester) async {
