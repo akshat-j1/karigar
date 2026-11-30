@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:karigar/l10n/app_localizations.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -8,6 +9,7 @@ import '../../core/contracts/seller_tools.dart';
 import '../../core/localization/language_capabilities.dart';
 import '../../core/localization/localized_labels.dart';
 import '../../core/market_store.dart';
+import '../../core/repositories/voice_service.dart';
 import '../../core/theme/design.dart';
 import '../../core/widgets/voice_sheet.dart';
 import 'saathi_chrome.dart';
@@ -36,11 +38,12 @@ class _SellerHomeState extends State<SellerHome> {
 
   bool _voiceBusy = false;
   bool _simpleMode = false;
-  bool _speakReplies = false;
+  bool _speakReplies = true;
   bool _handsFree = false;
   bool _ordersTodayOnly = false;
   VoiceSessionState _saathiState = VoiceSessionState.idle;
   int _replyGeneration = 0;
+  final _replyAudio = ValueNotifier((debug: '', retry: false, failed: false));
   final _scroll = ScrollController();
   final _productsSectionKey = GlobalKey();
   late int _lastMarketVersion;
@@ -77,6 +80,7 @@ class _SellerHomeState extends State<SellerHome> {
   void dispose() {
     widget.store.removeListener(_onStoreChanged);
     ++_replyGeneration;
+    _replyAudio.dispose();
     _scroll.dispose();
     unawaited(store.ttsService.stop().catchError((Object _) {}));
     super.dispose();
@@ -177,7 +181,10 @@ class _SellerHomeState extends State<SellerHome> {
           continuation = response.conversationToken;
           clarify = null;
           if (continuation != null) {
-            await _speak(hint, onStateChanged: onStateChanged);
+            if (!await _speak(hint, onStateChanged: onStateChanged) &&
+                mounted) {
+              await showReply(hint);
+            }
             continue;
           }
           await _reply(hint);
@@ -191,7 +198,9 @@ class _SellerHomeState extends State<SellerHome> {
           clarify = question.clarifyToken;
           continuation = response.conversationToken;
           hint = l10n.voiceClarify(voiceFieldLabel(l10n, question.field));
-          await _speak(hint, onStateChanged: onStateChanged);
+          if (!await _speak(hint, onStateChanged: onStateChanged) && mounted) {
+            await showReply(hint);
+          }
           continue;
         }
         if (response.confirmation case final confirmation?
@@ -362,7 +371,10 @@ class _SellerHomeState extends State<SellerHome> {
             }
             ScaffoldMessenger.of(context)
                 .showSnackBar(SnackBar(content: Text(message)));
-            await _speak(message);
+            if (!await _speak(message) && mounted) {
+              await showReply(message);
+              return;
+            }
             clarify = continuation = null;
             hint = l10n.sellerVoicePromptHint;
         }
@@ -672,31 +684,60 @@ class _SellerHomeState extends State<SellerHome> {
     }
   }
 
-  Future<void> _speak(
+  bool get _canSpeak =>
+      store.ttsService.isAvailable &&
+      LanguageCapabilities.supportsTextToSpeech(store.languageCode);
+
+  Future<bool> _speak(
     String message, {
     ValueChanged<VoiceSessionState>? onStateChanged,
+    bool fromUserGesture = false,
   }) async {
-    if (!_speakReplies ||
-        !LanguageCapabilities.supportsTextToSpeech(store.languageCode)) {
-      return;
-    }
+    if (!_speakReplies || !_canSpeak) return true;
     final generation = ++_replyGeneration;
+    _replyAudio.value = (debug: '', retry: false, failed: false);
+    void report(String step) {
+      if (!kDebugMode || !mounted || generation != _replyGeneration) return;
+      final debug = _replyAudio.value.debug;
+      _replyAudio.value = (
+        debug: debug.isEmpty ? step : '$debug · $step',
+        retry: false,
+        failed: false,
+      );
+    }
+
     _setSaathiState(VoiceSessionState.speaking, onStateChanged);
     try {
-      await store.speechCapture.cancel();
-      if (!mounted || generation != _replyGeneration) return;
-      await store.ttsService.speak(message, languageCode: store.languageCode);
-      if (_handsFree && store.ttsService.isAvailable) {
+      if (!fromUserGesture) {
+        try {
+          await store.speechCapture.cancel().timeout(
+            const Duration(seconds: 2),
+          );
+        } catch (error) {
+          report('Microphone cleanup error: $error');
+        }
+      }
+      if (!mounted || generation != _replyGeneration) return true;
+      await store.ttsService.speak(
+        message,
+        languageCode: store.languageCode,
+        fromUserGesture: fromUserGesture,
+        onProgress: kDebugMode ? report : null,
+      );
+      if (_handsFree) {
         await Future<void>.delayed(const VoiceSessionConfig().echoTailDelay);
       }
-    } on DailyVoiceQuotaExceeded {
+      return true;
+    } catch (error) {
       if (mounted && generation == _replyGeneration) {
-        final l10n = AppLocalizations.of(context)!;
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text(l10n.voiceDailyQuota)));
+        report('Playback error: $error');
+        _replyAudio.value = (
+          debug: _replyAudio.value.debug,
+          retry: true,
+          failed: fromUserGesture || error is! SpeechPlaybackBlocked,
+        );
       }
-    } catch (_) {
-      // The exact same response stays available as text.
+      return false;
     } finally {
       if (generation == _replyGeneration &&
           _saathiState == VoiceSessionState.speaking) {
@@ -750,29 +791,53 @@ class _SellerHomeState extends State<SellerHome> {
 
   Future<void> _reply(String message) async {
     // Open the text card immediately. The microphone sheet has already closed.
+    _replyAudio.value = (debug: '', retry: false, failed: false);
     unawaited(_speak(message));
     await showReply(message);
+  }
+
+  Future<void> showReply(String message) async {
+    final l10n = AppLocalizations.of(context)!;
+    await showDialog<void>(
+      context: context,
+      builder: (context) => ValueListenableBuilder(
+        valueListenable: _replyAudio,
+        builder: (context, audio, _) => AlertDialog(
+          scrollable: true,
+          icon: const Icon(Icons.graphic_eq),
+          title: Text(l10n.studioAssistantTitle),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(message),
+              if (audio.failed) Text(l10n.voicePlaybackUnavailable),
+              if (kDebugMode && audio.debug.isNotEmpty) _ttsDebug(audio.debug),
+            ],
+          ),
+          actions: [
+            if (audio.retry)
+              TextButton.icon(
+                onPressed: () => _speak(message, fromUserGesture: true),
+                icon: const Icon(Icons.volume_up_outlined),
+                label: Text(l10n.voiceTapToHear),
+              ),
+            TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: Text(l10n.doneButton),
+            ),
+          ],
+        ),
+      ),
+    );
     ++_replyGeneration;
     await store.ttsService.stop().catchError((Object _) {});
   }
 
-  Future<void> showReply(String message) {
-    final l10n = AppLocalizations.of(context)!;
-    return showDialog<void>(
-      context: context,
-      builder: (context) => AlertDialog(
-        icon: const Icon(Icons.graphic_eq),
-        title: Text(l10n.studioAssistantTitle),
-        content: Text(message),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: Text(l10n.doneButton),
-          ),
-        ],
-      ),
-    );
-  }
+  Widget _ttsDebug(String text) => Padding(
+    padding: const EdgeInsets.only(top: 8),
+    child: Text(text, style: Theme.of(context).textTheme.bodySmall),
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -787,6 +852,16 @@ class _SellerHomeState extends State<SellerHome> {
             key: PageStorageKey('seller_tab_$tab'),
             padding: EdgeInsets.zero,
             children: [
+              if (kDebugMode)
+                ValueListenableBuilder(
+                  valueListenable: _replyAudio,
+                  builder: (context, audio, _) => audio.debug.isEmpty
+                      ? const SizedBox.shrink()
+                      : Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 16),
+                          child: _ttsDebug(audio.debug),
+                        ),
+                ),
               if (tab == 0) ..._dashboard(context, l10n),
               if (tab != 0) ...[
                 Padding(
@@ -1664,7 +1739,7 @@ class _SellerHomeState extends State<SellerHome> {
       }, style: Theme.of(context).textTheme.titleMedium),
       Text(verificationExplanation(l10n, store.activeShop)),
     ],
-    if (!store.isDemo) ...[
+    if (store.ttsService.isAvailable)
       SwitchListTile(
         title: Text(l10n.voiceSpokenReplies),
         value:
@@ -1676,6 +1751,7 @@ class _SellerHomeState extends State<SellerHome> {
             ? null
             : (value) => setState(() => _speakReplies = value),
       ),
+    if (!store.isDemo) ...[
       SwitchListTile(
         title: Text(l10n.voiceHandsFree),
         value:

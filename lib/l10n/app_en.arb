@@ -76,6 +76,8 @@
   "voiceSavedForReview": "Saved for review.",
   "voiceCreateShopFirst": "Create a shop before adding a product.",
   "voiceSpokenReplies": "Read replies aloud",
+  "voiceTapToHear": "Tap to hear",
+  "voicePlaybackUnavailable": "Audio is unavailable. You can read the reply above.",
   "voiceHandsFree": "Hands-free listening",
   "voiceClarify": "What is the {field}?",
   "@voiceClarify": {"placeholders": {"field": {"type": "String"}}},

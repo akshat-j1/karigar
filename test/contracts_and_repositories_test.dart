@@ -36,7 +36,9 @@ void main() {
       expect(hi.interfaceSupport, CapabilitySupport.implemented);
       expect(hi.speechToTextSupport, CapabilitySupport.implemented);
       expect(hi.aiResponseSupport, CapabilitySupport.mocked);
-      expect(hi.textToSpeechSupport, CapabilitySupport.unavailable);
+      expect(hi.textToSpeechSupport, CapabilitySupport.implemented);
+      expect(LanguageCapabilities.supportsTextToSpeech('en-IN'), isTrue);
+      expect(LanguageCapabilities.supportsTextToSpeech('hi-IN'), isTrue);
 
       final marathi = LanguageCapabilities.all.firstWhere(
         (option) => option.code == 'mr',

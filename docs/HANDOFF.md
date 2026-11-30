@@ -1,5 +1,33 @@
 # Karigar Developer Handoff Log
 
+## Demo-critical Prompt A · Saathi spoken replies · 2026-11-30
+
+- **Root cause.** The English and Hindi entries were marked `unavailable` for TTS, so Seller Studio returned before calling speech even if the toggle was on. The toggle also defaulted off, and Demo Mode used the no-op service. On the cloud path, `voice-capabilities` converted request failures to `false`, and Seller Studio swallowed microphone cleanup and playback exceptions. The capability flags now enable English and Hindi, spoken replies start on, and Demo Mode uses device speech. [Locale flags](../lib/src/core/localization/language_capabilities.dart#L59) · [Seller Studio](../lib/src/features/seller/seller_home.dart#L687) · [Store wiring](../lib/main.dart#L74) · [Previous preflight behavior](../lib/src/features/backend/voice/supabase_voice_transport.dart#L33)
+- **Trace.** Seller Studio sends its localized reply through `_reply` and `_speak` to the speech service. The connected adapter invokes `voice-speak` using the user's session. The Edge Function accepts `en` or `hi`, checks configuration and quota, maps to `en-IN` or `hi-IN`, and calls Sarvam `bulbul:v3` with `SARVAM_API_KEY`. It returns base64 MP3 as `audio/mpeg`. The adapter validates the response, decodes the bytes, and waits for `AudioPlayer` completion. Android requests transient media focus for speech. The phone's media volume and active output route still control what is audible. [Reply](../lib/src/features/seller/seller_home.dart#L792) · [Authenticated transport](../lib/src/features/backend/voice/supabase_voice_transport.dart#L10) · [Edge synthesis](../supabase/functions/voice-speak/handler.ts#L13) · [Decode and playback](../lib/src/features/backend/voice/sarvam_text_to_speech.dart#L49) · [Sarvam REST contract](https://docs.sarvam.ai/api-reference/text-to-speech/convert)
+- **Failure handling.** An unavailable deployment or secret, an auth/quota/provider error, invalid MP3 data, player initialization or playback failure, or a timeout can trigger fallback. Android uses `flutter_tts` and declares visibility for the system engine. Web uses browser `SpeechSynthesis`. **Tap to hear** invokes device speech from the tap when playback requires a gesture. If device speech is unavailable, the card keeps the text and shows an audio error. Debug builds display the request, bytes when received, playback start/end, and the observed failure. [Fallback](../lib/src/features/backend/voice/fallback_text_to_speech.dart#L15) · [Android engine](../lib/src/features/backend/voice/device_text_to_speech_native.dart#L22) · [Browser playback](../lib/src/features/backend/voice/device_text_to_speech_web.dart#L15) · [Reply card](../lib/src/features/seller/seller_home.dart#L799) · [Chrome autoplay policy](https://developer.chrome.com/blog/autoplay/)
+
+### Gate output
+
+```text
+dart format --output=none --set-exit-if-changed lib test
+Formatted 111 files (0 changed) in 11.30 seconds.
+
+flutter analyze --no-pub
+No issues found! (ran in 15.2s)
+
+flutter test --no-pub --reporter failures-only
++91: All tests passed!
+```
+
+The two new widget tests cover a throwing cloud provider followed by successful device speech and blocked autoplay followed by a successful tap. The capability test now asserts English and Hindi TTS support and retains the Marathi guard. Deno checks apply when the Edge Functions change. This patch is client-only.
+
+`flutter build apk --debug --no-pub` reported `√ Built build\app\outputs\flutter-apk\app-debug.apk`. The packaged manifest includes `TTS_SERVICE`. Flutter warned that `flutter_tts` still applies the Kotlin Gradle plugin, a compatibility issue for future Flutter versions. A fresh JavaScript debug build reported `√ Built .dart_tool\saathi-web-verify`. The final playback cleanup is present in both the APK and the fresh JavaScript bundle. The earlier WebAssembly dry run flagged three JS casts in `flutter_tts`. Karigar's web deployment uses JavaScript.
+
+### Needs human
+
+- Authenticate to `karigar-dev` as a demo seller and run the two-minute phone check in English and Hindi. An unauthenticated `voice-speak` POST returned `HTTP/1.1 401 Unauthorized` with `UNAUTHORIZED_NO_AUTH_HEADER`. This session has no authenticated synthesis result. If debug shows `provider_unconfigured`, verify the hosted `SARVAM_API_KEY` and `TTS_PROVIDER` configuration. If it shows 404, verify the deployed `voice-speak` function. The previous deployment and secret-name checks are recorded below. [Phone check](SETUP.md#two-minute-saathi-audio-check)
+- Verify audible playback on the phone and in a fresh browser session. `adb devices -l` returned `List of devices attached` with no entries.
+
 ## Phase 7 follow-up · 2026-11-30
 
 - **Candidate:** `5c9f1050977e0927ee9592df481e1cacae0258b6`. The five version 7 functions are live on karigar-dev and 15/15 downloaded sources match the candidate. The previous version 6 sources matched 14/14. [Rollout and rollback](HOSTED_APPLY_PHASE7.md)
@@ -416,3 +444,5 @@ For Phase 7 preparation, checked the current provider contracts. Groq Chat Compl
 
 - **2026-11-30 · Phase 7 audit** — Repaired the committed export and restored local gate coverage.
 - **2026-11-30 · Hosted Phase 7 rollout** — The owner completed both backups, applied the four migrations, and deployed all five Edge Functions. Hosted smoke checks and Android testing remain pending.
+
+- **2026-11-30 · Demo-critical Prompt A** — Enabled English and Hindi Saathi playback and added Android and web fallback, a tap-to-play action, debug diagnostics, and widget regressions. Authenticated cloud playback and the phone speaker check remain pending.

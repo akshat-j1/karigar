@@ -74,6 +74,8 @@
   "voiceSavedForReview": "समीक्षा के लिए सहेजा गया।",
   "voiceCreateShopFirst": "उत्पाद जोड़ने से पहले दुकान बनाएँ।",
   "voiceSpokenReplies": "जवाब बोलकर सुनाएँ",
+  "voiceTapToHear": "सुनने के लिए टैप करें",
+  "voicePlaybackUnavailable": "ऑडियो उपलब्ध नहीं है। जवाब ऊपर पढ़ सकते हैं।",
   "voiceHandsFree": "बिना बटन दबाए सुनें",
   "voiceClarify": "कृपया यह बताएँ: {field}",
   "voiceEarnings": "आज की डेमो बिक्री {amount} है।",

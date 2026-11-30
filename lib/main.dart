@@ -21,6 +21,8 @@ import 'src/features/backend/supabase/supabase_seller_tools_repository.dart';
 import 'src/features/backend/supabase/supabase_social_repository.dart';
 import 'src/features/buyer/buyer_home.dart';
 import 'src/features/backend/voice/device_speech_service.dart';
+import 'src/features/backend/voice/device_text_to_speech.dart';
+import 'src/features/backend/voice/fallback_text_to_speech.dart';
 import 'src/features/backend/voice/recorded_speech_service.dart';
 import 'src/features/backend/voice/sarvam_text_to_speech.dart';
 import 'src/features/backend/voice/supabase_voice_assistant.dart';
@@ -55,6 +57,7 @@ class _KarigarSession extends StatefulWidget {
 
 class _KarigarSessionState extends State<_KarigarSession> {
   static const _demoSessionKey = 'continueInDemoMode';
+  final _deviceTts = DeviceTextToSpeech();
   late MarketStore _store;
 
   @override
@@ -71,7 +74,12 @@ class _KarigarSessionState extends State<_KarigarSession> {
   MarketStore _makeStore(bool demo) {
     final client = widget.client;
     final preferences = widget.preferences;
-    if (demo || client == null) return MarketStore(preferences);
+    if (demo || client == null) {
+      return MarketStore(
+        preferences,
+        ttsService: FallbackTextToSpeech(device: _deviceTts),
+      );
+    }
     final catalog = SupabaseCatalogRepository(client);
     final voiceTransport = SupabaseVoiceTransport(client);
     return MarketStore(
@@ -90,7 +98,10 @@ class _KarigarSessionState extends State<_KarigarSession> {
         SupabaseAudioTranscription(voiceTransport),
         DeviceSpeechService(),
       ),
-      ttsService: SarvamTextToSpeech(voiceTransport),
+      ttsService: FallbackTextToSpeech(
+        primary: SarvamTextToSpeech(voiceTransport),
+        device: _deviceTts,
+      ),
     );
   }
 

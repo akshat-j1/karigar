@@ -142,10 +142,16 @@ npx supabase secrets list                           # names/digests only; confir
 - Groq: https://console.groq.com → API Keys.
 - Required project-managed Edge secrets are `ACTION_HMAC_SECRET`, `SARVAM_API_KEY` and `GROQ_API_KEY`. Keep the existing signing secret on deployed projects.
 - Supabase runtime supplies `SUPABASE_URL` and a public key via `SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_ANON_KEY` or the default entry of `SUPABASE_PUBLISHABLE_KEYS`. The server uses `SUPABASE_SERVICE_ROLE_KEY` or the default entry of `SUPABASE_SECRET_KEYS`. These alternative names cover both runtime formats.
-- Optional `STT_PROVIDER` and `TTS_PROVIDER` default to `sarvam`. Other values report the respective speech capability as unavailable. The typed Studio input remains available.
+- Optional `STT_PROVIDER` and `TTS_PROVIDER` default to `sarvam`. With cloud TTS unavailable, Saathi reads English and Hindi replies using Android text-to-speech or browser speech synthesis. Demo mode goes straight to device speech. The typed Studio input remains available.
 - Run offline vendor mocks with `deno test --allow-read=supabase/functions supabase/functions` and type-check with `deno check supabase/functions/*/*.ts`. Apply migrations to a disposable database before running every `supabase/tests/*.sql` file. Alternatively use the PGlite harness below.
 - Use the linked dev database setup in §4 before deploying these functions. For a local Supabase stack, `npx supabase functions serve --env-file supabase/.env.local` reads ignored server-only configuration.
 - On an Android phone, sign in and prepare a shop. In Seller Studio, tap the mic, record a Hindi creation command, complete the requested fields, then say “नहीं, बीस नहीं, पच्चीस रुपये” before confirming. Verify the pending listing shows ₹25 and ask “आज कितने ऑर्डर आए?” Verify the typed path with microphone permission denied.
+
+### Two-minute Saathi audio check
+
+1. On a phone with the debug app already running, raise media volume and open Seller Studio. In **Shop**, check that **Read replies aloud** is on. Select English or Hindi.
+2. Tap **Ask the studio** and type “How many orders today?” or “आज कितने ऑर्डर आए?” Leave the reply open until audio ends. In connected mode, a successful cloud run shows `TTS requested`, a byte count, `Play started`, and `Play finished`.
+3. Repeat in Demo Mode, optionally with airplane mode on, to check device speech with an installed voice for that language. On web, use **Tap to hear** if autoplay is blocked. A debug build displays the playback stages or the failure reason in the reply card.
 
 ### Phase 3 seller and admin walkthrough
 

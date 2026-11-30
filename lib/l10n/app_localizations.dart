@@ -550,6 +550,18 @@ abstract class AppLocalizations {
   /// **'Read replies aloud'**
   String get voiceSpokenReplies;
 
+  /// No description provided for @voiceTapToHear.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap to hear'**
+  String get voiceTapToHear;
+
+  /// No description provided for @voicePlaybackUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Audio is unavailable. You can read the reply above.'**
+  String get voicePlaybackUnavailable;
+
   /// No description provided for @voiceHandsFree.
   ///
   /// In en, this message translates to:

@@ -75,6 +75,8 @@
   "voiceSavedForReview": "समीक्षेसाठी जतन केले.",
   "voiceCreateShopFirst": "उत्पादन जोडण्यापूर्वी दुकान तयार करा.",
   "voiceSpokenReplies": "उत्तरे मोठ्याने वाचा",
+  "voiceTapToHear": "ऐकण्यासाठी टॅप करा",
+  "voicePlaybackUnavailable": "ऑडिओ उपलब्ध नाही. उत्तर वर वाचता येईल.",
   "voiceHandsFree": "हँड्स-फ्री ऐकणे",
   "voiceClarify": "{field} काय आहे?",
   "voiceEarnings": "आजची नमुना विक्री {amount} आहे.",

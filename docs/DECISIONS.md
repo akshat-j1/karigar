@@ -69,3 +69,8 @@ Append new entries at the bottom. Format: context → choice → consequence.
 - The Orders card shows an eight-character reference and details show the full ID. Confirmed transitions resolve the reference against the signed-in seller’s own orders, require a unique match and bind the exact ID to the proposal. Demo orders use their stable local reference.
 - A price-only edit sends only the changed price. A stock edit includes the starting stock as an update condition so a checkout during editing cannot silently overwrite the inventory. The editor currently edits the English description and preserves the separate Hindi value.
 - Keep the Asia/Kolkata 120-attempt daily quota and leave dictation auto-submit off by default. A physical phone run will cover the optional dictation debounce and short order reference entry.
+
+## D10 — Saathi spoken replies use device speech on playback failure · 2026-11-30
+
+- The connected client calls `voice-speak` directly so it can surface a specific server error and fall back to device speech. Demo Mode starts with device speech.
+- Android uses `flutter_tts`. The web adapter calls browser `SpeechSynthesis` directly so **Tap to hear** preserves browser user activation and can handle the browser's error event. The deployment uses the JavaScript web build.

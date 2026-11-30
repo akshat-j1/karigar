@@ -251,6 +251,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get voiceSpokenReplies => 'Read replies aloud';
 
   @override
+  String get voiceTapToHear => 'Tap to hear';
+
+  @override
+  String get voicePlaybackUnavailable =>
+      'Audio is unavailable. You can read the reply above.';
+
+  @override
   String get voiceHandsFree => 'Hands-free listening';
 
   @override

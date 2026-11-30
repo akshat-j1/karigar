@@ -252,6 +252,13 @@ class AppLocalizationsHi extends AppLocalizations {
   String get voiceSpokenReplies => 'जवाब बोलकर सुनाएँ';
 
   @override
+  String get voiceTapToHear => 'सुनने के लिए टैप करें';
+
+  @override
+  String get voicePlaybackUnavailable =>
+      'ऑडियो उपलब्ध नहीं है। जवाब ऊपर पढ़ सकते हैं।';
+
+  @override
   String get voiceHandsFree => 'बिना बटन दबाए सुनें';
 
   @override

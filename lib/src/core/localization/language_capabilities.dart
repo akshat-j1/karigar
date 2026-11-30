@@ -64,7 +64,7 @@ class LanguageCapabilities {
       interfaceSupport: CapabilitySupport.implemented,
       speechToTextSupport: CapabilitySupport.implemented,
       aiResponseSupport: CapabilitySupport.mocked,
-      textToSpeechSupport: CapabilitySupport.unavailable,
+      textToSpeechSupport: CapabilitySupport.implemented,
       isSelectableInUi: true,
     ),
     LanguageOption(
@@ -76,7 +76,7 @@ class LanguageCapabilities {
       interfaceSupport: CapabilitySupport.implemented,
       speechToTextSupport: CapabilitySupport.implemented,
       aiResponseSupport: CapabilitySupport.mocked,
-      textToSpeechSupport: CapabilitySupport.unavailable,
+      textToSpeechSupport: CapabilitySupport.implemented,
       isSelectableInUi: true,
     ),
     LanguageOption(

@@ -101,9 +101,24 @@ abstract class VoiceAssistantService {
   });
 }
 
-/// Boundary for optional spoken playback (Sarvam / Azure Neural TTS in future).
+/// Boundary for spoken replies and user-initiated playback.
 abstract class TextToSpeechService {
   bool get isAvailable;
-  Future<void> speak(String text, {required String languageCode});
+  Future<void> speak(
+    String text, {
+    required String languageCode,
+    bool fromUserGesture = false,
+    void Function(String)? onProgress,
+  });
   Future<void> stop();
+}
+
+/// Browser speech needs a fresh user gesture to start playback.
+class SpeechPlaybackBlocked implements Exception {
+  const SpeechPlaybackBlocked(this.reason);
+
+  final String reason;
+
+  @override
+  String toString() => reason;
 }

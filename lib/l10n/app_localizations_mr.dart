@@ -253,6 +253,13 @@ class AppLocalizationsMr extends AppLocalizations {
   String get voiceSpokenReplies => 'उत्तरे मोठ्याने वाचा';
 
   @override
+  String get voiceTapToHear => 'ऐकण्यासाठी टॅप करा';
+
+  @override
+  String get voicePlaybackUnavailable =>
+      'ऑडिओ उपलब्ध नाही. उत्तर वर वाचता येईल.';
+
+  @override
   String get voiceHandsFree => 'हँड्स-फ्री ऐकणे';
 
   @override
