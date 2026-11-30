@@ -4,7 +4,7 @@
 
 The five version 6 functions matched all 14 downloaded TypeScript sources at `b6dd60c933321b0b0bafb5ceb94e6d5447a95089` and `be54e549e630887ba418ed0353bd67bf3421a2ae`. The five functions were redeployed from `5c9f1050977e0927ee9592df481e1cacae0258b6` and verified active at version 7 at 05:05:48 IST. A fresh download matched all 15 deployed TypeScript sources. Use `b6dd60c933321b0b0bafb5ceb94e6d5447a95089` for a function rollback of this follow-up.
 
-Live smoke verified one audit row each for a restricted payment request and an invalid confirmation request. The photo cleanup dry run proposed exactly `20261130000400_draft_photo_cleanup`. Private schema and data backups measured 93,624 and 31,604 bytes. Applying the migration and verifying physical object removal are pending owner approval. [Hosted evaluation](SAATHI_EVAL.md)
+Live smoke verified one audit row each for a restricted payment request and an invalid confirmation request. After owner approval and fresh private schema and data backups, `20261130000400_draft_photo_cleanup` was applied. The final dry run reported the remote database was up to date. An authenticated synthetic seller uploaded a private draft photo, deleted the draft, and removed the queued object through the Storage API. A separate buyer saw no queued paths. Completion returned HTTP 204 with zero queued paths, and both a fresh download and a new signed-URL request returned HTTP 400. This verifies origin availability after cleanup. Previously cached downloads were outside the successful probe. [Hosted evaluation](SAATHI_EVAL.md)
 
 ## Original integrated rollout
 
