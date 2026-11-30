@@ -118,8 +118,9 @@ class _SellerHomeState extends State<SellerHome> {
   void _startHoldToTalk() {
     if (_voiceBusy ||
         _saathiState == VoiceSessionState.speaking ||
-        _pushToTalk?.isActive == true)
+        _pushToTalk?.isActive == true) {
       return;
+    }
     _unlockAudioOnGesture();
     _pushToTalk?.dispose();
     _pushToTalk = PushToTalkController(
@@ -346,8 +347,9 @@ class _SellerHomeState extends State<SellerHome> {
   }) async {
     if (_voiceBusy ||
         _saathiState == VoiceSessionState.speaking ||
-        _pushToTalk?.isActive == true)
+        _pushToTalk?.isActive == true) {
       return;
+    }
     _unlockAudioOnGesture();
     final l10n = AppLocalizations.of(context)!;
     const limits = VoiceSessionConfig();

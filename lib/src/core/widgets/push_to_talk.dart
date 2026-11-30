@@ -245,8 +245,9 @@ class PushToTalkController {
       }
     }
 
-    if (!context.mounted || _disposed || generation != _captureGeneration)
+    if (!context.mounted || _disposed || generation != _captureGeneration) {
       return;
+    }
 
     final captured = _transcript.trim();
     if (captured.isEmpty) {
@@ -319,8 +320,9 @@ class PushToTalkController {
     onStateChanged?.call(VoiceSessionState.idle);
     unawaited(
       speechService.cancel().catchError((Object error) {
-        if (kDebugMode)
+        if (kDebugMode) {
           debugPrint('Hold cancellation failed (${error.runtimeType})');
+        }
       }),
     );
   }

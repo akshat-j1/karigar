@@ -121,8 +121,9 @@ class _VoiceSheetState extends State<_VoiceSheet> {
     _pauseSubmitTimer?.cancel();
     if (_submitted ||
         sessionState != VoiceSessionState.listening &&
-            sessionState != VoiceSessionState.processing)
+            sessionState != VoiceSessionState.processing) {
       return;
+    }
     ++_captureGeneration;
     _handsFreeStop?.cancel();
     setState(() {
@@ -132,8 +133,9 @@ class _VoiceSheetState extends State<_VoiceSheet> {
     });
     unawaited(
       widget.speechService.cancel().catchError((Object error) {
-        if (kDebugMode)
+        if (kDebugMode) {
           debugPrint('Voice input cancellation failed (${error.runtimeType})');
+        }
       }),
     );
   }
@@ -171,8 +173,9 @@ class _VoiceSheetState extends State<_VoiceSheet> {
       try {
         await widget.speechService.stopListening();
       } catch (error) {
-        if (kDebugMode)
+        if (kDebugMode) {
           debugPrint('Voice input could not stop (${error.runtimeType})');
+        }
         showError();
       } finally {
         if (mounted) {
@@ -252,10 +255,11 @@ class _VoiceSheetState extends State<_VoiceSheet> {
                   widget.speechService.stopListening().catchError((
                     Object error,
                   ) {
-                    if (kDebugMode)
+                    if (kDebugMode) {
                       debugPrint(
                         'Voice input timeout stop failed (${error.runtimeType})',
                       );
+                    }
                     if (isCurrent()) showError();
                   }),
                 );
