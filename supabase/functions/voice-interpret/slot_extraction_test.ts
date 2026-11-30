@@ -100,6 +100,119 @@ function seedPending(
   return token;
 }
 
+Deno.test("independent 25-turn slot corpus, rules and mocked Groq scored separately", async () => {
+  const cases = [
+    ["shopName", "arre bhaiya dukaan ka naam Narmada Looms hai", "Narmada Looms"],
+    ["shopName", "haan toh Saffron Studio 7 rakh do", "Saffron Studio 7"],
+    ["shopName", "meri dukaan ka nam Tara Mitti hai", "Tara Mitti"],
+    ["shopName", "Mogra and Sons", "Mogra and Sons"],
+    ["shopName", "मेरी दुकान का नाम नर्मदा कला है", "नर्मदा कला"],
+    ["city", "bhaiya chennai me hai", "Chennai"],
+    ["city", "shop navi mumbai mein hai bhaiya", "Navi Mumbai"],
+    ["city", "शहर उज्जैन है", "उज्जैन"],
+    ["city", "we're based in Pune", "Pune"],
+    ["craft", "hamara kaam handloom hai", "handloom"],
+    ["craft", "शिल्प मिट्टी के बर्तन हैं", "मिट्टी के बर्तन"],
+    ["craft", "my craft is pottery", "pottery"],
+    ["productName", "product ka naam Indigo River Runner hai", "Indigo River Runner"],
+    ["productName", "Grey Clay Cup 2", "Grey Clay Cup 2"],
+    ["productName", "उत्पाद का नाम पीतल का दीपक", "पीतल का दीपक"],
+    ["productName", "arrey item is Painted Mango Box", "Painted Mango Box"],
+    ["price", "keemat chaar sau rupaye", 400],
+    ["price", "₹672 please", 672],
+    ["price", "दाम तीन सौ पचास रुपये है", 350],
+    ["price", "price is five hundred rupees", 500],
+    ["quantity", "satrah pieces", 17],
+    ["quantity", "स्टॉक में पंद्रह हैं", 15],
+    ["quantity", "stock should be eight", 8],
+    ["category", "arrey category fabric hai", "textiles"],
+    ["category", "सजावट में डालो", "decor"],
+  ] as const;
+  const outcomes = new Map<string, number>();
+  for (const mode of ["rule_fallback", "groq"] as const) {
+    let passed = 0;
+    let mockCalls = 0;
+    for (const [slot, transcript, expected] of cases) {
+      const shop = ["shopName", "city", "craft"].includes(slot);
+      const field = slot === "shopName" || slot === "productName" ? "name" : slot;
+      const { ctx, rows } = makeContext(mode === "groq" ? [{
+        value: expected, changed_slots: {}, needs_clarification: null, confidence: .95,
+      }] : undefined);
+      const fetcher = ctx.fetcher;
+      ctx.fetcher = (...args) => { mockCalls++; return fetcher(...args); };
+      const beforehand = shop ? { artisan: "Meera", name: "Earlier Studio", city: "Jodhpur" }
+        : { name: "Old Cup", category: "pottery", price: 80, quantity: 2 };
+      const seed = Object.fromEntries(Object.entries(beforehand).filter(([key]) => key !== field));
+      const token = seedPending(rows, shop ? "createShop" : "createProduct", field, seed);
+      const result = await interpret(request({ scope: "seller", transcript, conversationToken: token }), ctx);
+      const actual = result.slots?.[field];
+      if (actual === expected) passed++;
+      else console.log(`${mode} miss [${slot}] ${transcript} → ${JSON.stringify(actual)}`);
+    }
+    console.log(`INDEPENDENT ${mode}: ${passed}/${cases.length}, mocked calls=${mockCalls}`);
+    outcomes.set(mode, passed);
+    if (mode === "groq" && mockCalls !== cases.length) throw Error("The mocked corpus skipped the model path");
+  }
+  if (cases.length !== 25 || outcomes.size !== 2) throw Error("Incomplete independent corpus");
+});
+
+Deno.test("question echoes, out-of-task numeric answers and invented amounts cannot corrupt draft slots", async () => {
+  const fixture = makeContext();
+  const token = seedPending(fixture.rows, "createShop", "name");
+  const withoutAmount = await interpret(request({ scope: "seller", transcript: "daam do sau pachaas hai", conversationToken: token }), fixture.ctx);
+  if (withoutAmount.kind !== "clarify" || withoutAmount.pendingSlot !== "shopName" || withoutAmount.slots?.name !== undefined) {
+    throw Error(`Price was accepted as the shop name: ${JSON.stringify(withoutAmount)}`);
+  }
+  const withEcho = await interpret(request({ scope: "seller", transcript: "naam kya rakhna hai? Rajasthan Textile", conversationToken: withoutAmount.conversationToken }), fixture.ctx);
+  if (withEcho.slots?.name !== "Rajasthan Textile") throw Error("Question echo consumed the value");
+  const corrected = await interpret(request({ scope: "seller", transcript: "nahi nahi shop ka naam Jaipur Silks kar do", conversationToken: withEcho.conversationToken }), fixture.ctx);
+  if (corrected.slots?.name !== "Jaipur Silks" || corrected.pendingSlot !== "artisan") {
+    throw Error(`Correction did not replace the name: ${JSON.stringify(corrected)}`);
+  }
+  const cityFirst = makeContext([{ value: null, changed_slots: { city: "Pune" }, needs_clarification: null, confidence: .95 }]);
+  const cityToken = seedPending(cityFirst.rows, "createShop", "name");
+  const city = await interpret(request({ scope: "seller", transcript: "Pune mein hai", conversationToken: cityToken }), cityFirst.ctx);
+  if (city.pendingSlot !== "shopName" || city.slots?.name !== undefined || city.slots?.city !== "Pune") {
+    throw Error(`Out-of-order city lost the pending name: ${JSON.stringify(city)}`);
+  }
+  for (const [value, changedSlots, confidence] of [[500, {}, .95], [null, { price: 500 }, .1]]) {
+    const mocked = makeContext([{ value, changed_slots: changedSlots, needs_clarification: null, confidence }]);
+    const priceToken = seedPending(mocked.rows, "createProduct", "price", { name: "Cup", category: "pottery" });
+    const result = await interpret(request({ scope: "seller", transcript: "we can discuss later", conversationToken: priceToken }), mocked.ctx);
+    if (result.kind !== "clarify" || result.pendingSlot !== "price" || result.slots?.price !== undefined) {
+      throw Error("An amount missing from the transcript entered the draft");
+    }
+  }
+});
+
+Deno.test("slot extraction survives timeouts, 429, invalid JSON and empty or low-confidence results without logging utterances", async () => {
+  const failingFetches: Array<[string, VoiceContext["fetcher"]]> = [
+    ["timeout", () => { throw new DOMException("fixture timeout", "TimeoutError"); }],
+    ["HTTP 429", async () => new Response(null, { status: 429 })],
+    ["invalid JSON", async () => Response.json({ choices: [{ message: { content: "not json" } }] })],
+    ["invalid schema", async () => Response.json({ choices: [{ message: { content: '{"value":42}' } }] })],
+    ["empty value", async () => Response.json({ choices: [{ message: { content: '{"value":"","changed_slots":{},"needs_clarification":null,"confidence":0.95}' } }] })],
+    ["low confidence", async () => Response.json({ choices: [{ message: { content: '{"value":"Wrong Name","changed_slots":{"shopName":"Wrong Name"},"needs_clarification":null,"confidence":0.15}' } }] })],
+  ];
+  for (const [label, fetcher] of failingFetches) {
+    const { ctx, rows, usageEvents } = makeContext([]);
+    ctx.fetcher = fetcher;
+    const token = seedPending(rows, "createShop", "name");
+    const utterance = "dukan ka naam Rajasthan Textile";
+    const result = await interpret(request({ scope: "seller", transcript: utterance, conversationToken: token }), ctx);
+    if (result.extractionSource !== "rule_fallback" || result.slots?.name !== "Rajasthan Textile") throw Error(`Fallback failed for ${label}`);
+    if (!usageEvents.some((row) => row.provider === "rule_fallback") || JSON.stringify(usageEvents).includes(utterance) || JSON.stringify(usageEvents).includes("Rajasthan Textile")) {
+      throw Error(`Incorrect telemetry or transcript leaked for ${label}`);
+    }
+  }
+  const { ctx, rows } = makeContext();
+  for (const transcript of ["dukan ka naam", "Long wandering answer about the weather. ".repeat(5)]) {
+    const token = seedPending(rows, "createShop", "name");
+    const result = await interpret(request({ scope: "seller", transcript, conversationToken: token }), ctx);
+    if (result.pendingSlot !== "shopName" || result.slots?.name !== undefined) throw Error("An empty or rambling name was accepted");
+  }
+});
+
 Deno.test("shop confirmation signs a canonical category while keeping the spoken craft for review", async () => {
   const { ctx, rows } = makeContext();
   const token = seedPending(rows, "createShop", "craft", {

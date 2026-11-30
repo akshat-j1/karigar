@@ -740,13 +740,17 @@ export async function interpret(
       : undefined;
   const responseField = firstMissing ?? correctionField;
   const surfaceNumbers = spokenNumbers(transcript);
+  const explicitNumericAnswer = surfaceNumbers.length > 0 &&
+    /\b(?:daam|keemat|qeemat|price|rupees?|rupaye|stock|quantity|pieces|units|amount)\b|दाम|कीमत|रुपये|मात्रा|स्टॉक|पीस|राशि|₹/iu.test(transcript);
+  const explicitCityAnswer = intent === "createShop" && firstMissing === "name" &&
+    /^(?:(?:my|meri|hamari|हमारी)\s+)?(?:city|shehar|शहर)\b|(?:mein|me|में)\s+(?:hai|है)\s*$/iu.test(transcript);
   let extractionSource: "groq" | "rule_fallback" = "rule_fallback";
   const groqSlotOverrides = new Map<Field, string | number>();
   let groqClarifyRequested = false;
 
   if (slotExtraction && firstMissing) {
     let anyGroqValid = false;
-    if (slotExtraction.value !== null && slotExtraction.confidence >= 0.35) {
+    if (slotExtraction.value !== null && slotExtraction.confidence >= 0.5) {
       const rawVal = slotExtraction.value;
       const echoedWholeTranscript = typeof rawVal === "string" &&
         rawVal.trim() === transcript && hasQuestionEcho(transcript);
@@ -755,12 +759,12 @@ export async function interpret(
           if (
             typeof rawVal === "number" &&
             validAmount(firstMissing, rawVal) &&
-            (surfaceNumbers.length === 0 || surfaceNumbers.includes(rawVal))
+            surfaceNumbers.includes(rawVal)
           ) {
             groqSlotOverrides.set(firstMissing, rawVal);
             anyGroqValid = true;
           }
-        } else {
+        } else if (!explicitNumericAnswer && !explicitCityAnswer) {
           const validated = clean(firstMissing, rawVal);
           if (validated !== undefined) {
             groqSlotOverrides.set(firstMissing, validated);
@@ -772,7 +776,7 @@ export async function interpret(
     for (
       const [rawSlot, rawVal] of Object.entries(slotExtraction.changed_slots)
     ) {
-      if (rawVal === null || rawVal === undefined) continue;
+      if (rawVal === null || rawVal === undefined || slotExtraction.confidence < 0.5) continue;
       const normalizedSlot = normalizeExtractionSlot(rawSlot);
       if (!normalizedSlot || !requirements[intent].includes(normalizedSlot)) {
         continue;
@@ -781,12 +785,12 @@ export async function interpret(
         if (
           typeof rawVal === "number" &&
           validAmount(normalizedSlot, rawVal) &&
-          (surfaceNumbers.length === 0 || surfaceNumbers.includes(rawVal))
+          surfaceNumbers.includes(rawVal)
         ) {
           groqSlotOverrides.set(normalizedSlot, rawVal);
           anyGroqValid = true;
         }
-      } else {
+      } else if (normalizedSlot !== firstMissing || !explicitNumericAnswer && !explicitCityAnswer) {
         const validated = clean(normalizedSlot, rawVal);
         if (validated !== undefined) {
           groqSlotOverrides.set(normalizedSlot, validated);
@@ -880,7 +884,9 @@ export async function interpret(
         : field === "nextStatus"
         ? parsedTransition?.nextStatus
         : undefined;
-      const strippedResponse = response
+      const answeredAnotherSlot = response && field !== "category" &&
+        (explicitNumericAnswer || explicitCityAnswer || groqSlotOverrides.size > 0);
+      const strippedResponse = response && !answeredAnotherSlot
         ? (field === "category"
           ? categoryFrom(transcript)
           : stripAnswerFillers(

@@ -153,6 +153,9 @@ const numberWords: Record<string, number> = {
   do: 2,
   teen: 3,
   char: 4,
+  chaar: 4,
+  satrah: 17,
+  satra: 17,
   paanch: 5,
   chhah: 6,
   saat: 7,
@@ -620,6 +623,18 @@ export function extractConversationalSlots(
   const raw = input.normalize("NFC").trim();
   const text = normalized(raw);
 
+  if (intent === "createShop") {
+    const revised = raw.replace(/^(?:(?:nahi|nahin|no|नहीं|नही)[\s,]+)+/iu, "");
+    const named = revised.match(
+      /^(?:duka+n\s+ka\s+na+m|shop\s+ka\s+na+me?|shop\s+name|दुकान\s+का\s+नाम)\s+(.+?)\s+(?:kar\s*do|rakh\s*do|कर\s*दो|रख\s*दो)[.!।]?$/iu,
+    )?.[1];
+    const name = validateSlotValue("name", named);
+    if (name) {
+      slots.name = name;
+      explicitFields.add("name");
+    }
+  }
+
   if (intent === "createProduct" || intent === "createShop") {
     const cat = categoryFrom(text);
     if (
@@ -721,6 +736,11 @@ export function stripAnswerFillers(
     const next = text.replace(leadingFillers, "").trim();
     if (next === text) break;
     text = next;
+  }
+
+  const questionEnd = text.indexOf("?");
+  if (questionEnd >= 0 && hasQuestionEcho(text.slice(0, questionEnd))) {
+    text = text.slice(questionEnd + 1).trim();
   }
 
   if (pendingSlot === "productName") {
