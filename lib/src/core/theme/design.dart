@@ -3,6 +3,8 @@ import 'dart:convert';
 import 'package:karigar/l10n/app_localizations.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../widgets/push_to_talk.dart';
+
 import '../contracts/product.dart';
 import '../localization/language_capabilities.dart';
 import '../localization/localized_labels.dart';
@@ -592,56 +594,43 @@ class MarketBottomBar extends StatelessWidget {
                       label: voiceTooltip,
                       child: Tooltip(
                         message: voiceTooltip,
-                        triggerMode: onVoiceLongPressStart != null
-                            ? TooltipTriggerMode.manual
-                            : null,
-                        child: GestureDetector(
-                          behavior: HitTestBehavior.opaque,
-                          onLongPressStart: onVoiceLongPressStart == null
-                              ? null
-                              : (_) => onVoiceLongPressStart!(),
-                          onLongPressEnd: onVoiceLongPressEnd == null
-                              ? null
-                              : (_) => onVoiceLongPressEnd!(),
-                          child: Material(
-                            color: Colors.transparent,
-                            child: InkWell(
-                              onTap: onVoice,
-                              customBorder: const CircleBorder(),
-                              child: Container(
-                                width: 66,
-                                height: 66,
-                                decoration: BoxDecoration(
-                                  shape: BoxShape.circle,
-                                  gradient: const LinearGradient(
-                                    begin: Alignment.topLeft,
-                                    end: Alignment.bottomRight,
-                                    colors: [Color(0xffd8754c), rustDark],
-                                  ),
-                                  border: Border.all(
-                                    color: const Color(0xfffff7f0),
-                                    width: 4,
-                                  ),
-                                  boxShadow: const [
-                                    BoxShadow(
-                                      color: Color(0x33873a21),
-                                      blurRadius: 16,
-                                      offset: Offset(0, 5),
-                                    ),
-                                  ],
-                                ),
-                                child: const Icon(
-                                  Icons.mic_rounded,
-                                  color: Colors.white,
-                                  size: 30,
-                                ),
+                        triggerMode: TooltipTriggerMode.manual,
+                        child: HoldToTalkGesture(
+                          onTap: onVoice,
+                          onHoldStart: onVoiceLongPressStart,
+                          onHoldEnd: onVoiceLongPressEnd,
+                          child: Container(
+                            width: 66,
+                            height: 66,
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              gradient: const LinearGradient(
+                                begin: Alignment.topLeft,
+                                end: Alignment.bottomRight,
+                                colors: [Color(0xffd8754c), rustDark],
                               ),
+                              border: Border.all(
+                                color: const Color(0xfffff7f0),
+                                width: 4,
+                              ),
+                              boxShadow: const [
+                                BoxShadow(
+                                  color: Color(0x33873a21),
+                                  blurRadius: 16,
+                                  offset: Offset(0, 5),
+                                ),
+                              ],
+                            ),
+                            child: const Icon(
+                              Icons.mic_rounded,
+                              color: Colors.white,
+                              size: 30,
                             ),
                           ),
                         ),
                       ),
-                    ),
                   ),
+                ),
                 ),
               ),
               Expanded(child: _MarketNavItem(action: actions[2])),

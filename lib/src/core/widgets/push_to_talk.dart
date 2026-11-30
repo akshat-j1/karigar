@@ -9,6 +9,75 @@ import '../localization/language_capabilities.dart';
 import '../repositories/repositories.dart';
 import '../theme/design.dart';
 
+/// Wraps a mic button with pointer-based hold-to-talk (>= 220ms) and quick-tap
+/// fallback (< 220ms), avoiding mobile Tooltip/InkWell long-press conflicts.
+class HoldToTalkGesture extends StatefulWidget {
+  const HoldToTalkGesture({
+    super.key,
+    required this.onTap,
+    required this.onHoldStart,
+    required this.onHoldEnd,
+    required this.child,
+    this.holdDelay = const Duration(milliseconds: 220),
+  });
+
+  final VoidCallback onTap;
+  final VoidCallback? onHoldStart;
+  final VoidCallback? onHoldEnd;
+  final Widget child;
+  final Duration holdDelay;
+
+  @override
+  State<HoldToTalkGesture> createState() => _HoldToTalkGestureState();
+}
+
+class _HoldToTalkGestureState extends State<HoldToTalkGesture> {
+  Timer? _holdTimer;
+  int? _activePointer;
+  bool _holdTriggered = false;
+
+  @override
+  void dispose() {
+    _holdTimer?.cancel();
+    super.dispose();
+  }
+
+  void _onPointerDown(PointerDownEvent event) {
+    if (_activePointer != null) return;
+    _activePointer = event.pointer;
+    _holdTriggered = false;
+    _holdTimer?.cancel();
+    if (widget.onHoldStart == null) return;
+    _holdTimer = Timer(widget.holdDelay, () {
+      if (!mounted || _activePointer != event.pointer) return;
+      _holdTriggered = true;
+      widget.onHoldStart?.call();
+    });
+  }
+
+  void _onPointerEnd(PointerEvent event, {required bool isCancel}) {
+    if (_activePointer != event.pointer) return;
+    _holdTimer?.cancel();
+    _holdTimer = null;
+    _activePointer = null;
+    if (_holdTriggered) {
+      _holdTriggered = false;
+      widget.onHoldEnd?.call();
+    } else if (!isCancel) {
+      widget.onTap();
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => Listener(
+    behavior: HitTestBehavior.opaque,
+    onPointerDown: _onPointerDown,
+    onPointerUp: (e) => _onPointerEnd(e, isCancel: false),
+    onPointerCancel: (e) => _onPointerEnd(e, isCancel: true),
+    child: widget.child,
+  );
+}
+
 /// Coordinates hold-to-talk (long-press start, release to stop & preview)
 /// against a [SpeechCaptureService] without showing provider selection UI.
 class PushToTalkController {

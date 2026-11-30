@@ -1191,14 +1191,20 @@ class _SellerHomeState extends State<SellerHome> {
                           ),
                         ],
                       ),
-                      child: GestureDetector(
-                        behavior: HitTestBehavior.opaque,
-                        onLongPressStart: (_) => _startHoldToTalk(),
-                        onLongPressEnd: (_) => _endHoldToTalk(),
-                        child: IconButton(
-                          onPressed: askStudio,
-                          color: Colors.white,
-                          icon: const Icon(Icons.mic_rounded, size: 49),
+                      child: Semantics(
+                        button: true,
+                        label: l10n.askStudioTooltip,
+                        child: HoldToTalkGesture(
+                          onTap: askStudio,
+                          onHoldStart: _startHoldToTalk,
+                          onHoldEnd: _endHoldToTalk,
+                          child: const Center(
+                            child: Icon(
+                              Icons.mic_rounded,
+                              color: Colors.white,
+                              size: 49,
+                            ),
+                          ),
                         ),
                       ),
                     ),
