@@ -107,6 +107,8 @@ class PushToTalkController {
   );
 
   bool _active = false;
+  bool _disposed = false;
+  bool _handledPermissionFailure = false;
   bool _isListening = false;
   bool _releaseRequested = false;
   String _transcript = '';
@@ -115,9 +117,15 @@ class PushToTalkController {
 
   bool get isActive => _active;
 
+  void _updateOverlay(_HoldOverlayState state) {
+    if (!_disposed) {
+      _overlayState.value = state;
+    }
+  }
+
   /// Begins recording/listening immediately when the user starts holding the mic.
   Future<void> startHold() async {
-    if (_active) return;
+    if (_active || _disposed) return;
     if (!LanguageCapabilities.supportsVoiceCapture(languageCode)) {
       final l10n = AppLocalizations.of(context);
       onErrorMessage?.call(
@@ -127,6 +135,7 @@ class PushToTalkController {
     }
 
     _active = true;
+    _handledPermissionFailure = false;
     _isListening = false;
     _releaseRequested = false;
     _transcript = '';
@@ -145,19 +154,23 @@ class PushToTalkController {
       permission = MicrophonePermissionStatus.unknown;
     }
 
-    if (!context.mounted) {
+    if (!context.mounted || _disposed) {
       _active = false;
+      _completeDone();
       return;
     }
 
     if (permission != MicrophonePermissionStatus.granted) {
       _active = false;
+      _handledPermissionFailure = true;
+      _completeDone();
       await _handleNonGrantedPermission(permission);
       return;
     }
 
     if (_releaseRequested) {
       _active = false;
+      _completeDone();
       return;
     }
 
@@ -169,9 +182,7 @@ class PushToTalkController {
         languageCode: languageCode,
         onTranscript: (text) {
           _transcript = text;
-          _overlayState.value = _overlayState.value.copyWith(
-            partialTranscript: text,
-          );
+          _updateOverlay(_overlayState.value.copyWith(partialTranscript: text));
         },
         onListeningChanged: (listening) {
           _isListening = listening;
@@ -200,9 +211,9 @@ class PushToTalkController {
   /// Stops recording when the user releases the mic, waits for transcription,
   /// and opens the transcript preview sheet before running the command.
   Future<void> endHold() async {
-    if (!_active || _releaseRequested) return;
+    if (!_active || _releaseRequested || _disposed) return;
     _releaseRequested = true;
-    _overlayState.value = _overlayState.value.copyWith(isTranscribing: true);
+    _updateOverlay(_overlayState.value.copyWith(isTranscribing: true));
     onStateChanged?.call(VoiceSessionState.transcribing);
 
     if (_isListening) {
@@ -220,10 +231,11 @@ class PushToTalkController {
       onStateChanged?.call(VoiceSessionState.idle);
     }
 
-    if (!context.mounted) return;
+    if (!context.mounted || _disposed) return;
 
     final captured = _transcript.trim();
     if (captured.isEmpty) {
+      if (_handledPermissionFailure) return;
       if (_errorReason == 'permission_denied') {
         await _handleNonGrantedPermission(MicrophonePermissionStatus.denied);
         return;
@@ -285,6 +297,9 @@ class PushToTalkController {
 
   /// Cancels any active hold session and cleans up overlays.
   void dispose() {
+    if (_disposed) return;
+    _disposed = true;
+    _completeDone();
     _removeOverlay();
     _overlayState.dispose();
     if (_active) {
@@ -471,9 +486,11 @@ class PushToTalkController {
   Future<void> _stopAndAwait() async {
     try {
       await speechService.stopListening();
+      if (!_isListening) {
+        _completeDone();
+      }
     } catch (_) {
       _errorReason ??= 'stop_failed';
-    } finally {
       _completeDone();
     }
   }
@@ -486,11 +503,11 @@ class PushToTalkController {
 
   void _showOverlay() {
     _removeOverlay();
+    if (_disposed) return;
     final overlay = Overlay.maybeOf(context);
     if (overlay == null) return;
-    _overlayState.value = const _HoldOverlayState(
-      isTranscribing: false,
-      partialTranscript: '',
+    _updateOverlay(
+      const _HoldOverlayState(isTranscribing: false, partialTranscript: ''),
     );
     _overlay = OverlayEntry(
       builder: (_) => _HoldToTalkOverlay(

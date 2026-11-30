@@ -37,6 +37,19 @@ class DeviceSpeechService
   void Function(bool listening)? _onListeningChanged;
   void Function(String? reason)? _onError;
 
+  Future<bool> _initializeSpeech() => _speech.initialize(
+    options: [SpeechToText.androidNoBluetooth],
+    onStatus: (status) => _onListeningChanged?.call(status == 'listening'),
+    onError: (reason) {
+      if (kDebugMode) {
+        debugPrint(
+          '[DeviceSpeechService.onError] ${reason.errorMsg} (permanent=${reason.permanent})',
+        );
+      }
+      _onError?.call(mapSpeechRecognitionErrorCode(reason.errorMsg));
+    },
+  );
+
   @override
   SpeechProviderId get providerId => SpeechProviderId.device;
 
@@ -82,9 +95,7 @@ class DeviceSpeechService
         return browserStatus;
       }
       try {
-        final ready = await _speech.initialize(
-          options: [SpeechToText.androidNoBluetooth],
-        );
+        final ready = await _initializeSpeech();
         return ready
             ? MicrophonePermissionStatus.granted
             : MicrophonePermissionStatus.unavailableNoHardware;
@@ -104,9 +115,7 @@ class DeviceSpeechService
       return nativeStatus;
     }
     try {
-      final ready = await _speech.initialize(
-        options: [SpeechToText.androidNoBluetooth],
-      );
+      final ready = await _initializeSpeech();
       if (ready && await _speech.hasPermission) {
         return MicrophonePermissionStatus.granted;
       }
@@ -147,9 +156,7 @@ class DeviceSpeechService
   @override
   Future<bool> supportsLanguage(String languageCode) async {
     try {
-      final ready = await _speech.initialize(
-        options: [SpeechToText.androidNoBluetooth],
-      );
+      final ready = await _initializeSpeech();
       if (!ready) return false;
       final locales = await _speech.locales();
       return _selectLocaleId(locales, languageCode) != null;
@@ -188,18 +195,7 @@ class DeviceSpeechService
     }
 
     try {
-      final ready = await _speech.initialize(
-        options: [SpeechToText.androidNoBluetooth],
-        onStatus: (status) => _onListeningChanged?.call(status == 'listening'),
-        onError: (reason) {
-          if (kDebugMode) {
-            debugPrint(
-              '[DeviceSpeechService.onError] ${reason.errorMsg} (permanent=${reason.permanent})',
-            );
-          }
-          _onError?.call(mapSpeechRecognitionErrorCode(reason.errorMsg));
-        },
-      );
+      final ready = await _initializeSpeech();
       if (!ready) {
         _onError?.call('unavailable_no_hardware');
         return;

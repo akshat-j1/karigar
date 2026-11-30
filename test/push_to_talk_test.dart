@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/gestures.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:karigar/l10n/app_localizations.dart';
@@ -66,6 +68,30 @@ class _FakeHoldSpeechService
 
   @override
   Future<void> cancel() async {}
+}
+
+class _SlowAsyncSpeechService extends _FakeHoldSpeechService {
+  Completer<MicrophonePermissionStatus>? permissionCompleter;
+  bool emitOnStop = true;
+
+  @override
+  Future<MicrophonePermissionStatus> checkPermission() {
+    if (permissionCompleter != null) return permissionCompleter!.future;
+    return super.checkPermission();
+  }
+
+  @override
+  Future<void> stopListening() async {
+    stopped = true;
+    if (emitOnStop) {
+      await super.stopListening();
+    }
+  }
+
+  void completeDelayedResult(String text) {
+    _onTranscript?.call(text);
+    _onListeningChanged?.call(false);
+  }
 }
 
 void main() {
@@ -284,6 +310,88 @@ void main() {
       expect(speech.requestedPermission, isTrue);
       expect(notice, 'Microphone enabled! Hold the mic button to speak.');
       controller?.dispose();
+    },
+  );
+
+  testWidgets(
+    'early release during checkPermission completes without timeout and late dispose is safe',
+    (tester) async {
+      final speech = _SlowAsyncSpeechService()
+        ..permissionCompleter = Completer<MicrophonePermissionStatus>();
+      PushToTalkController? controller;
+
+      await tester.pumpWidget(
+        MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Builder(
+            builder: (context) {
+              controller = PushToTalkController(
+                context: context,
+                speechService: speech,
+                languageCode: 'en',
+                onResult: (_) async {},
+              );
+              return const Scaffold(body: SizedBox.expand());
+            },
+          ),
+        ),
+      );
+
+      final startFuture = controller!.startHold();
+      await tester.pump();
+      final endFuture = controller!.endHold();
+      speech.permissionCompleter!.complete(MicrophonePermissionStatus.granted);
+      await Future.wait([startFuture, endFuture]);
+      await tester.pump();
+
+      expect(speech.started, isFalse);
+      controller!.dispose();
+    },
+  );
+
+  testWidgets(
+    'delayed transcript delivered after stopListening is preserved and dispose while listening does not throw',
+    (tester) async {
+      final speech = _SlowAsyncSpeechService()..emitOnStop = false;
+      VoiceSheetResult? capturedResult;
+      PushToTalkController? controller;
+
+      await tester.pumpWidget(
+        MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Builder(
+            builder: (context) {
+              controller = PushToTalkController(
+                context: context,
+                speechService: speech,
+                languageCode: 'en',
+                onResult: (result) async => capturedResult = result,
+              );
+              return const Scaffold(body: SizedBox.expand());
+            },
+          ),
+        ),
+      );
+
+      await controller!.startHold();
+      final endFuture = controller!.endHold();
+      await tester.pump();
+
+      speech.completeDelayedResult('Orders dikhao');
+      await tester.pumpAndSettle();
+
+      expect(find.text('Orders dikhao'), findsOneWidget);
+      await tester.tap(find.text('Send'));
+      await endFuture;
+      await tester.pumpAndSettle();
+      expect(capturedResult?.transcript, 'Orders dikhao');
+
+      // Dispose while active listening must not throw on trailing callbacks.
+      await controller!.startHold();
+      controller!.dispose();
+      speech.completeDelayedResult('trailing words');
     },
   );
 }

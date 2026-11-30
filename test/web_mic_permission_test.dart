@@ -7,6 +7,7 @@ import 'package:karigar/src/core/widgets/voice_sheet.dart';
 import 'package:karigar/src/features/backend/voice/device_speech_service.dart';
 import 'package:karigar/src/features/backend/voice/mic_permission_classifier.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:speech_to_text/speech_recognition_error.dart';
 import 'package:speech_to_text/speech_to_text.dart';
 
 class _FakeSpeechToText extends Fake implements SpeechToText {
@@ -15,6 +16,9 @@ class _FakeSpeechToText extends Fake implements SpeechToText {
   List<LocaleName> availableLocales = const [];
   String? lastLocaleId;
   bool listened = false;
+  bool _initialized = false;
+  SpeechErrorListener? _cachedOnError;
+  SpeechStatusListener? _cachedOnStatus;
 
   @override
   Future<bool> get hasPermission async => nativeHasPermission;
@@ -26,7 +30,17 @@ class _FakeSpeechToText extends Fake implements SpeechToText {
     debugLogging = false,
     Duration finalTimeout = SpeechToText.defaultFinalTimeout,
     List<SpeechConfigOption>? options,
-  }) async => ready;
+  }) async {
+    if (_initialized) return ready;
+    _initialized = true;
+    _cachedOnError = onError;
+    _cachedOnStatus = onStatus;
+    return ready;
+  }
+
+  void emitStatus(String status) => _cachedOnStatus?.call(status);
+  void emitError(String msg) =>
+      _cachedOnError?.call(SpeechRecognitionError(msg, false));
 
   @override
   Future<List<LocaleName>> locales() async => availableLocales;
@@ -488,4 +502,34 @@ void main() {
       controller?.dispose();
     },
   );
+
+  test('DeviceSpeechService keeps status and error listeners after requestPermission and supportsLanguage', () async {
+    final speech = _FakeSpeechToText()
+      ..availableLocales = [LocaleName('en_IN', 'English India')];
+    final service = DeviceSpeechService(
+      speech: speech,
+      isWeb: false,
+      requestNativePermission: () async => MicrophonePermissionStatus.granted,
+    );
+
+    expect(
+      await service.requestPermission(),
+      MicrophonePermissionStatus.granted,
+    );
+    expect(await service.supportsLanguage('en'), isTrue);
+
+    final listeningEvents = <bool>[];
+    final errorEvents = <String?>[];
+    await service.startListening(
+      languageCode: 'en',
+      onTranscript: (_) {},
+      onListeningChanged: listeningEvents.add,
+      onError: errorEvents.add,
+    );
+
+    speech.emitStatus('listening');
+    speech.emitError('error_busy');
+    expect(listeningEvents, [true]);
+    expect(errorEvents, ['busy_other_app']);
+  });
 }
