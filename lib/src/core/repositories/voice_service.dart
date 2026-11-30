@@ -63,6 +63,11 @@ abstract interface class FinalTranscriptCapture {
   bool get canAutoSubmitTranscript;
 }
 
+/// Optional capability for speech services that can actively prompt for mic permission.
+abstract interface class MicrophonePermissionRequester {
+  Future<MicrophonePermissionStatus> requestPermission();
+}
+
 /// Boundary for uploading recorded native audio clips to server STT
 /// (e.g., Sarvam `saaras:v4` or partner-gated Wispr Flow).
 abstract class AudioTranscriptionService {

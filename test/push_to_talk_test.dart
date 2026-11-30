@@ -7,7 +7,12 @@ import 'package:karigar/src/core/theme/design.dart';
 import 'package:karigar/src/core/widgets/push_to_talk.dart';
 import 'package:material_ui/material_ui.dart';
 
-class _FakeHoldSpeechService implements SpeechCaptureService {
+class _FakeHoldSpeechService
+    implements SpeechCaptureService, MicrophonePermissionRequester {
+  _FakeHoldSpeechService({this.permission = MicrophonePermissionStatus.granted});
+
+  MicrophonePermissionStatus permission;
+  bool requestedPermission = false;
   bool started = false;
   bool stopped = false;
   void Function(String)? _onTranscript;
@@ -28,8 +33,14 @@ class _FakeHoldSpeechService implements SpeechCaptureService {
   Future<bool> supportsLanguage(String languageCode) async => true;
 
   @override
-  Future<MicrophonePermissionStatus> checkPermission() async =>
-      MicrophonePermissionStatus.granted;
+  Future<MicrophonePermissionStatus> checkPermission() async => permission;
+
+  @override
+  Future<MicrophonePermissionStatus> requestPermission() async {
+    requestedPermission = true;
+    permission = MicrophonePermissionStatus.granted;
+    return permission;
+  }
 
   @override
   Future<void> startListening({
@@ -191,5 +202,85 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(tapped, isTrue);
+  });
+
+  testWidgets('denied permission shows Allow Permission popup and requests access', (
+    tester,
+  ) async {
+    final speech = _FakeHoldSpeechService(
+      permission: MicrophonePermissionStatus.denied,
+    );
+    PushToTalkController? controller;
+    String? notice;
+
+    await tester.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: Builder(
+          builder: (context) => Scaffold(
+            body: const SizedBox.expand(),
+            bottomNavigationBar: MarketBottomBar(
+              voiceTooltip: 'Hold to speak',
+              onVoice: () {},
+              onVoiceLongPressStart: () {
+                controller = PushToTalkController(
+                  context: context,
+                  speechService: speech,
+                  languageCode: 'en',
+                  onErrorMessage: (m) => notice = m,
+                  onResult: (_) async {},
+                );
+                controller!.startHold();
+              },
+              onVoiceLongPressEnd: () => controller?.endHold(),
+              actions: [
+                MarketBottomAction(
+                  label: 'Home',
+                  icon: Icons.home_outlined,
+                  selectedIcon: Icons.home_rounded,
+                  onTap: () {},
+                ),
+                MarketBottomAction(
+                  label: 'Saved',
+                  icon: Icons.explore_outlined,
+                  selectedIcon: Icons.explore,
+                  onTap: () {},
+                ),
+                MarketBottomAction(
+                  label: 'Studio',
+                  icon: Icons.add_business_outlined,
+                  selectedIcon: Icons.add_business,
+                  onTap: () {},
+                ),
+                MarketBottomAction(
+                  label: 'Profile',
+                  icon: Icons.person_outline,
+                  selectedIcon: Icons.person,
+                  onTap: () {},
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+
+    final gesture = await tester.startGesture(
+      tester.getCenter(find.byIcon(Icons.mic_rounded)),
+    );
+    await tester.pump(kLongPressTimeout + const Duration(milliseconds: 50));
+    await gesture.up();
+    await tester.pumpAndSettle();
+
+    expect(find.text('Allow Microphone Permission'), findsOneWidget);
+    expect(speech.started, isFalse);
+
+    await tester.tap(find.text('Allow Permission'));
+    await tester.pumpAndSettle();
+
+    expect(speech.requestedPermission, isTrue);
+    expect(notice, 'Microphone enabled! Hold the mic button to speak.');
+    controller?.dispose();
   });
 }

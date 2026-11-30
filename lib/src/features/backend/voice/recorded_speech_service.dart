@@ -46,7 +46,10 @@ class SupabaseAudioTranscription implements AudioTranscriptionService {
 }
 
 class RecordedSpeechService
-    implements SpeechCaptureService, FinalTranscriptCapture {
+    implements
+        SpeechCaptureService,
+        FinalTranscriptCapture,
+        MicrophonePermissionRequester {
   RecordedSpeechService(this._transcription, this._fallback);
 
   static const _maxBytes = 25 * 16000 * 2;
@@ -78,10 +81,28 @@ class RecordedSpeechService
       : _fallback.supportsLanguage(languageCode);
 
   @override
-  Future<MicrophonePermissionStatus> checkPermission() async =>
-      (await (_recorder ??= AudioRecorder()).hasPermission(request: false))
-      ? MicrophonePermissionStatus.granted
-      : MicrophonePermissionStatus.denied;
+  Future<MicrophonePermissionStatus> checkPermission() async {
+    try {
+      return (await (_recorder ??= AudioRecorder()).hasPermission(
+            request: false,
+          ))
+          ? MicrophonePermissionStatus.granted
+          : MicrophonePermissionStatus.denied;
+    } catch (_) {
+      return MicrophonePermissionStatus.unavailable;
+    }
+  }
+
+  @override
+  Future<MicrophonePermissionStatus> requestPermission() async {
+    try {
+      return (await (_recorder ??= AudioRecorder()).hasPermission())
+          ? MicrophonePermissionStatus.granted
+          : MicrophonePermissionStatus.denied;
+    } catch (_) {
+      return MicrophonePermissionStatus.unavailable;
+    }
+  }
 
   @override
   Future<void> startListening({

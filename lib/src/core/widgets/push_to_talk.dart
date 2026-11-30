@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:karigar/l10n/app_localizations.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -58,6 +59,29 @@ class PushToTalkController {
     _transcript = '';
     _errorReason = null;
     _doneCompleter = Completer<void>();
+
+    MicrophonePermissionStatus permission;
+    try {
+      permission = await speechService.checkPermission();
+    } catch (_) {
+      permission = MicrophonePermissionStatus.unavailable;
+    }
+
+    if (!context.mounted) {
+      _active = false;
+      return;
+    }
+
+    if (permission != MicrophonePermissionStatus.granted) {
+      _active = false;
+      await _showPermissionPrompt();
+      return;
+    }
+
+    if (_releaseRequested) {
+      _active = false;
+      return;
+    }
 
     _showOverlay();
     onStateChanged?.call(VoiceSessionState.listening);
@@ -122,6 +146,10 @@ class PushToTalkController {
 
     final captured = _transcript.trim();
     if (captured.isEmpty) {
+      if (_errorReason == 'permission_denied') {
+        await _showPermissionPrompt();
+        return;
+      }
       final l10n = AppLocalizations.of(context);
       final message = _errorReason == DailyVoiceQuotaExceeded.code
           ? (l10n?.voiceDailyQuota ?? 'Daily voice quota reached.')
@@ -161,6 +189,88 @@ class PushToTalkController {
       _active = false;
       unawaited(speechService.cancel().catchError((Object _) {}));
     }
+  }
+
+  Future<void> _showPermissionPrompt() async {
+    if (!context.mounted) return;
+    final isHindi = languageCode.startsWith('hi');
+    final isInsecureLanHttp =
+        kIsWeb &&
+        Uri.base.scheme == 'http' &&
+        Uri.base.host != 'localhost' &&
+        Uri.base.host != '127.0.0.1';
+
+    final allowed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(
+          isHindi ? 'माइक्रोफ़ोन की अनुमति दें' : 'Allow Microphone Permission',
+        ),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              isHindi
+                  ? 'बोलकर कमांड देने के लिए माइक्रोफ़ोन की अनुमति ज़रूरी है।'
+                  : 'Microphone access is required for hold-to-talk voice commands.',
+            ),
+            if (isInsecureLanHttp) ...[
+              const SizedBox(height: 10),
+              Text(
+                isHindi
+                    ? 'ध्यान दें: मोबाइल ब्राउज़र बिना HTTPS (http://${Uri.base.host}) पर माइक ब्लॉक करते हैं। माइक के लिए अपना HTTPS Render लिंक खोलें।'
+                    : 'Note: Mobile browsers block the microphone on plain HTTP (${Uri.base.host}). Use your HTTPS Render URL for live mic capture.',
+                style: Theme.of(dialogContext).textTheme.bodySmall,
+              ),
+            ],
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: Text(
+              MaterialLocalizations.of(dialogContext).cancelButtonLabel,
+            ),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: Text(isHindi ? 'अनुमति दें' : 'Allow Permission'),
+          ),
+        ],
+      ),
+    );
+
+    if (allowed != true || !context.mounted) return;
+
+    var status = MicrophonePermissionStatus.denied;
+    final service = speechService;
+    if (service is MicrophonePermissionRequester) {
+      status = await (service as MicrophonePermissionRequester)
+          .requestPermission();
+    } else {
+      status = await service.checkPermission();
+    }
+
+    if (!context.mounted) return;
+    if (status == MicrophonePermissionStatus.granted) {
+      onErrorMessage?.call(
+        isHindi
+            ? 'माइक की अनुमति मिल गई! अब बोलने के लिए माइक दबाकर रखें।'
+            : 'Microphone enabled! Hold the mic button to speak.',
+      );
+      return;
+    }
+
+    onErrorMessage?.call(
+      isInsecureLanHttp
+          ? (isHindi
+                ? 'HTTP लिंक पर ब्राउज़र माइक ब्लॉक करता है — HTTPS Render URL का उपयोग करें।'
+                : 'Browser blocked mic on HTTP. Open the HTTPS Render URL to use voice.')
+          : (isHindi
+                ? 'माइक्रोफ़ोन की अनुमति नहीं मिली। ब्राउज़र/ऐप सेटिंग्स से माइक चालू करें।'
+                : 'Microphone permission denied. Enable mic access in browser or app settings.'),
+    );
   }
 
   Future<void> _stopAndAwait() async {
