@@ -790,6 +790,24 @@ abstract class AppLocalizations {
   /// **'Continue in demo mode'**
   String get continueInDemo;
 
+  /// No description provided for @demoResetTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset recording demo'**
+  String get demoResetTitle;
+
+  /// No description provided for @demoResetDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Start again as Meera. This clears the shops, listings, cart and orders created during this recording session.'**
+  String get demoResetDescription;
+
+  /// No description provided for @demoJaipur.
+  ///
+  /// In en, this message translates to:
+  /// **'Jaipur'**
+  String get demoJaipur;
+
   /// No description provided for @useAccount.
   ///
   /// In en, this message translates to:

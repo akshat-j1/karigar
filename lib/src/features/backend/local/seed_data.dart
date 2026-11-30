@@ -6,6 +6,17 @@ const String demoSellerUserId = 'demo_seller_lakshmi';
 const String demoSellerShopId = 'shop_lakshmi_pottery';
 const String demoSellerShopName = 'Lakshmi Pottery';
 
+const recordingSeller = UserAccount(
+  id: 'demo_recording_meera',
+  displayName: 'Meera',
+  roles: {UserRole.buyer, UserRole.seller},
+);
+const recordingAdmin = UserAccount(
+  id: 'demo_recording_admin',
+  displayName: 'Demo admin',
+  roles: {UserRole.admin},
+);
+
 const demoBuyerAccount = UserAccount(
   id: demoBuyerUserId,
   displayName: 'Demo shopper',

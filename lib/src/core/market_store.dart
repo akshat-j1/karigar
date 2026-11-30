@@ -15,6 +15,8 @@ import '../features/backend/local/local_preferences_repository.dart';
 import '../features/backend/local/local_seller_repository.dart';
 import '../features/backend/local/local_seller_tools_repository.dart';
 import '../features/backend/local/local_social_repository.dart';
+import '../features/backend/local/seed_data.dart'
+    show recordingSeller, recordingAdmin, demoBuyerUserId;
 import '../features/backend/voice/device_speech_service.dart';
 import '../features/backend/voice/local_voice_assistant.dart';
 import '../features/backend/voice/noop_tts_service.dart';
@@ -34,6 +36,8 @@ class MarketStore extends ChangeNotifier {
   MarketStore(
     SharedPreferences prefs, {
     this.isDemo = true,
+    this.isScriptedDemo = false,
+    this.onDemoReset,
     PreferencesRepository? preferencesRepository,
     AuthRepository? authRepository,
     SellerRepository? sellerRepository,
@@ -54,6 +58,9 @@ class MarketStore extends ChangeNotifier {
        voiceAssistant = voiceAssistant ?? const LocalVoiceAssistant(),
        speechCapture = speechCapture ?? DeviceSpeechService(),
        ttsService = ttsService ?? const NoopTextToSpeechService() {
+    if (isScriptedDemo && !isDemo) {
+      throw ArgumentError('Scripted demo requires local repositories');
+    }
     _catalog =
         catalogRepository ?? LocalCatalogRepository(preferences: _preferences);
     _cartRepository =
@@ -62,6 +69,14 @@ class MarketStore extends ChangeNotifier {
     _tools =
         sellerToolsRepository ??
         LocalSellerToolsRepository(_auth, _sellers, _catalog, _orders);
+    if (isScriptedDemo) {
+      _demoReviewTools = LocalSellerToolsRepository(
+        LocalAuthRepository(initialUser: recordingAdmin),
+        _sellers,
+        _catalog,
+        _orders,
+      );
+    }
     _social =
         socialRepository ??
         LocalSocialRepository(preferences: prefs, sellers: _sellers);
@@ -79,7 +94,9 @@ class MarketStore extends ChangeNotifier {
       _followerCounts.addAll(_social.currentFollowerCounts);
       _socialStories = List.unmodifiable(_social.currentStories);
       final sellers = _sellers;
-      if (sellers is LocalSellerRepository) _activeShop = sellers.demoShop;
+      if (!isScriptedDemo && sellers is LocalSellerRepository) {
+        _activeShop = sellers.demoShop;
+      }
       unawaited(refreshSocial());
     } else {
       _authSubscription = _auth.watchAuthState().listen(
@@ -94,6 +111,10 @@ class MarketStore extends ChangeNotifier {
   }
 
   final bool isDemo;
+  final bool isScriptedDemo;
+  final void Function()? onDemoReset;
+  LocalSellerToolsRepository? _demoReviewTools;
+  bool _demoReviewing = false;
 
   final PreferencesRepository _preferences;
   final AuthRepository _auth;
@@ -138,20 +159,25 @@ class MarketStore extends ChangeNotifier {
   String get languageCode => _languageCode;
   int get marketVersion => _marketVersion;
   bool get hindi => _languageCode == 'hi';
-  bool get saathiTourCompleted => _preferences.saathiTourCompleted;
+  bool get saathiTourCompleted =>
+      isScriptedDemo || _preferences.saathiTourCompleted;
   Locale get locale =>
       LanguageCapabilities.resolveSupportedLocale(_languageCode);
   LanguageOption get languageCapabilities =>
       LanguageCapabilities.optionFor(languageCode);
 
   UserAccount? get currentUser => _auth.currentUser;
-  bool get canReview => !isDemo && currentUser?.isAdmin == true;
+  bool get canReview => isDemo ? _demoReviewing : currentUser?.isAdmin == true;
+  String? get _buyerId => isScriptedDemo ? demoBuyerUserId : currentUser?.id;
   SellerShop? get activeShop => _activeShop;
-  List<Product> get publicCatalog =>
-      isDemo ? _catalog.currentPublicCatalog : _publicCatalog;
+  List<Product> get publicCatalog => !isDemo
+      ? _publicCatalog
+      : isScriptedDemo
+      ? _catalog.currentPublicCatalog.reversed.toList(growable: false)
+      : _catalog.currentPublicCatalog;
   List<Order> get buyerOrders {
     if (isDemo) {
-      final userId = currentUser?.id;
+      final userId = _buyerId;
       return _orders.cachedOrders
           .where((order) => order.buyerUserId == userId)
           .toList()
@@ -482,7 +508,22 @@ class MarketStore extends ChangeNotifier {
 
   Future<List<ReviewItem>> pendingReviews(ReviewTarget target) {
     if (!canReview) throw StateError('Administrator required');
-    return _tools.listPendingReviews(target);
+    return (_demoReviewing ? _demoReviewTools! : _tools).listPendingReviews(
+      target,
+    );
+  }
+
+  Future<void> openDemoReview(Future<void> Function() open) async {
+    if (!isScriptedDemo || _demoReviewing) {
+      throw StateError('Demo review unavailable');
+    }
+    _demoReviewing = true;
+    try {
+      await open();
+    } finally {
+      _demoReviewing = false;
+      _notify();
+    }
   }
 
   Future<void> review(
@@ -491,8 +532,74 @@ class MarketStore extends ChangeNotifier {
     String? reason,
   }) async {
     if (!canReview) throw StateError('Administrator required');
-    await _tools.review(item, approved: approved, reason: reason);
+    await (_demoReviewing ? _demoReviewTools! : _tools).review(
+      item,
+      approved: approved,
+      reason: reason,
+    );
+    if (_demoReviewing) {
+      if (item.target == ReviewTarget.seller && item.id == activeShop?.id) {
+        _activeShop = await _sellers.getShopById(item.id);
+      }
+      _notify();
+    }
     await refresh();
+  }
+
+  Future<void> commitDemoVoice(
+    String action,
+    Map<String, Object?> slots,
+  ) async {
+    if (_disposed ||
+        !isScriptedDemo ||
+        _demoReviewing ||
+        currentUser?.id != recordingSeller.id) {
+      throw StateError('Demo seller required');
+    }
+    switch (action) {
+      case 'review_shop':
+        if (activeShop != null) throw StateError('Demo shop already exists');
+        await submitVerification(
+          shopName: slots['nameEn'] as String,
+          artisanName: recordingSeller.displayName,
+          city: slots['city'] as String,
+          craft: Category.values.byName(slots['category'] as String),
+        );
+      case 'review_product':
+        final price = slots['price'] as int;
+        final stock = slots['quantity'] as int;
+        if (!SpokenAmountGuardrail.isValidPriceInr(price) ||
+            !SpokenAmountGuardrail.isValidQuantity(stock)) {
+          throw StateError('Invalid listing');
+        }
+        await createProduct(
+          titleEn: slots['nameEn'] as String,
+          titleHi: slots['name'] as String,
+          category: Category.values.byName(slots['category'] as String),
+          price: price,
+          stock: stock,
+        );
+      case 'review_price':
+        final product = sellerProducts
+            .where((item) => item.id == slots['productId'])
+            .single;
+        final price = slots['price'] as int;
+        if (product.price != slots['previousPrice'] ||
+            !SpokenAmountGuardrail.isValidPriceInr(price)) {
+          throw StateError('Price changed before confirmation');
+        }
+        await updateProduct(
+          product,
+          titleEn: product.en,
+          titleHi: product.hi,
+          category: product.category,
+          price: price,
+          stock: product.stockCount,
+          description: product.descriptionEn,
+        );
+      default:
+        throw StateError('Unknown demo action');
+    }
   }
 
   String _requireShopId() =>
@@ -765,6 +872,7 @@ class MarketStore extends ChangeNotifier {
     );
     if (currentUser?.id != userId) return;
     _sellerProducts = [..._sellerProducts, product];
+    if (isScriptedDemo) _notify();
     await refresh();
   }
 
@@ -963,7 +1071,7 @@ class MarketStore extends ChangeNotifier {
     try {
       final userId = _requireUser().id;
       await _orders.placeSingleProductOrder(
-        buyerUserId: userId,
+        buyerUserId: _buyerId ?? userId,
         product: live,
         now: now,
       );
@@ -1020,7 +1128,7 @@ class MarketStore extends ChangeNotifier {
             }
           }
           final order = await _orders.placeCartOrder(
-            buyerUserId: userId,
+            buyerUserId: _buyerId ?? userId,
             cart: shopCart,
             now: now,
           );

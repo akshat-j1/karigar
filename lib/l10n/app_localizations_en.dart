@@ -381,6 +381,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String get continueInDemo => 'Continue in demo mode';
 
   @override
+  String get demoResetTitle => 'Reset recording demo';
+
+  @override
+  String get demoResetDescription =>
+      'Start again as Meera. This clears the shops, listings, cart and orders created during this recording session.';
+
+  @override
+  String get demoJaipur => 'Jaipur';
+
+  @override
   String get useAccount => 'Use a Karigar account';
 
   @override

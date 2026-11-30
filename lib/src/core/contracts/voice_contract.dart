@@ -296,6 +296,21 @@ class VoiceCommand {
   final bool replaceTranscript;
 }
 
+/// Recording guidance displayed alongside the editable transcript.
+class DemoVoiceTurn {
+  const DemoVoiceTurn(
+    this.reply, {
+    this.steps = const {},
+    this.summary,
+    this.changed = const {},
+  });
+
+  final String reply;
+  final Map<String, Object?> steps;
+  final String? summary;
+  final Set<String> changed;
+}
+
 /// Typed output contract returned by a voice/intent assistant service.
 class VoiceResponse {
   const VoiceResponse({
@@ -323,6 +338,7 @@ class VoiceResponse {
     this.isTranscriptEditable = true,
     this.isSimulated = true,
     this.isSimpleMode = false,
+    this.demoTurn,
   });
 
   final String messageEn;
@@ -349,6 +365,7 @@ class VoiceResponse {
   final bool isTranscriptEditable;
   final bool isSimulated;
   final bool isSimpleMode;
+  final DemoVoiceTurn? demoTurn;
 
   String localizedMessage(bool hindi) => hindi ? messageHi : messageEn;
 }

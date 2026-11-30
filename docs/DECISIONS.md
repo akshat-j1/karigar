@@ -74,3 +74,8 @@ Append new entries at the bottom. Format: context → choice → consequence.
 
 - The connected client calls `voice-speak` directly so it can surface a specific server error and fall back to device speech. Demo Mode starts with device speech.
 - Android uses `flutter_tts`. The web adapter calls browser `SpeechSynthesis` directly so **Tap to hear** preserves browser user activation and can handle the browser's error event. The deployment uses the JavaScript web build.
+
+## D11 — Recording demo uses an isolated local marketplace · 2026-11-30
+
+- The recording script stages actions in the client and sends confirmed changes through the local marketplace repositories. Shared catalog and order state let the real checkout and review screens work offline. Seller and product reviews remain independent and run under a separate local demo-admin identity.
+- The existing hosted interpreter is available on misses when a seeded seller session is present. Hosted fixture maintenance remains with the dev operator. The logo reset recreates the recording data from local seeds.

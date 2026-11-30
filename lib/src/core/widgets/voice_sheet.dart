@@ -17,6 +17,7 @@ Future<VoiceSheetResult?> openVoiceInputSheet(
   bool usesProviderCheck = false,
   void Function()? onCaptureFailure,
   VoiceSessionConfig config = const VoiceSessionConfig(),
+  Widget? guidance,
 }) => showModalBottomSheet<VoiceSheetResult>(
   context: context,
   isScrollControlled: true,
@@ -28,6 +29,7 @@ Future<VoiceSheetResult?> openVoiceInputSheet(
     usesProviderCheck: usesProviderCheck,
     onCaptureFailure: onCaptureFailure,
     config: config,
+    guidance: guidance,
   ),
 );
 
@@ -58,6 +60,7 @@ class _VoiceSheet extends StatefulWidget {
     required this.config,
     required this.usesProviderCheck,
     this.onCaptureFailure,
+    this.guidance,
   });
 
   final SpeechCaptureService speechService;
@@ -66,6 +69,7 @@ class _VoiceSheet extends StatefulWidget {
   final VoiceSessionConfig config;
   final bool usesProviderCheck;
   final void Function()? onCaptureFailure;
+  final Widget? guidance;
 
   @override
   State<_VoiceSheet> createState() => _VoiceSheetState();
@@ -337,6 +341,7 @@ class _VoiceSheetState extends State<_VoiceSheet> {
                     : l10n.deviceSpeechNotice,
               ),
               const SizedBox(height: 12),
+              ?widget.guidance,
               _buildPathOptions(context, l10n),
               if (error != null)
                 Padding(

@@ -383,6 +383,16 @@ class AppLocalizationsHi extends AppLocalizations {
   String get continueInDemo => 'डेमो मोड में जारी रखें';
 
   @override
+  String get demoResetTitle => 'रिकॉर्डिंग डेमो रीसेट करें';
+
+  @override
+  String get demoResetDescription =>
+      'मीरा के रूप में फिर से शुरू करें। इस रिकॉर्डिंग के दौरान बनाई गई दुकानें, लिस्टिंग, कार्ट और ऑर्डर हट जाएँगे।';
+
+  @override
+  String get demoJaipur => 'जयपुर';
+
+  @override
   String get useAccount => 'Karigar खाते का उपयोग करें';
 
   @override

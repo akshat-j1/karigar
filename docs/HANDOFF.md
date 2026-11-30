@@ -1,5 +1,31 @@
 # Karigar Developer Handoff Log
 
+## Demo-critical Prompt E · Recording demo · 2026-11-30
+
+- **Entry and presentation.** **Continue in demo mode** creates a local Meera seller session and opens Seller Studio. The selection, app language and marketplace mode persist. The recording session hides tips and TTS diagnostics, keeps the debug banner hidden, and requests portrait on Android and iOS. Long-press the logo to confirm a reset to seeded data. [Recording setup](SETUP.md#recording-demo)
+- **Script.** `assets/demo/demo_script.json` contains fourteen rows, including the automatic product summary. It uses Hindi, Hinglish and English input variants and English, Hindi and Marathi replies. Matching removes punctuation and common fillers. Draft steps accept fuzzy matches, while writes require an explicit affirmative in the current review. Saathi uses the existing TTS route after a 600–900 ms delay. [Script asset](../assets/demo/demo_script.json) · [Source script](DEMO_SCRIPT.md)
+- **Data and approval.** Shop and listing writes consume a single-use local confirmation and call the existing marketplace repositories. The local Admin review session uses a separate demo admin and requires seller and product approval independently. The approved listing appears in Buyer Mode. Checkout records an order, and the order-count reply reads its items and total. The price cancellation preserves ₹250. The recording session keeps those records in memory to give each cold start and reset a fresh take.
+- **Fallback.** Misses go to the existing Supabase/Groq assistant when a signed-in `demo-seller-fresh` session is already available. Otherwise they use the existing offline interpreter. Scripted confirmations are scoped to the local recording store. No Edge Function changes are needed for this local path.
+
+### Gate output
+
+```text
+dart format --output=none --set-exit-if-changed lib test
+Formatted 114 files (0 changed) in 1.06 seconds.
+
+flutter analyze --no-pub
+No issues found! (ran in 6.3s)
+
+flutter test --no-pub --reporter failures-only
++94: All tests passed!
+```
+
+The tests compare each documented reply and the automatic summary in English and Hindi. They exercise fallback on a miss, rejected and replayed confirmation, separate shop/product approval, checkout, the order total, and price cancellation. A widget test covers entry, persistence, and the logo reset. The Edge Function tree is unchanged, so the conditional Deno gate did not apply.
+
+### Needs human
+
+- Verify the recorded flow, portrait behavior and speaker playback on an Android phone. The existing dev project login is needed to verify hosted Groq on a miss. The recording flow uses a local marketplace. The hosted reset/seed Bash script needs a dev operator and is available from the checkout. Android and web have no hosted reset endpoint. [Hosted setup](SETUP.md#5-ai-and-voice-keys-phase-2-server-side-only)
+
 ## Demo-critical Prompt A · Saathi spoken replies · 2026-11-30
 
 - **Root cause.** The English and Hindi entries were marked `unavailable` for TTS, so Seller Studio returned before calling speech even if the toggle was on. The toggle also defaulted off, and Demo Mode used the no-op service. On the cloud path, `voice-capabilities` converted request failures to `false`, and Seller Studio swallowed microphone cleanup and playback exceptions. The capability flags now enable English and Hindi, spoken replies start on, and Demo Mode uses device speech. [Locale flags](../lib/src/core/localization/language_capabilities.dart#L59) · [Seller Studio](../lib/src/features/seller/seller_home.dart#L687) · [Store wiring](../lib/main.dart#L74) · [Previous preflight behavior](../lib/src/features/backend/voice/supabase_voice_transport.dart#L33)
@@ -446,3 +472,5 @@ For Phase 7 preparation, checked the current provider contracts. Groq Chat Compl
 - **2026-11-30 · Hosted Phase 7 rollout** — The owner completed both backups, applied the four migrations, and deployed all five Edge Functions. Hosted smoke checks and Android testing remain pending.
 
 - **2026-11-30 · Demo-critical Prompt A** — Enabled English and Hindi Saathi playback and added Android and web fallback, a tap-to-play action, debug diagnostics, and widget regressions. Authenticated cloud playback and the phone speaker check remain pending.
+
+- **2026-11-30 · Demo-critical Prompt E** — Added Meera’s recording session, the localized Saathi script, independent local reviews, and a logo reset. Phone recording and hosted Groq on an unmatched line remain pending.

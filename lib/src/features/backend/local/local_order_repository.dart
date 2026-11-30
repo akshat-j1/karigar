@@ -19,7 +19,7 @@ class LocalOrderRepository implements OrderRepository {
   }
 
   static const _ordersKey = 'orders';
-  final SharedPreferences _prefs;
+  final SharedPreferences? _prefs;
   final List<Product> _knownProducts;
   final List<Order> _orders = [];
   final Set<String> _stockTracked = {};
@@ -40,7 +40,7 @@ class LocalOrderRepository implements OrderRepository {
   }
 
   void _hydrate() {
-    for (final entry in _prefs.getStringList(_ordersKey) ?? const <String>[]) {
+    for (final entry in _prefs?.getStringList(_ordersKey) ?? const <String>[]) {
       try {
         final decoded = jsonDecode(entry);
         if (decoded is! Map<String, dynamic>) continue;
@@ -205,7 +205,7 @@ class LocalOrderRepository implements OrderRepository {
             }),
           )
           .toList(growable: false);
-      if (!await _prefs.setStringList(_ordersKey, encoded)) {
+      if (await _prefs?.setStringList(_ordersKey, encoded) == false) {
         throw StateError('Unable to save demo order');
       }
       if (track != null) _stockTracked.add(track);

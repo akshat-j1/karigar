@@ -385,6 +385,16 @@ class AppLocalizationsMr extends AppLocalizations {
   String get continueInDemo => 'डेमो मोडमध्ये सुरू ठेवा';
 
   @override
+  String get demoResetTitle => 'रेकॉर्डिंग डेमो रीसेट करा';
+
+  @override
+  String get demoResetDescription =>
+      'मीरा म्हणून पुन्हा सुरुवात करा. या रेकॉर्डिंगमध्ये तयार केलेली दुकाने, उत्पादने, कार्ट आणि ऑर्डर हटतील.';
+
+  @override
+  String get demoJaipur => 'जयपूर';
+
+  @override
   String get useAccount => 'Karigar खाते वापरा';
 
   @override

@@ -1,0 +1,300 @@
+[
+  {
+    "id": "create_shop",
+    "variants": [
+      "नमस्ते साथी, मेरी नई दुकान बनानी है",
+      "meri nayi dukaan banani hai",
+      "I want to create a new shop"
+    ],
+    "reply_ui": {
+      "en": "Hello Meera! What should we name your shop?",
+      "hi": "नमस्ते मीरा जी! दुकान का नाम क्या रखना है?",
+      "mr": "नमस्कार मीरा! दुकानाचे नाव काय ठेवायचे?"
+    },
+    "slots": {},
+    "steps": [
+      "name",
+      "city",
+      "category"
+    ],
+    "action": "prompt"
+  },
+  {
+    "id": "shop_name",
+    "variants": [
+      "मीरा पॉटरी",
+      "Meera pottery ki dukaan",
+      "Meera Pottery"
+    ],
+    "reply_ui": {
+      "en": "Okay. Which city is your shop in?",
+      "hi": "ठीक है। दुकान किस शहर में है?",
+      "mr": "ठीक आहे. दुकान कोणत्या शहरात आहे?"
+    },
+    "slots": {
+      "name": "मीरा पॉटरी",
+      "nameEn": "Meera Pottery"
+    },
+    "steps": [
+      "name",
+      "city",
+      "category"
+    ],
+    "action": "prompt"
+  },
+  {
+    "id": "shop_details",
+    "variants": [
+      "जयपुर में है और काम मिट्टी के बर्तन का है",
+      "Jaipur mein hai, aur kaam mitti ke bartan ka hai",
+      "It is in Jaipur and I make pottery"
+    ],
+    "reply_ui": {
+      "en": "Got it. Jaipur, pottery. Shall I create the shop?",
+      "hi": "समझ गया। जयपुर, मिट्टी के बर्तन। सब सही है, बना दूँ?",
+      "mr": "समजले. जयपूर, मातीची भांडी. दुकान तयार करू का?"
+    },
+    "slots": {
+      "city": "Jaipur",
+      "category": "pottery"
+    },
+    "steps": [
+      "name",
+      "city",
+      "category"
+    ],
+    "action": "review_shop"
+  },
+  {
+    "id": "confirm_shop",
+    "variants": [
+      "हाँ बना दो",
+      "haan bana do",
+      "haan kar do",
+      "yes confirm",
+      "yes create the shop"
+    ],
+    "reply_ui": {
+      "en": "Your shop Meera Pottery has been created.",
+      "hi": "आपकी दुकान मीरा पॉटरी बन गई है।",
+      "mr": "तुमचे मीरा पॉटरी दुकान तयार झाले आहे."
+    },
+    "slots": {},
+    "steps": [],
+    "action": "confirm"
+  },
+  {
+    "id": "add_product",
+    "variants": [
+      "एक नया प्रोडक्ट जोड़ो, हाथ से बना मिट्टी का कुल्हड़",
+      "ek naya product jodo haath se bana mitti ka kulhad",
+      "Add a new product, a handmade clay kulhad"
+    ],
+    "reply_ui": {
+      "en": "How much should the kulhad cost?",
+      "hi": "कुल्हड़ की कीमत कितनी रखनी है?",
+      "mr": "कुल्हडची किंमत किती ठेवायची?"
+    },
+    "slots": {
+      "name": "मिट्टी का कुल्हड़",
+      "nameEn": "Clay kulhad"
+    },
+    "steps": [
+      "name",
+      "price",
+      "category",
+      "quantity"
+    ],
+    "action": "prompt"
+  },
+  {
+    "id": "product_price",
+    "variants": [
+      "एक कुल्हड़ का दाम दो सौ रुपये",
+      "ek kulhad ka daam do sau rupaye",
+      "One kulhad costs two hundred rupees",
+      "200 rupees"
+    ],
+    "reply_ui": {
+      "en": "₹200. How many pieces are there?",
+      "hi": "₹200। कितने पीस हैं?",
+      "mr": "₹२००. किती नग आहेत?"
+    },
+    "slots": {
+      "price": 200
+    },
+    "steps": [
+      "name",
+      "price",
+      "category",
+      "quantity"
+    ],
+    "action": "prompt"
+  },
+  {
+    "id": "product_stock",
+    "variants": [
+      "बारह पीस हैं",
+      "baarah pieces hain",
+      "There are twelve pieces",
+      "12 pieces"
+    ],
+    "reply_ui": {
+      "en": "12 pieces. Which category should I use?",
+      "hi": "12 पीस। कैटेगरी क्या रखें?",
+      "mr": "१२ नग. कोणता वर्ग ठेवायचा?"
+    },
+    "slots": {
+      "quantity": 12
+    },
+    "steps": [
+      "name",
+      "price",
+      "category",
+      "quantity"
+    ],
+    "action": "prompt"
+  },
+  {
+    "id": "product_category",
+    "variants": [
+      "कैटेगरी वस्त्र है",
+      "bhai category to textile hai",
+      "The category is textiles"
+    ],
+    "reply_ui": {
+      "en": "Okay, textiles.",
+      "hi": "ठीक है, कैटेगरी वस्त्र।",
+      "mr": "ठीक आहे, वस्त्रे."
+    },
+    "slots": {
+      "category": "textiles"
+    },
+    "steps": [
+      "name",
+      "price",
+      "category",
+      "quantity"
+    ],
+    "action": "prompt"
+  },
+  {
+    "id": "correct_product",
+    "variants": [
+      "नहीं नहीं, कीमत दो सौ पचास कर दो और कैटेगरी मिट्टी के बर्तन",
+      "nahi nahi keemat do sau pachaas kar do aur category mitti ke bartan",
+      "Change the price to 250 and the category to pottery",
+      "कीमत दो सौ पचास कर दो",
+      "price 250 kar do",
+      "change price to 250"
+    ],
+    "reply_ui": {
+      "en": "Updated. The price is ₹250 and the category is pottery.",
+      "hi": "ठीक किया। कीमत ₹250 और कैटेगरी मिट्टी के बर्तन।",
+      "mr": "बदल केले. किंमत ₹२५० आणि वर्ग मातीची भांडी."
+    },
+    "slots": {
+      "price": 250,
+      "category": "pottery"
+    },
+    "steps": [
+      "name",
+      "price",
+      "category",
+      "quantity"
+    ],
+    "action": "review_product"
+  },
+  {
+    "id": "product_summary",
+    "variants": [],
+    "reply_ui": {
+      "en": "Here is the summary. Shall I add it?",
+      "hi": "यह रहा सारांश। जोड़ दूँ?",
+      "mr": "हा सारांश. उत्पादन जोडू का?"
+    },
+    "slots": {},
+    "steps": [
+      "name",
+      "price",
+      "quantity",
+      "category"
+    ],
+    "action": "summary"
+  },
+  {
+    "id": "confirm_product",
+    "variants": [
+      "हाँ जोड़ दो",
+      "हाँ कर दो",
+      "haan jod do",
+      "haan kar do",
+      "yes confirm",
+      "yes add the product"
+    ],
+    "reply_ui": {
+      "en": "The kulhad was added and sent for review.",
+      "hi": "कुल्हड़ जोड़ दिया गया। अब यह जाँच के लिए गया है।",
+      "mr": "कुल्हड जोडला आहे आणि तपासणीसाठी पाठवला आहे."
+    },
+    "slots": {},
+    "steps": [],
+    "action": "confirm"
+  },
+  {
+    "id": "today_orders",
+    "variants": [
+      "आज कितने ऑर्डर आए?",
+      "aaj kitne order aaye",
+      "how many orders today"
+    ],
+    "reply_ui": {
+      "en": "Today's order count is {count}. {items}, ₹{total}.",
+      "hi": "आज आपके {count} ऑर्डर आए हैं, {items}, ₹{total}।",
+      "mr": "आज तुमच्या {count} ऑर्डर आल्या, {items}, ₹{total}."
+    },
+    "slots": {},
+    "steps": [],
+    "action": "orders"
+  },
+  {
+    "id": "edit_price",
+    "variants": [
+      "अब कुल्हड़ की कीमत तीन सौ कर दो",
+      "ab kulhad ki keemat teen sau kar do",
+      "Now change the kulhad price to three hundred rupees",
+      "Change the kulhad price to 300"
+    ],
+    "reply_ui": {
+      "en": "Shall I change the kulhad price from ₹{previousPrice} to ₹300?",
+      "hi": "कुल्हड़ की कीमत ₹{previousPrice} से ₹300 कर दूँ?",
+      "mr": "कुल्हडची किंमत ₹{previousPrice} वरून ₹३०० करू का?"
+    },
+    "slots": {
+      "price": 300
+    },
+    "steps": [
+      "name",
+      "price"
+    ],
+    "action": "review_price"
+  },
+  {
+    "id": "cancel",
+    "variants": [
+      "रहने दो",
+      "rehne do",
+      "cancel",
+      "नहीं रहने दो",
+      "leave it"
+    ],
+    "reply_ui": {
+      "en": "Okay, nothing changed.",
+      "hi": "ठीक है, कुछ नहीं बदला।",
+      "mr": "ठीक आहे, काहीही बदलले नाही."
+    },
+    "slots": {},
+    "steps": [],
+    "action": "cancel"
+  }
+]

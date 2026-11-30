@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/contracts/contracts.dart';
 import '../../core/market_store.dart';
 import '../../core/theme/design.dart';
+import '../../core/widgets/demo_reset_logo.dart';
 import '../../core/widgets/voice_sheet.dart';
 import 'artisan_shop_page.dart';
 import 'cart_page.dart';
@@ -14,9 +15,15 @@ import 'product_tile.dart';
 import 'story_card.dart';
 
 class BuyerHome extends StatefulWidget {
-  const BuyerHome({super.key, required this.store, this.onUseAccount});
+  const BuyerHome({
+    super.key,
+    required this.store,
+    this.onUseAccount,
+    this.onContinueInDemo,
+  });
   final MarketStore store;
   final VoidCallback? onUseAccount;
+  final VoidCallback? onContinueInDemo;
 
   @override
   State<BuyerHome> createState() => _BuyerHomeState();
@@ -274,6 +281,11 @@ class _BuyerHomeState extends State<BuyerHome> {
                                       onPressed: widget.onUseAccount,
                                       child: Text(l10n.useAccount),
                                     ),
+                                  if (widget.onContinueInDemo != null)
+                                    TextButton(
+                                      onPressed: widget.onContinueInDemo,
+                                      child: Text(l10n.continueInDemo),
+                                    ),
                                 ],
                               ),
                             ),
@@ -526,7 +538,12 @@ class _BuyerHomeState extends State<BuyerHome> {
   Widget _header(BuildContext context, AppLocalizations l10n) => LayoutBuilder(
     builder: (context, constraints) => Row(
       children: [
-        Expanded(child: BolDukaanBrand(compact: constraints.maxWidth < 380)),
+        Expanded(
+          child: DemoResetLogo(
+            onReset: store.onDemoReset,
+            child: BolDukaanBrand(compact: constraints.maxWidth < 380),
+          ),
+        ),
         LanguageMenu(
           languageCode: store.languageCode,
           compact: constraints.maxWidth < 380,

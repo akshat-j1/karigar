@@ -153,6 +153,14 @@ npx supabase secrets list                           # names/digests only; confir
 2. Tap **Ask the studio** and type “How many orders today?” or “आज कितने ऑर्डर आए?” Leave the reply open until audio ends. In connected mode, a successful cloud run shows `TTS requested`, a byte count, `Play started`, and `Play finished`.
 3. Repeat in Demo Mode, optionally with airplane mode on, to check device speech with an installed voice for that language. On web, use **Tap to hear** if autoplay is blocked. A debug build displays the playback stages or the failure reason in the reply card.
 
+### Recording demo
+
+1. Choose **Continue in demo mode** on the sign-in screen. With an unconfigured app, the same entry is in Buyer Mode → Profile. It opens Seller Studio as the local Meera account. Choose Hindi for the video and use the lines in [DEMO_SCRIPT.md](DEMO_SCRIPT.md). The typed input also accepts Wispr Flow dictation.
+2. Say or type the affirmative line at each review, or tap **Confirm**. After the listing is saved, open **Shop → Admin review**. Approve Meera Pottery under **Sellers**, then the kulhad under **Products**. Both reviews are required before the buyer feed shows the listing. Complete **Demo checkout** before asking Saathi for today's orders.
+3. Long-press the Karigar logo and confirm **Reset recording demo** between takes. The app recreates the local marketplace and opens Seller Studio again. Demo mode and language survive a restart. Shops, listings, cart and orders created during a take are session data.
+
+Scripted lines run offline using the bundled asset and device speech. A miss uses the usual local interpreter when there is no hosted demo session. To test hosted Groq on a miss, sign in as `demo-seller-fresh@demo.karigar.example.com` first, then enter demo mode from the connected account. The local approval and checkout path stays isolated from hosted data. Hosted fixtures are managed from the dev checkout with `./scripts/demo_karigar_dev.sh` by an operator with the existing dev credentials.
+
 ### Phase 3 seller and admin walkthrough
 
 1. In Seller Studio → Shop, submit simulated verification with a sample shop name, artisan, city and craft. Create a pending product and add a product photo from its card. Use the gallery if the camera is unavailable.

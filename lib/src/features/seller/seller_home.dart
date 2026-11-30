@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:flutter/foundation.dart';
+import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:karigar/l10n/app_localizations.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -11,6 +11,7 @@ import '../../core/localization/localized_labels.dart';
 import '../../core/market_store.dart';
 import '../../core/repositories/voice_service.dart';
 import '../../core/theme/design.dart';
+import '../../core/widgets/demo_reset_logo.dart';
 import '../../core/widgets/voice_sheet.dart';
 import 'saathi_chrome.dart';
 import 'seller_metric_card.dart';
@@ -23,9 +24,15 @@ import 'seller_photo_dialog.dart';
 import 'seller_voice_confirmation.dart';
 
 class SellerHome extends StatefulWidget {
-  const SellerHome({super.key, required this.store, this.onUseAccount});
+  const SellerHome({
+    super.key,
+    required this.store,
+    this.onUseAccount,
+    this.onContinueInDemo,
+  });
   final MarketStore store;
   final VoidCallback? onUseAccount;
+  final VoidCallback? onContinueInDemo;
 
   @override
   State<SellerHome> createState() => _SellerHomeState();
@@ -118,6 +125,8 @@ class _SellerHomeState extends State<SellerHome> {
     var hint = l10n.sellerVoicePromptHint;
     var errorFallback = l10n.voiceTryTyped;
     var pendingPrefill = prefilledCommand;
+    DemoVoiceTurn? guidance;
+    var awaitingDemoConfirmation = false;
     try {
       var automaticTurns = 0;
       while (true) {
@@ -150,6 +159,9 @@ class _SellerHomeState extends State<SellerHome> {
                 usesProviderCheck: !store.isDemo,
                 onCaptureFailure: () => failures++,
                 config: VoiceSessionConfig(handsFreeEnabled: automatic),
+                guidance: guidance == null
+                    ? null
+                    : _demoGuidance(l10n, guidance, awaitingDemoConfirmation),
               );
         edit = null;
         if (!mounted || sheetResult == null) return;
@@ -163,6 +175,41 @@ class _SellerHomeState extends State<SellerHome> {
           replaceTranscript: revision?.replaceTranscript ?? false,
         );
         if (!mounted) return;
+        if (response.demoTurn case final turn?) {
+          final pendingId = response.confirmation?.pendingActionId;
+          if (response.intentName == 'confirm' ||
+              response.intentName == 'cancel') {
+            if (pendingId != null) {
+              final result = await store.confirmSellerVoice(
+                pendingId,
+                confirmed: response.intentName == 'confirm',
+              );
+              if (mounted) {
+                await _reply(result.demoTurn?.reply ?? l10n.voiceBusinessSaved);
+              }
+            } else {
+              await _reply(turn.reply);
+            }
+            return;
+          }
+          if (turn.steps.isEmpty) {
+            await _reply(turn.reply);
+            return;
+          }
+          guidance = turn;
+          awaitingDemoConfirmation = pendingId != null;
+          if (!await _speak(turn.reply, onStateChanged: onStateChanged) &&
+              mounted) {
+            await showReply(turn.reply);
+          }
+          if (turn.summary case final summary? when mounted) {
+            if (!await _speak(summary, onStateChanged: onStateChanged) &&
+                mounted) {
+              await showReply(summary);
+            }
+          }
+          continue;
+        }
         if (response.isSimpleMode || response.isSimulated && !store.isDemo) {
           setState(() => _simpleMode = true);
         }
@@ -397,6 +444,70 @@ class _SellerHomeState extends State<SellerHome> {
       _setSaathiState(VoiceSessionState.idle, onStateChanged);
     }
   }
+
+  Widget _demoGuidance(
+    AppLocalizations l10n,
+    DemoVoiceTurn turn,
+    bool canConfirm,
+  ) => Card(
+    child: Padding(
+      padding: const EdgeInsets.all(12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(turn.reply),
+          for (final step in turn.steps.entries)
+            Row(
+              children: [
+                Icon(
+                  step.value == null
+                      ? Icons.radio_button_unchecked
+                      : Icons.check_circle_outline,
+                  size: 16,
+                  color: turn.changed.contains(step.key)
+                      ? Theme.of(context).colorScheme.primary
+                      : null,
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    [
+                      step.key == 'city'
+                          ? l10n.sellerCity
+                          : voiceFieldLabel(l10n, step.key),
+                      if (step.value case final value?)
+                        switch (step.key) {
+                          'category' => categoryLabel(
+                            l10n,
+                            Category.values.byName('$value'),
+                          ),
+                          'price' => store.formatPrice(value as int),
+                          'city' when value == 'Jaipur' => l10n.demoJaipur,
+                          _ => '$value',
+                        },
+                    ].join(' · '),
+                  ),
+                ),
+              ],
+            ),
+          if (turn.summary case final summary?) Text(summary),
+          if (canConfirm)
+            Builder(
+              builder: (context) => TextButton(
+                onPressed: () => Navigator.pop(
+                  context,
+                  const VoiceSheetResult(
+                    transcript: 'yes confirm',
+                    source: VoiceInputSource.touchChoice,
+                  ),
+                ),
+                child: Text(l10n.voiceConfirm),
+              ),
+            ),
+        ],
+      ),
+    ),
+  );
 
   void _scrollToProducts() {
     setState(() => tab = 0);
@@ -812,7 +923,8 @@ class _SellerHomeState extends State<SellerHome> {
             children: [
               Text(message),
               if (audio.failed) Text(l10n.voicePlaybackUnavailable),
-              if (kDebugMode && audio.debug.isNotEmpty) _ttsDebug(audio.debug),
+              if (kDebugMode && !store.isScriptedDemo && audio.debug.isNotEmpty)
+                _ttsDebug(audio.debug),
             ],
           ),
           actions: [
@@ -852,7 +964,7 @@ class _SellerHomeState extends State<SellerHome> {
             key: PageStorageKey('seller_tab_$tab'),
             padding: EdgeInsets.zero,
             children: [
-              if (kDebugMode)
+              if (kDebugMode && !store.isScriptedDemo)
                 ValueListenableBuilder(
                   valueListenable: _replyAudio,
                   builder: (context, audio, _) => audio.debug.isEmpty
@@ -1062,13 +1174,14 @@ class _SellerHomeState extends State<SellerHome> {
               ),
             ),
             const SizedBox(height: 10),
-            SaathiSuggestionChips(
-              screen: SellerScreenContext.home,
-              languageCode: store.languageCode,
-              hasShop: shop != null,
-              hasProducts: products.isNotEmpty,
-              onSelect: _runChip,
-            ),
+            if (!store.isScriptedDemo)
+              SaathiSuggestionChips(
+                screen: SellerScreenContext.home,
+                languageCode: store.languageCode,
+                hasShop: shop != null,
+                hasProducts: products.isNotEmpty,
+                onSelect: _runChip,
+              ),
             const SizedBox(height: 14),
             Row(
               children: [
@@ -1387,7 +1500,10 @@ class _SellerHomeState extends State<SellerHome> {
               right: 10,
               child: Row(
                 children: [
-                  const BolDukaanMark(light: true, size: 40),
+                  DemoResetLogo(
+                    onReset: store.onDemoReset,
+                    child: const BolDukaanMark(light: true, size: 40),
+                  ),
                   const SizedBox(width: 8),
                   Expanded(
                     child: Column(
@@ -1607,13 +1723,14 @@ class _SellerHomeState extends State<SellerHome> {
         child: SaathiStateBadge(state: _saathiState),
       ),
       const SizedBox(height: 8),
-      SaathiSuggestionChips(
-        screen: SellerScreenContext.orders,
-        languageCode: store.languageCode,
-        hasShop: store.activeShop != null,
-        hasProducts: store.sellerProducts.isNotEmpty,
-        onSelect: _runChip,
-      ),
+      if (!store.isScriptedDemo)
+        SaathiSuggestionChips(
+          screen: SellerScreenContext.orders,
+          languageCode: store.languageCode,
+          hasShop: store.activeShop != null,
+          hasProducts: store.sellerProducts.isNotEmpty,
+          onSelect: _runChip,
+        ),
       if (_ordersTodayOnly) ...[
         const SizedBox(height: 8),
         Wrap(
@@ -1688,20 +1805,39 @@ class _SellerHomeState extends State<SellerHome> {
       child: SaathiStateBadge(state: _saathiState),
     ),
     const SizedBox(height: 8),
-    SaathiSuggestionChips(
-      screen: SellerScreenContext.shop,
-      languageCode: store.languageCode,
-      hasShop: store.activeShop != null,
-      hasProducts: store.sellerProducts.isNotEmpty,
-      onSelect: _runChip,
-    ),
+    if (!store.isScriptedDemo)
+      SaathiSuggestionChips(
+        screen: SellerScreenContext.shop,
+        languageCode: store.languageCode,
+        hasShop: store.activeShop != null,
+        hasProducts: store.sellerProducts.isNotEmpty,
+        onSelect: _runChip,
+      ),
     const SizedBox(height: 10),
-    if (store.isDemo) Text(l10n.samplePotteryDescription),
-    if (store.canReview)
+    if (store.isDemo)
+      Text(
+        store.isScriptedDemo
+            ? l10n.localDemoLabel
+            : l10n.samplePotteryDescription,
+      ),
+    if (store.canReview || store.isScriptedDemo)
       OutlinedButton(
-        onPressed: () => Navigator.of(context).push<void>(
-          adaptiveMarketRoute(context, (_) => SellerAdminPage(store: store)),
-        ),
+        onPressed: () {
+          Future<void> open() async {
+            await Navigator.of(context).push<void>(
+              adaptiveMarketRoute(
+                context,
+                (_) => SellerAdminPage(store: store),
+              ),
+            );
+          }
+
+          if (store.isScriptedDemo) {
+            unawaited(store.openDemoReview(open));
+          } else {
+            unawaited(open());
+          }
+        },
         child: Text(l10n.adminReviews),
       ),
     if (store.activeShop != null) ...[
@@ -1777,6 +1913,11 @@ class _SellerHomeState extends State<SellerHome> {
       ),
     if (widget.onUseAccount != null)
       TextButton(onPressed: widget.onUseAccount, child: Text(l10n.useAccount)),
+    if (widget.onContinueInDemo != null)
+      TextButton(
+        onPressed: widget.onContinueInDemo,
+        child: Text(l10n.continueInDemo),
+      ),
   ];
 
   Future<void> _signOut(AppLocalizations l10n) async {
