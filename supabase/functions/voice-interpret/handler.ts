@@ -1036,6 +1036,16 @@ export async function interpret(
       failedField ??= "orderRef";
     }
   }
+  const craftCategory = intent === "createShop" && typeof slots.craft === "string"
+    ? categoryFrom(slots.craft) ??
+      (/\b(?:handloom|loom|weaving|embroidery|silk)\b|बुनाई|हथकरघा/iu.test(slots.craft)
+        ? "textiles"
+        : undefined)
+    : undefined;
+  if (intent === "createShop" && slots.craft !== undefined && !craftCategory) {
+    delete slots.craft;
+    failedField ??= "craft";
+  }
   const field = failedField ??
     requirements[intent].find((field) => slots[field] === undefined);
   const id = crypto.randomUUID();
@@ -1058,6 +1068,7 @@ export async function interpret(
     }
     : {
       ...state,
+      ...(craftCategory ? { craftCategory } : {}),
       ...(productId ? { productId } : {}),
       ...(khataId ? { khataId } : {}),
       ...(orderId ? { orderId } : {}),

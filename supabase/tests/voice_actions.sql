@@ -10,7 +10,7 @@ select public.stage_voice_action(
 );
 select public.stage_voice_action(
   '30000000-0000-0000-0000-000000000001', '30000000-0000-0000-0000-000000000011',
-  'createShop', '{"name":"Voice studio revised","artisan":"Ravi"}', repeat('b',64),
+  'createShop', '{"name":"Voice studio revised","artisan":"Ravi","city":"Jaipur","craft":"Handloom","craftCategory":"textiles"}', repeat('b',64),
   '30000000-0000-0000-0000-000000000010'
 );
 do $$
@@ -57,6 +57,10 @@ begin
   perform public.execute_voice_action('30000000-0000-0000-0000-000000000011',true,repeat('b',64));
   if not exists (select 1 from public.seller_profiles where shop_name = 'Voice studio revised' and approval_status = 'pending') then
     raise exception 'Pending shop not created';
+  end if;
+  if not exists (select 1 from public.seller_profiles
+    where shop_name = 'Voice studio revised' and city = 'Jaipur' and categories = array['textiles']) then
+    raise exception 'Confirmed shop lost its city or craft';
   end if;
   begin
     perform public.execute_voice_action('30000000-0000-0000-0000-000000000011',true,repeat('b',64));

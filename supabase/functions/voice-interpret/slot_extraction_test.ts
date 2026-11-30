@@ -100,6 +100,26 @@ function seedPending(
   return token;
 }
 
+Deno.test("shop confirmation signs a canonical category while keeping the spoken craft for review", async () => {
+  const { ctx, rows } = makeContext();
+  const token = seedPending(rows, "createShop", "craft", {
+    name: "Jaipur Looms",
+    artisan: "Meera",
+    city: "Jaipur",
+  });
+  const result = await interpret(request({
+    scope: "seller",
+    transcript: "Handloom",
+    conversationToken: token,
+  }), ctx);
+  const row = rows.get(result.pendingActionId ?? "");
+  const payload = row?.payload as Record<string, unknown> | undefined;
+  if (
+    result.kind !== "confirmation" || result.slots?.craft !== "Handloom" ||
+    payload?.craftCategory !== "textiles" || !row?.hmac
+  ) throw Error("The voiced craft did not stage a signed marketplace category");
+});
+
 Deno.test("12 Prompt 1 answer-to-question utterances extract clean slot values (rule fallback)", async () => {
   const cases: Array<{
     intent: "createShop" | "createProduct";
