@@ -12,6 +12,7 @@ import '../../core/market_store.dart';
 import '../../core/repositories/voice_service.dart';
 import '../../core/theme/design.dart';
 import '../../core/widgets/demo_reset_logo.dart';
+import '../../core/widgets/push_to_talk.dart';
 import '../../core/widgets/voice_sheet.dart';
 import 'saathi_chrome.dart';
 import 'seller_metric_card.dart';
@@ -54,6 +55,7 @@ class _SellerHomeState extends State<SellerHome> {
   final _scroll = ScrollController();
   final _productsSectionKey = GlobalKey();
   late int _lastMarketVersion;
+  PushToTalkController? _pushToTalk;
 
   SellerScreenContext get _currentScreenContext => switch (tab) {
     1 => SellerScreenContext.orders,
@@ -85,12 +87,35 @@ class _SellerHomeState extends State<SellerHome> {
 
   @override
   void dispose() {
+    _pushToTalk?.dispose();
     widget.store.removeListener(_onStoreChanged);
     ++_replyGeneration;
     _replyAudio.dispose();
     _scroll.dispose();
     unawaited(store.ttsService.stop().catchError((Object _) {}));
     super.dispose();
+  }
+
+  void _startHoldToTalk() {
+    if (_voiceBusy) return;
+    _pushToTalk?.dispose();
+    _pushToTalk = PushToTalkController(
+      context: context,
+      speechService: store.speechCapture,
+      languageCode: store.languageCode,
+      onStateChanged: _setSaathiState,
+      onErrorMessage: (msg) {
+        if (!mounted) return;
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(msg)));
+      },
+      onResult: (result) => askStudio(directResult: result),
+    );
+    unawaited(_pushToTalk!.startHold());
+  }
+
+  void _endHoldToTalk() {
+    unawaited(_pushToTalk?.endHold());
   }
 
   void _setSaathiState(
@@ -108,6 +133,7 @@ class _SellerHomeState extends State<SellerHome> {
 
   Future<void> askStudio({
     String? prefilledCommand,
+    VoiceSheetResult? directResult,
     SellerScreenContext? screenContext,
     ValueChanged<VoiceSessionState>? onStateChanged,
     Future<bool> Function(SellerNavigationTarget target)? onLocalNavigate,
@@ -127,6 +153,7 @@ class _SellerHomeState extends State<SellerHome> {
     var pendingPrefill = prefilledCommand;
     DemoVoiceTurn? guidance;
     var awaitingDemoConfirmation = false;
+    var pendingDirectResult = directResult;
     try {
       var automaticTurns = 0;
       while (true) {
@@ -141,28 +168,37 @@ class _SellerHomeState extends State<SellerHome> {
         final revision = edit;
         final prefill = pendingPrefill;
         pendingPrefill = null;
+        final direct = pendingDirectResult;
+        pendingDirectResult = null;
         final sheetResult = revision != null
             ? VoiceSheetResult(
                 transcript: revision.transcript,
                 source: VoiceInputSource.typed,
               )
-            : prefill != null
-            ? VoiceSheetResult(
-                transcript: prefill,
-                source: VoiceInputSource.touchChoice,
-              )
-            : await openVoiceInputSheet(
-                context,
-                speechService: store.speechCapture,
-                languageCode: store.languageCode,
-                hint: hint,
-                usesProviderCheck: !store.isDemo,
-                onCaptureFailure: () => failures++,
-                config: VoiceSessionConfig(handsFreeEnabled: automatic),
-                guidance: guidance == null
-                    ? null
-                    : _demoGuidance(l10n, guidance, awaitingDemoConfirmation),
-              );
+            : direct ??
+                  (prefill != null
+                      ? VoiceSheetResult(
+                          transcript: prefill,
+                          source: VoiceInputSource.touchChoice,
+                        )
+                      : await openVoiceInputSheet(
+                          context,
+                          speechService: store.speechCapture,
+                          languageCode: store.languageCode,
+                          hint: hint,
+                          usesProviderCheck: !store.isDemo,
+                          onCaptureFailure: () => failures++,
+                          config: VoiceSessionConfig(
+                            handsFreeEnabled: automatic,
+                          ),
+                          guidance: guidance == null
+                              ? null
+                              : _demoGuidance(
+                                  l10n,
+                                  guidance,
+                                  awaitingDemoConfirmation,
+                                ),
+                        ));
         edit = null;
         if (!mounted || sheetResult == null) return;
         _setSaathiState(VoiceSessionState.interpreting, onStateChanged);
@@ -1010,6 +1046,8 @@ class _SellerHomeState extends State<SellerHome> {
       bottomNavigationBar: MarketBottomBar(
         voiceTooltip: l10n.askStudioTooltip,
         onVoice: askStudio,
+        onVoiceLongPressStart: _startHoldToTalk,
+        onVoiceLongPressEnd: _endHoldToTalk,
         actions: [
           MarketBottomAction(
             label: l10n.navHome,
@@ -1147,11 +1185,15 @@ class _SellerHomeState extends State<SellerHome> {
                           ),
                         ],
                       ),
-                      child: IconButton(
-                        onPressed: askStudio,
-                        tooltip: l10n.askStudioTooltip,
-                        color: Colors.white,
-                        icon: const Icon(Icons.mic_rounded, size: 49),
+                      child: GestureDetector(
+                        onLongPressStart: (_) => _startHoldToTalk(),
+                        onLongPressEnd: (_) => _endHoldToTalk(),
+                        child: IconButton(
+                          onPressed: askStudio,
+                          tooltip: l10n.askStudioTooltip,
+                          color: Colors.white,
+                          icon: const Icon(Icons.mic_rounded, size: 49),
+                        ),
                       ),
                     ),
                   ),

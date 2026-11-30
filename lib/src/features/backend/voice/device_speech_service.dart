@@ -6,7 +6,8 @@ import '../../../core/repositories/repositories.dart';
 /// On-device Android speech capture powered by `speech_to_text`.
 ///
 /// Uses device speech recognition only; does not integrate cloud AI STT.
-class DeviceSpeechService implements SpeechCaptureService {
+class DeviceSpeechService
+    implements SpeechCaptureService, MicrophonePermissionRequester {
   DeviceSpeechService({SpeechToText? speech})
     : _speech = speech ?? SpeechToText();
 
@@ -35,6 +36,21 @@ class DeviceSpeechService implements SpeechCaptureService {
     try {
       final hasPermission = await _speech.hasPermission;
       if (hasPermission) return MicrophonePermissionStatus.granted;
+      return MicrophonePermissionStatus.denied;
+    } catch (_) {
+      return MicrophonePermissionStatus.unavailable;
+    }
+  }
+
+  @override
+  Future<MicrophonePermissionStatus> requestPermission() async {
+    try {
+      final ready = await _speech.initialize(
+        options: [SpeechToText.androidNoBluetooth],
+      );
+      if (ready && await _speech.hasPermission) {
+        return MicrophonePermissionStatus.granted;
+      }
       return MicrophonePermissionStatus.denied;
     } catch (_) {
       return MicrophonePermissionStatus.unavailable;
