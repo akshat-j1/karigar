@@ -1960,10 +1960,18 @@ class _SellerHomeState extends State<SellerHome> {
       icon: const Icon(Icons.explore_outlined),
       label: Text(l10n.openMarketplaceButton),
     ),
-    OutlinedButton(
-      onPressed: () => _signOut(l10n),
-      child: Text(l10n.signOut),
-    ),
+    if (!store.isDemo)
+      OutlinedButton(
+        onPressed: () => _signOut(l10n),
+        child: Text(l10n.signOut),
+      ),
+    if (widget.onUseAccount != null)
+      TextButton(onPressed: widget.onUseAccount, child: Text(l10n.useAccount)),
+    if (widget.onContinueInDemo != null)
+      TextButton(
+        onPressed: widget.onContinueInDemo,
+        child: Text(l10n.continueInDemo),
+      ),
   ];
 
   Future<void> _signOut(AppLocalizations l10n) async {

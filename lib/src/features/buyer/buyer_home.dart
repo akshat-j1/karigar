@@ -264,11 +264,17 @@ class _BuyerHomeState extends State<BuyerHome> {
                                 crossAxisAlignment: CrossAxisAlignment.stretch,
                                 children: [
                                   Text(
-                                    store.currentUser?.email ?? l10n.navProfile,
+                                    store.isDemo
+                                        ? l10n.demoShopperTitle
+                                        : store.currentUser?.email ??
+                                              l10n.navProfile,
                                     style: Theme.of(context)
                                         .textTheme
                                         .titleLarge,
                                   ),
+                                  const SizedBox(height: 8),
+                                  if (store.isDemo)
+                                    Text(l10n.demoShopperSubtitle),
                                   const SizedBox(height: 18),
                                   FilledButton.icon(
                                     onPressed: () =>
@@ -276,10 +282,11 @@ class _BuyerHomeState extends State<BuyerHome> {
                                     icon: const Icon(Icons.storefront_outlined),
                                     label: Text(l10n.openSellerStudio),
                                   ),
-                                  OutlinedButton(
-                                    onPressed: () => _signOut(l10n),
-                                    child: Text(l10n.signOut),
-                                  ),
+                                  if (!store.isDemo)
+                                    OutlinedButton(
+                                      onPressed: () => _signOut(l10n),
+                                      child: Text(l10n.signOut),
+                                    ),
                                   const SizedBox(height: 18),
                                   Text(
                                     l10n.buyerOrdersHeading,
@@ -300,7 +307,16 @@ class _BuyerHomeState extends State<BuyerHome> {
                                         order,
                                       ),
                                     ),
-                                  const SizedBox(height: 8),
+                                  if (widget.onUseAccount != null)
+                                    TextButton(
+                                      onPressed: widget.onUseAccount,
+                                      child: Text(l10n.useAccount),
+                                    ),
+                                  if (widget.onContinueInDemo != null)
+                                    TextButton(
+                                      onPressed: widget.onContinueInDemo,
+                                      child: Text(l10n.continueInDemo),
+                                    ),
                                 ],
                               ),
                             ),

@@ -1,12 +1,10 @@
-import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:supabase_flutter/supabase_flutter.dart' as sb;
 
 import '../../../core/contracts/contracts.dart';
 import '../../../core/repositories/repositories.dart';
 import 'row_mappers.dart';
 
-class SupabaseAuthRepository
-    implements AuthRepository, AccountProfileReader, GoogleSignInAuth {
+class SupabaseAuthRepository implements AuthRepository, AccountProfileReader {
   SupabaseAuthRepository(this._client);
 
   final sb.SupabaseClient _client;
@@ -54,14 +52,6 @@ class SupabaseAuthRepository
     await _client.auth.signInWithPassword(email: email, password: password);
     return currentUser!;
   }
-
-  @override
-  Future<bool> signInWithGoogle() => _client.auth.signInWithOAuth(
-    sb.OAuthProvider.google,
-    redirectTo: kIsWeb
-        ? Uri.base.origin
-        : 'com.karigar.teammate://login-callback/',
-  );
 
   @override
   Future<UserAccount> signInDemo({UserRole role = UserRole.buyer}) async =>
