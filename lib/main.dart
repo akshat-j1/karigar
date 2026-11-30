@@ -37,18 +37,32 @@ import 'src/features/backend/voice/supabase_voice_assistant.dart';
 import 'src/features/backend/voice/supabase_voice_transport.dart';
 import 'src/features/seller/seller_home.dart';
 
-Future<void> main() async {
+Future<void> main() => runKarigar();
+
+Future<SupabaseClient> _connectBackend(AppConfig config) async {
+  final supabase = await Supabase.initialize(
+    url: config.supabaseUrl.trim(),
+    publishableKey: config.supabaseAnonKey.trim(),
+    debug: false,
+  );
+  return supabase.client;
+}
+
+Future<void> runKarigar({
+  AppConfig config = const AppConfig.environment(),
+  Future<SupabaseClient> Function(AppConfig) connectBackend = _connectBackend,
+}) async {
   WidgetsFlutterBinding.ensureInitialized();
   final preferences = await SharedPreferences.getInstance();
-  const config = AppConfig.environment();
   SupabaseClient? client;
   if (!config.isDemo) {
-    final supabase = await Supabase.initialize(
-      url: config.supabaseUrl.trim(),
-      publishableKey: config.supabaseAnonKey.trim(),
-      debug: false,
-    );
-    client = supabase.client;
+    try {
+      client = await connectBackend(config);
+    } catch (error) {
+      if (kDebugMode) {
+        debugPrint('Supabase startup failed (${error.runtimeType})');
+      }
+    }
   }
   runApp(_KarigarSession(preferences: preferences, client: client));
 }
