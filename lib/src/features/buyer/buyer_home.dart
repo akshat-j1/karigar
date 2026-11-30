@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_staggered_grid_view/flutter_staggered_grid_view.dart';
 import 'package:karigar/l10n/app_localizations.dart';
 import 'package:material_ui/material_ui.dart';
@@ -5,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/contracts/contracts.dart';
 import '../../core/market_store.dart';
 import '../../core/theme/design.dart';
+import '../../core/widgets/push_to_talk.dart';
 import '../../core/widgets/voice_sheet.dart';
 import 'artisan_shop_page.dart';
 import 'cart_page.dart';
@@ -29,6 +32,7 @@ class _BuyerHomeState extends State<BuyerHome> {
   Category? category;
   bool followingOnly = false;
   late int _lastMarketVersion;
+  PushToTalkController? _pushToTalk;
 
   MarketStore get store => widget.store;
   @override
@@ -56,10 +60,43 @@ class _BuyerHomeState extends State<BuyerHome> {
 
   @override
   void dispose() {
+    _pushToTalk?.dispose();
     widget.store.removeListener(_onStoreChanged);
     search.dispose();
     searchFocus.dispose();
     super.dispose();
+  }
+
+  void _applyVoiceSearchTranscript(String transcript) {
+    if (!mounted) return;
+    if (store.isSavedVoiceRequest(transcript)) {
+      setState(() => tab = 1);
+      return;
+    }
+    setState(() {
+      tab = 0;
+      category = null;
+      search.text = transcript;
+    });
+  }
+
+  void _startHoldToTalk() {
+    _pushToTalk?.dispose();
+    _pushToTalk = PushToTalkController(
+      context: context,
+      speechService: store.speechCapture,
+      languageCode: store.languageCode,
+      onErrorMessage: (msg) {
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
+      },
+      onResult: (result) async => _applyVoiceSearchTranscript(result.transcript),
+    );
+    unawaited(_pushToTalk!.startHold());
+  }
+
+  void _endHoldToTalk() {
+    unawaited(_pushToTalk?.endHold());
   }
 
   Future<void> voiceSearch() async {
@@ -72,15 +109,7 @@ class _BuyerHomeState extends State<BuyerHome> {
       usesProviderCheck: !store.isDemo,
     );
     if (!mounted || transcript == null) return;
-    if (store.isSavedVoiceRequest(transcript)) {
-      setState(() => tab = 1);
-      return;
-    }
-    setState(() {
-      tab = 0;
-      category = null;
-      search.text = transcript;
-    });
+    _applyVoiceSearchTranscript(transcript);
   }
 
   void openProduct(Product item, {String? heroTag}) {
@@ -490,6 +519,8 @@ class _BuyerHomeState extends State<BuyerHome> {
       bottomNavigationBar: MarketBottomBar(
         voiceTooltip: l10n.voiceSearchTooltip,
         onVoice: voiceSearch,
+        onVoiceLongPressStart: _startHoldToTalk,
+        onVoiceLongPressEnd: _endHoldToTalk,
         actions: [
           MarketBottomAction(
             label: store.languageCode == 'hi' ? 'होम' : 'Home',
