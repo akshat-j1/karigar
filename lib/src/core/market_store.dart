@@ -743,6 +743,8 @@ class MarketStore extends ChangeNotifier {
     return requested;
   }
 
+  bool get supportsGoogleAuth => _auth is GoogleSignInAuth;
+
   Future<bool> authenticate(
     String email,
     String password, {
@@ -754,6 +756,16 @@ class MarketStore extends ChangeNotifier {
     if (account == null) return false;
     await refresh();
     return true;
+  }
+
+  Future<bool> authenticateWithGoogle() async {
+    final auth = _auth;
+    if (auth is! GoogleSignInAuth) {
+      throw UnsupportedError('Google sign-in is not configured.');
+    }
+    final launched = await (auth as GoogleSignInAuth).signInWithGoogle();
+    if (currentUser != null) await refresh();
+    return launched;
   }
 
   Future<void> signOut() async {

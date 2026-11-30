@@ -5,10 +5,9 @@ import '../../core/market_store.dart';
 import '../../core/theme/design.dart';
 
 class EmailAuthPage extends StatefulWidget {
-  const EmailAuthPage({super.key, required this.store, this.onContinueInDemo});
+  const EmailAuthPage({super.key, required this.store});
 
   final MarketStore store;
-  final VoidCallback? onContinueInDemo;
 
   @override
   State<EmailAuthPage> createState() => _EmailAuthPageState();
@@ -50,10 +49,33 @@ class _EmailAuthPageState extends State<EmailAuthPage> {
     }
   }
 
+  Future<void> _signInWithGoogle() async {
+    if (_busy) return;
+    setState(() {
+      _busy = true;
+      _failed = false;
+      _confirmEmail = false;
+    });
+    try {
+      await widget.store.authenticateWithGoogle();
+    } catch (_) {
+      if (mounted) setState(() => _failed = true);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final store = widget.store;
+    final isHindi = store.languageCode.startsWith('hi');
+    final isMarathi = store.languageCode.startsWith('mr');
+    final googleLabel = isHindi
+        ? 'Google से जारी रखें'
+        : isMarathi
+        ? 'Google ने पुढे जा'
+        : 'Continue with Google';
     return Scaffold(
       body: SafeArea(
         child: Form(
@@ -113,11 +135,25 @@ class _EmailAuthPageState extends State<EmailAuthPage> {
                 onPressed: _busy ? null : () => _submit(signUp: true),
                 child: Text(l10n.signUp),
               ),
-              if (widget.onContinueInDemo != null)
-                TextButton(
-                  onPressed: _busy ? null : widget.onContinueInDemo,
-                  child: Text(l10n.continueInDemo),
+              if (store.supportsGoogleAuth) ...[
+                const SizedBox(height: 16),
+                Row(
+                  children: [
+                    const Expanded(child: Divider()),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 12),
+                      child: Text(isHindi ? 'या' : isMarathi ? 'किंवा' : 'or'),
+                    ),
+                    const Expanded(child: Divider()),
+                  ],
                 ),
+                const SizedBox(height: 16),
+                OutlinedButton.icon(
+                  onPressed: _busy ? null : _signInWithGoogle,
+                  icon: const Icon(Icons.account_circle_outlined),
+                  label: Text(googleLabel),
+                ),
+              ],
             ],
           ),
         ),

@@ -1,7 +1,5 @@
 import 'dart:async';
 
-import 'package:flutter/foundation.dart';
-import 'package:flutter/services.dart';
 import 'package:karigar/l10n/app_localizations.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -13,10 +11,6 @@ import 'src/core/localization/language_capabilities.dart';
 import 'src/core/market_store.dart';
 import 'src/core/theme/design.dart';
 import 'src/features/auth/email_auth_page.dart';
-import 'src/features/backend/local/local_auth_repository.dart';
-import 'src/features/backend/local/local_cart_repository.dart';
-import 'src/features/backend/local/local_order_repository.dart';
-import 'src/features/backend/local/seed_data.dart';
 import 'src/features/backend/supabase/supabase_auth_repository.dart';
 import 'src/features/backend/supabase/product_media_upload.dart';
 import 'src/features/backend/supabase/supabase_cart_repository.dart';
@@ -29,10 +23,8 @@ import 'src/features/buyer/buyer_home.dart';
 import 'src/features/backend/voice/device_speech_service.dart';
 import 'src/features/backend/voice/device_text_to_speech.dart';
 import 'src/features/backend/voice/fallback_text_to_speech.dart';
-import 'src/features/backend/voice/local_voice_assistant.dart';
 import 'src/features/backend/voice/recorded_speech_service.dart';
 import 'src/features/backend/voice/sarvam_text_to_speech.dart';
-import 'src/features/backend/voice/scripted_demo_assistant.dart';
 import 'src/features/backend/voice/supabase_voice_assistant.dart';
 import 'src/features/backend/voice/supabase_voice_transport.dart';
 import 'src/features/seller/seller_home.dart';
@@ -64,68 +56,16 @@ class _KarigarSession extends StatefulWidget {
 }
 
 class _KarigarSessionState extends State<_KarigarSession> {
-  static const _demoSessionKey = 'continueInDemoMode';
   final _deviceTts = DeviceTextToSpeech();
-  late MarketStore _store;
+  late final MarketStore _store = _makeStore();
 
-  @override
-  void initState() {
-    super.initState();
-    _store = _makeStore(widget.preferences.getBool(_demoSessionKey) ?? false);
-    _applyOrientation(_store.isScriptedDemo);
-    // The marketplace is the default entry point. Sellers can open their
-    // dashboard from the Creator Hub in the buyer navigation bar.
-    if (_store.isDemo && widget.preferences.getString('mode') == null) {
-      unawaited(
-        _store.switchTo(
-          _store.isScriptedDemo ? Experience.seller : Experience.buyer,
-        ),
-      );
-    }
-  }
-
-  MarketStore _makeStore(bool demo) {
+  MarketStore _makeStore() {
     final client = widget.client;
     final preferences = widget.preferences;
-    if (demo) {
-      late final MarketStore demoStore;
-      final remoteDemoSeller =
-          client?.auth.currentUser?.email ==
-          'demo-seller-fresh@demo.karigar.example.com';
-      final assistant = ScriptedDemoAssistant(
-        loadScript: DemoScriptLine.load,
-        fallback: client != null && remoteDemoSeller
-            ? SupabaseVoiceAssistant(SupabaseVoiceTransport(client))
-            : const LocalVoiceAssistant(),
-        commit: (action, slots) => demoStore.commitDemoVoice(action, slots),
-        findKulhad: () => demoStore.sellerProducts
-            .where((item) => item.en == 'Clay kulhad')
-            .firstOrNull,
-        ordersToday: () {
-          final now = DateTime.now().toLocal();
-          return demoStore.sellerOrders.where((line) {
-            final date = line.placedAt.toLocal();
-            return date.year == now.year &&
-                date.month == now.month &&
-                date.day == now.day;
-          }).toList();
-        },
-      );
-      demoStore = MarketStore(
-        preferences,
-        isScriptedDemo: true,
-        onDemoReset: () => unawaited(_switch(true)),
-        authRepository: LocalAuthRepository(initialUser: recordingSeller),
-        orderRepository: LocalOrderRepository(null),
-        cartRepository: LocalCartRepository(),
-        voiceAssistant: assistant,
-        ttsService: FallbackTextToSpeech(device: _deviceTts),
-      );
-      return demoStore;
-    }
     if (client == null) {
       return MarketStore(
         preferences,
+        isDemo: false,
         ttsService: FallbackTextToSpeech(device: _deviceTts),
       );
     }
@@ -154,32 +94,6 @@ class _KarigarSessionState extends State<_KarigarSession> {
     );
   }
 
-  void _applyOrientation(bool demo) {
-    if (kIsWeb ||
-        !const {
-          TargetPlatform.android,
-          TargetPlatform.iOS,
-        }.contains(defaultTargetPlatform)) {
-      return;
-    }
-    unawaited(
-      SystemChrome.setPreferredOrientations(
-        demo ? [DeviceOrientation.portraitUp] : [],
-      ),
-    );
-  }
-
-  Future<void> _switch(bool demo) async {
-    await widget.preferences.setBool(_demoSessionKey, demo);
-    if (!mounted) return;
-    setState(() {
-      _store.dispose();
-      _store = _makeStore(demo);
-      if (demo) unawaited(_store.switchTo(Experience.seller));
-    });
-    _applyOrientation(demo);
-  }
-
   @override
   void dispose() {
     _store.dispose();
@@ -187,14 +101,8 @@ class _KarigarSessionState extends State<_KarigarSession> {
   }
 
   @override
-  Widget build(BuildContext context) => KarigarApp(
-    key: ValueKey(_store),
-    store: _store,
-    onContinueInDemo: () => unawaited(_switch(true)),
-    onUseAccount: widget.client == null
-        ? null
-        : () => unawaited(_switch(false)),
-  );
+  Widget build(BuildContext context) =>
+      KarigarApp(key: ValueKey(_store), store: _store);
 }
 
 class KarigarApp extends StatefulWidget {
@@ -279,24 +187,9 @@ class _KarigarAppState extends State<KarigarApp> {
       localeResolutionCallback: (locale, supportedLocales) =>
           LanguageCapabilities.resolveSupportedLocale(locale?.languageCode),
       home: switch ((store.isDemo, store.currentUser, store.homeExperience)) {
-        (false, null, _) => EmailAuthPage(
-          store: store,
-          onContinueInDemo: widget.onContinueInDemo,
-        ),
-        (_, _, Experience.buyer) => BuyerHome(
-          store: store,
-          onUseAccount: store.isDemo ? widget.onUseAccount : null,
-          onContinueInDemo: store.isScriptedDemo
-              ? null
-              : widget.onContinueInDemo,
-        ),
-        (_, _, Experience.seller) => SellerHome(
-          store: store,
-          onUseAccount: store.isDemo ? widget.onUseAccount : null,
-          onContinueInDemo: store.isScriptedDemo
-              ? null
-              : widget.onContinueInDemo,
-        ),
+        (false, null, _) => EmailAuthPage(store: store),
+        (_, _, Experience.buyer) => BuyerHome(store: store),
+        (_, _, Experience.seller) => SellerHome(store: store),
         _ => Welcome(store: store, onUseAccount: widget.onUseAccount),
       },
     );
