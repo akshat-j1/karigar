@@ -1,5 +1,26 @@
 # Prompt 6 — Read-Only Bug Hunt Report
 
+## Seller voice navigation matrix · 2026-12-01 audit
+
+The server resolves typed destination IDs in `intents.ts` and `voice-interpret/handler.ts`. The Flutter dispatcher is `_handleNavigationTarget` in `seller_home.dart`. Product and order lookups use the current seller's store. Seller Tools consumes scoped destinations for its own section selection.
+
+| Touch surface | Voice destination or action | Audit evidence |
+| --- | --- | --- |
+| Seller Home | `home` | `home`, `seller dashboard kholo` |
+| Orders and individual order | `orders`, `orderDetail` | Established suite and existing order-reference checks |
+| Products and add/edit listing | `products`, `productEditor` | Product list, ordinal and ambiguous-title probes. Price commands can focus the price field. |
+| Stock, earnings, khata | `stock`, `earnings`, `khata` | Established suite and new inventory, earnings and customer phrases |
+| Verification and Shop Settings | `verification`, `shopSettings` | Established suite. Verification decisions are outside seller voice permissions. |
+| Photo Coach | `photoCoach` | Established and `open photo studio` probes |
+| Help and language | `help`, `language` | Established suite. `madad` resolves to contextual help. |
+| Back or dismiss | `back`, `close` | Flutter back-stack regression and `close this screen` probe |
+| Admin review | Role-gated touch route | Seller attempts are refused and audited. Model destinations outside the allowlist log a refusal. |
+| Profile utilities, sign out and buyer-mode switch | Existing touch controls | Dedicated seller voice destinations are absent. |
+
+The deterministic suite returned `NAVIGATION 40/40 established, 20/20 independent` after the repairs. An authenticated two-seller device traversal remains pending.
+
+The independent audit repaired the shop metadata loss (BH-02), listing refresh (BH-06), title-based diya search (BH-07), category controls (BH-08), stock-drop cart decreases (BH-09) and startup fallback (BH-10). For BH-11, retaining the checkout key after an interrupted receipt lookup prevents duplicate orders. [Regression evidence and open checks](AUDIT_BUGFIX_PACK.md)
+
 Audited areas: Buyer flows, Seller flows, Auth & startup config, Voice & TTS, Edge Functions & DB RPC, Localisation, UI layout, Security & data handling, and Repo hygiene.
 
 Only `blocker` and `high` bugs affecting the demo flow (and fixable without touching deployed SQL migrations unapproved) are slated for Phase B patches. `med` and `low` findings are documented below for follow-up.

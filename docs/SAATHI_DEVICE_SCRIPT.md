@@ -19,3 +19,10 @@ Continue through the [full device run](DEVICE_RUN_SHEET.md) and [seller route tr
 3. Tap or hold the mic button again -> Karigar shows the settings prompt with an **Open settings** button (no generic or raw error).
 4. Tap **Open settings** -> enable **Microphone** permission -> return to Karigar.
 5. Tap or hold the mic button -> capture starts and transcribes normally.
+
+## Two-minute speaker and dictation check
+
+1. **0:00–0:25.** Launch the debug build on Android and select Hindi. Turn on **Read replies aloud**, raise media volume, and check the phone speaker is selected. Ask “आज कितने ऑर्डर आए?” from a seeded seller account. Record the displayed count and the time from mic release to the first audible word.
+2. **0:25–0:55.** Ask a missing-field question such as “नई दुकान बनानी है” on the fresh fixture. Let Saathi finish speaking before you answer. Check the mic icon and speak a short response. Say “बस” on the next listening turn. Repeat with eight seconds of silence and check capture stops.
+3. **0:55–1:25.** In Demo Mode, disable connectivity and repeat a script step in Hindi. Verify device speech with the Hindi voice installed. If the phone shows a missing-voice message, record the Android TTS engine and locale pack in use. Repeat in Marathi if its voice pack is installed.
+4. **1:25–2:00.** Deny mic permission and dictate one full utterance in the typed field with Wispr Flow. Pause mid-sentence and confirm the default settings leave the editor open. Continue once and confirm one reply. Record recovery via **Open settings** and capture a browser **Tap to hear** result separately if autoplay is blocked.

@@ -1,5 +1,38 @@
 # Karigar Developer Handoff Log
 
+## Independent voice bug-fix pack audit · 2026-12-01
+
+- Verified and repaired confirmed shop metadata, numeric slot validation, route refusal auditing, in-flight mic cancellation, local listing refresh, cart decreases after a stock drop, startup recovery, and buyer search and category filters.
+- Local rehearsal matched all 13 script turns in English and Hindi. The demo draft survived a language switch. Seller confirmation and separate approval preceded the buyer feed and checkout.
+- The invalid-confirmation matrix rejected and audited all 40 probes without a write call. The navigation corpus passed 40 established and 20 independent utterances.
+- The audit adds one migration, `20261201000200_voice_shop_details.sql`. Deploy the backend runtime from `7a5ccfe2ff2ac02e3c98e45de224fbb4bbe58f04` only after the owner reviews the hosted dry run.
+
+### Final gate output
+
+```text
+Formatted 123 files (0 changed) in 1.52 seconds.
+No issues found! (ran in 5.5s)
+00:37 +129: All tests passed!
+ok | 33 passed | 0 failed (1s)
+deno check exit 0 over 25 TypeScript files
+Applied 29 migrations
+PASS rls.sql
+PASS seller_tools.sql
+PASS social_rls.sql
+PASS storage_rls.sql
+PASS voice_actions.sql
+PASS voice_daily_quota.sql
+PASS voice_price.sql
+```
+
+[Baseline and full command output](AUDIT_BUGFIX_PACK.md#raw-gate-output)
+
+### Needs human
+
+- Review backups and dry run, deploy to the intended Supabase project, then run the authenticated smoke tests for count, shop name, TTS audio, price confirmation and auditing. [Hosted checklist](HOSTED_APPLY_PHASE7.md)
+- Verify the current APK manifest and phone microphone, Hindi voice, TTS playback, silence timeout and Wispr Flow. Automatic approval review rejected a fresh APK build under the audit's no-rebuild instruction. No physical Android device was connected. [Phone checklist](SAATHI_DEVICE_SCRIPT.md)
+- The authenticated phone recording remains no-go until hosted and device checks pass. [Independent audit](AUDIT_BUGFIX_PACK.md)
+
 ## Audit Prompt 5 · Seller voice navigation, allowlist hardening, and disambiguation · 2026-12-01
 
 - **Gap fixes verified against existing Phase 7c foundation:**

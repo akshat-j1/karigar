@@ -1,5 +1,40 @@
 # Apply Phase 7 to karigar-dev
 
+## Bug-fix pack rollout · 2026-12-01 · Needs human
+
+The audited backend source is `7a5ccfe2ff2ac02e3c98e45de224fbb4bbe58f04`. It includes `voice-interpret`, the shared intent and pending-action modules, and migration `20261201000200_voice_shop_details.sql`. Deploy both `voice-interpret` and `actions-execute`, which imports the changed shared modules. Merge or publish the audited commits through the repository owner's review before rollout. [Audit findings](AUDIT_BUGFIX_PACK.md)
+
+Use the owner's authenticated shell and approved dev project. Keep tokens and database credentials out of files and terminal history. Record the previous deployed source SHA and confirm the candidate checkout before starting.
+
+```sh
+git rev-parse HEAD
+ref=qbascxzkjnnkxfmksliz
+supabase migration list --remote="$ref"
+umask 077
+backup_dir="$(mktemp -d /tmp/karigar-bugfix-backup.XXXXXXXX)"
+supabase db dump --remote="$ref" --file "$backup_dir/schema.sql"
+supabase db dump --remote="$ref" --data-only --file "$backup_dir/data.sql"
+test -s "$backup_dir/schema.sql" && test -s "$backup_dir/data.sql"
+supabase db push --remote="$ref" --dry-run --skip-vault
+```
+
+If the remote history ends at `20261130000400`, the dry run should list only `20261201000200_voice_shop_details.sql`. Resolve differences with the owner first. The migration repeatably redefines `public.execute_voice_action(uuid, boolean, text)` using `CREATE OR REPLACE FUNCTION`. The local SQL gate exercised prior write branches and the new city/craft assertion. After approval of the exact dry run and backups:
+
+```sh
+supabase db push --remote="$ref" --skip-vault
+supabase migration list --remote="$ref"
+supabase functions deploy voice-interpret --remote="$ref" --use-api
+supabase functions deploy actions-execute --remote="$ref" --use-api
+supabase functions list --remote="$ref"
+```
+
+1. POST to both changed routes without an auth header and record HTTP 401 or 403. As an authenticated seeded seller, ask `आज कितने ऑर्डर आए?`. Compare `summary.orders` with the owner-scoped `seller_orders_summary('today')` for that session.
+2. Start shop creation as a fresh seller and answer `dukan ka naam Rajasthan Textile`. Check `slots.name == "Rajasthan Textile"`. Complete city and craft, confirm once, and inspect the saved city, category and pending approval. Retry the token and check for a refusal audit.
+3. Call authenticated `voice-speak` with `{"text":"आज के ऑर्डर","languageCode":"hi"}`. Check nonempty base64 `audio` and `mimeType: audio/mpeg`. Verify actual playback with the [phone script](SAATHI_DEVICE_SCRIPT.md#two-minute-speaker-and-dictation-check).
+4. Stage a seeded listing price edit and check its target. Confirm once and verify the new price, unchanged stock and approval, and one success in `saathi_audit_log`. Use a second seller to verify that the first account's listing edit, order figures and audit rows are unavailable.
+
+To roll back the functions, check out the last verified hosted source SHA separately and use the same two deploy commands. For the database, prepare a forward migration containing the previous `execute_voice_action` definition from `20261130000200_seller_voice_nav_and_draft_delete.sql`. Run the SQL suites and dry run before applying it. Restore data from private backups only with the owner's approval. [Supabase CLI](https://supabase.com/docs/reference/cli/supabase-db-dump)
+
 ## Follow-up rollout · 2026-11-30
 
 The five version 6 functions matched all 14 downloaded TypeScript sources at `b6dd60c933321b0b0bafb5ceb94e6d5447a95089` and `be54e549e630887ba418ed0353bd67bf3421a2ae`. The five functions were redeployed from `5c9f1050977e0927ee9592df481e1cacae0258b6` and verified active at version 7 at 05:05:48 IST. A fresh download matched all 15 deployed TypeScript sources. Use `b6dd60c933321b0b0bafb5ceb94e6d5447a95089` for a function rollback of this follow-up.
