@@ -30,10 +30,12 @@ jobs:
 
       - name: Prepare Nginx Docker context
         run: |
-          cat <<'EOF' > Dockerfile.runtime
+          mkdir -p /tmp/docker-ctx
+          cp -r build/web /tmp/docker-ctx/web
+          cat <<'EOF' > /tmp/docker-ctx/Dockerfile
           FROM nginx:alpine
           ENV PORT=10000
-          COPY build/web /usr/share/nginx/html
+          COPY web /usr/share/nginx/html
           RUN printf 'server {\n\
             listen ${PORT};\n\
             root /usr/share/nginx/html;\n\
@@ -56,8 +58,8 @@ jobs:
       - name: Build and push Nginx image
         uses: docker/build-push-action@v6
         with:
-          context: .
-          file: ./Dockerfile.runtime
+          context: /tmp/docker-ctx
+          file: /tmp/docker-ctx/Dockerfile
           push: true
           tags: |
             ghcr.io/akshat-j1/karigar:latest
