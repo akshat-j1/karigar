@@ -1,4 +1,18 @@
 import {
+  buildClarifyReply,
+  buildSummaryText,
+  buildTaskSteps,
+  type ConversationTurn,
+  extractNaturalSlotUpdates,
+  isChangeRequest,
+  isRepeatCommand,
+  isSkipCommand,
+  isStopCommand,
+  normalizeToEnglish,
+  resolveAppLanguage,
+  type VoiceTaskStep,
+} from "../_shared/conversation_loop.ts";
+import {
   checkDailyQuota,
   trackProvider,
   type VoiceInputPath,
@@ -90,6 +104,7 @@ async function classify(
   text: string,
   context: VoiceContext,
   inputPath: VoiceInputPath,
+  session?: { currentSlots?: Slots; recentTurns?: ConversationTurn[] },
 ): Promise<Record<string, unknown> | null> {
   const key = context.env("GROQ_API_KEY");
   if (!key) return null;
@@ -132,7 +147,16 @@ async function classify(
                   "Extract only explicitly stated slots as written, using integer INR amounts and null when something is missing or uncertain. A reference may be ambiguous. Never invent a product, customer, order code, status, route, or amount.",
                 ].join(" "),
               },
-              { role: "user", content: text },
+              {
+                role: "user",
+                content: session?.currentSlots || session?.recentTurns?.length
+                  ? JSON.stringify({
+                    currentSlots: session.currentSlots ?? {},
+                    recentTurns: (session.recentTurns ?? []).slice(-3),
+                    utterance: text,
+                  })
+                  : text,
+              },
             ],
           }),
           signal: AbortSignal.timeout(8000),
@@ -183,6 +207,12 @@ type Interpretation = {
   simpleMode?: boolean;
   field?: Field;
   slots?: Slots;
+  steps?: VoiceTaskStep[];
+  changedSlots?: Field[];
+  missingSlots?: Field[];
+  confirmationNeeded?: boolean;
+  replyText?: string;
+  summaryText?: string;
   pendingActionId?: string;
   clarifyToken?: string;
   conversationToken?: string | null;
@@ -200,6 +230,7 @@ export async function interpret(
     throw new VoiceError(400, "invalid_transcript");
   }
   const transcript = input.transcript.trim();
+  const appLanguage = resolveAppLanguage(input.appLanguage);
   if (input.scope !== "buyer" && input.scope !== "seller") {
     throw new VoiceError(400, "invalid_scope");
   }
@@ -217,7 +248,7 @@ export async function interpret(
   if (previous && input.scope !== "seller") {
     throw new VoiceError(400, "invalid_scope");
   }
-  if (isConversationCancel(transcript)) {
+  if (isConversationCancel(transcript) || isStopCommand(transcript)) {
     if (previous?.id) {
       await context.db("rpc/cancel_pending_voice_action", {
         p_id: previous.id,
@@ -283,9 +314,30 @@ export async function interpret(
       conversationToken: carried.id,
     };
   }
-  const prediction = carried || readOnly
+  const { english: normalizedForLlm } = !carried && !readOnly
+    ? await normalizeToEnglish(transcript, context, inputPath)
+    : { original: transcript, english: transcript };
+  const carriedTurns = carried?.payload.turns ?? [];
+  const carriedSlots: Slots = carried
+    ? Object.fromEntries(
+      requirements[carried.intent]
+        .filter((f) => carried.payload[f] !== undefined)
+        .map((f) => [f, carried.payload[f]!]),
+    )
+    : {};
+  const skipGroqInTurn = isConversationCancel(transcript) ||
+    isUndoLastSlot(transcript) || isRepeatCommand(transcript) ||
+    isSkipCommand(transcript) || isChangeRequest(transcript);
+  const prediction = readOnly || skipGroqInTurn
     ? null
-    : await classify(transcript, context, inputPath);
+    : carried
+    ? (provided.size === 0
+      ? await classify(normalizedForLlm, context, inputPath, {
+        currentSlots: carriedSlots,
+        recentTurns: carriedTurns,
+      })
+      : null)
+    : await classify(normalizedForLlm, context, inputPath);
   const predicted = prediction?.intent as Intent | undefined;
   if (
     predicted &&
@@ -375,12 +427,21 @@ export async function interpret(
     const value = carried?.payload[field];
     if (value !== undefined) slots[field] = value;
   }
+  const previousSlots: Slots = { ...slots };
   const recentFields = carried?.payload.recentFields ?? [];
   const undoField = isUndoLastSlot(transcript)
     ? recentFields.flat().findLast((field) => slots[field] !== undefined)
     : undefined;
   if (undoField) delete slots[undoField];
   const firstMissing = carried?.payload.nextField;
+  const repeatCmd = carried !== null && isRepeatCommand(transcript);
+  const skipCmd = carried !== null && isSkipCommand(transcript);
+  const changeCmd = carried?.hmac != null && isChangeRequest(transcript);
+  const naturalSlots = extractNaturalSlotUpdates(transcript, intent, {
+    isContinuation: carried !== null,
+    activeField: firstMissing,
+  });
+  const hasNaturalUpdates = Object.keys(naturalSlots).length > 0;
   const correctionField: Field | undefined =
     carried?.hmac && /rupees?|रुप[यए]|कीमत|price|amount|राशि|₹/i.test(transcript)
       ? (intent === "recordReceivable" || intent === "recordPayment"
@@ -394,16 +455,25 @@ export async function interpret(
   const parsedTransition = intent === "transitionOrder"
     ? fallbackOrderTransition(transcript)
     : null;
-  let failedField: Field | undefined = undoField;
+  let failedField: Field | undefined = undoField ??
+    (repeatCmd ? (firstMissing ?? requirements[intent][0]) : undefined) ??
+    (changeCmd ? requirements[intent][0] : undefined);
   const turnFields: Field[] = [];
+  if (skipCmd && firstMissing === "description") {
+    slots.description = "";
+    turnFields.push("description");
+  }
   for (const field of requirements[intent]) {
-    if (undoField) break;
+    if (undoField || repeatCmd || changeCmd) break;
     if (provided.has(field) && labeled[field] === undefined) {
       delete slots[field];
       failedField ??= field;
       continue;
     }
-    const response = field === responseField && provided.size === 0;
+    if (skipCmd && field === firstMissing) continue;
+    const natural = naturalSlots[field];
+    const response = field === responseField && provided.size === 0 &&
+      !hasNaturalUpdates;
     if (isNumeric(field)) {
       const inferred =
         !carried && (intent === "updateStock" && field === "quantity" ||
@@ -413,18 +483,22 @@ export async function interpret(
           surfaceNumbers.length === 1
           ? surfaceNumbers[0]
           : undefined;
-      const candidate = labeled[field] ??
+      const candidate = labeled[field] ?? natural ??
         (response ? undefined : prediction?.[field] ?? inferred);
       if (candidate === null || candidate === undefined && !response) continue;
       const values = surfaceNumbers;
       const value = typeof labeled[field] === "number"
         ? labeled[field]
+        : typeof natural === "number"
+        ? natural
         : values.length === 1
         ? values[0]
         : undefined;
-      const multipleProposed = labeled[field] === undefined && !response &&
+      const multipleProposed = labeled[field] === undefined &&
+        natural === undefined && !response &&
         prediction?.price != null && prediction.quantity != null;
       const otherUnit = labeled[field] === undefined &&
+        natural === undefined &&
         (field === "quantity"
           ? /rupees?|रुप[यए]|कीमत|price|₹/i.test(transcript)
           : /units?|मात्रा|quantity|stock|स्टॉक/i.test(transcript));
@@ -445,7 +519,7 @@ export async function interpret(
         : field === "nextStatus"
         ? parsedTransition?.nextStatus
         : undefined;
-      const candidate = labeled[field] ??
+      const candidate = labeled[field] ?? natural ??
         fallbackTransitionValue ??
         (response ? transcript
           : intent === "transitionOrder" ? undefined
@@ -466,7 +540,11 @@ export async function interpret(
       }
     }
   }
-  if (carried?.hmac && !undoField && !responseField && provided.size === 0) {
+  if (
+    carried?.hmac && !undoField && !repeatCmd && !skipCmd && !changeCmd &&
+    !responseField && provided.size === 0 && !hasNaturalUpdates &&
+    prediction === null
+  ) {
     failedField = intent === "createProduct"
       ? "price"
       : requirements[intent][0];
@@ -574,11 +652,34 @@ export async function interpret(
   }
   const field = failedField ??
     requirements[intent].find((field) => slots[field] === undefined);
+  const changedSlots = new Set<Field>();
+  for (const f of requirements[intent]) {
+    if (
+      previousSlots[f] !== undefined &&
+      slots[f] !== undefined &&
+      slots[f] !== previousSlots[f]
+    ) {
+      changedSlots.add(f);
+    }
+  }
+  const steps = buildTaskSteps(requirements[intent], slots, changedSlots);
+  const missingSlots = steps.filter((s) => s.status === "missing").map((s) => s.key);
+  const summaryMeta = field
+    ? null
+    : buildSummaryText(requirements[intent], slots, appLanguage);
+  const replyText = field
+    ? buildClarifyReply(field, slots, changedSlots, appLanguage)
+    : summaryMeta!.replyText;
   const id = crypto.randomUUID();
   const history = undoField
     ? recentFields.map((turn) => turn.filter((field) => field !== undoField))
     : recentFields;
-  const state = { ...slots, recentFields: [...history, turnFields].slice(-4) };
+  const turns = [...carriedTurns, { user: transcript, assistant: replyText }].slice(-3);
+  const state = {
+    ...slots,
+    recentFields: [...history, turnFields].slice(-4),
+    turns,
+  };
   const payload = field ? { ...state, nextField: field } : {
     ...state,
     ...(productId ? { productId } : {}),
@@ -612,6 +713,12 @@ export async function interpret(
       kind: "clarify",
       intent,
       field,
+      slots,
+      steps,
+      changedSlots: [...changedSlots],
+      missingSlots,
+      confirmationNeeded: false,
+      replyText,
       clarifyToken: id,
       conversationToken: id,
       simpleMode,
@@ -621,6 +728,12 @@ export async function interpret(
     kind: "confirmation",
     intent,
     slots,
+    steps,
+    changedSlots: [...changedSlots],
+    missingSlots,
+    confirmationNeeded: true,
+    replyText,
+    summaryText: summaryMeta!.summaryText,
     pendingActionId: id,
     conversationToken: id,
     simpleMode,

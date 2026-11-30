@@ -2,7 +2,9 @@ import 'package:karigar/l10n/app_localizations.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/contracts/contracts.dart';
+import '../../core/localization/localized_labels.dart';
 import '../../core/theme/design.dart';
+import 'seller_voice_confirmation.dart';
 
 /// Plain-language verification summary for a seller shop.
 String verificationExplanation(AppLocalizations l10n, SellerShop? shop) {
@@ -178,87 +180,179 @@ class SaathiPersistentDock extends StatelessWidget {
   }
 }
 
-/// Inline, non-blocking 3-step guided tour for first-time sellers.
-class SaathiTourCard extends StatefulWidget {
-  const SaathiTourCard({super.key, required this.onComplete, this.onSpeakStep});
+/// Contextual one-time step tip shown only for the active incomplete step.
+class SaathiContextualTip {
+  const SaathiContextualTip({
+    required this.id,
+    required this.title,
+    required this.body,
+    required this.explanation,
+    required this.example,
+  });
 
-  final VoidCallback onComplete;
-  final void Function(String text)? onSpeakStep;
-
-  @override
-  State<SaathiTourCard> createState() => _SaathiTourCardState();
+  final String id;
+  final String title;
+  final String body;
+  final String explanation;
+  final String example;
 }
 
-class _SaathiTourCardState extends State<SaathiTourCard> {
-  int _step = 0;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
-    final steps = [
-      l10n.saathiTourStep1,
-      l10n.saathiTourStep2,
-      l10n.saathiTourStep3,
-    ];
-    final currentText = steps[_step];
-    return Card(
-      color: sand,
-      margin: const EdgeInsets.fromLTRB(12, 10, 12, 0),
-      child: Padding(
-        padding: const EdgeInsets.all(14),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Row(
-              children: [
-                const Icon(Icons.graphic_eq_rounded, color: rustDark),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    '${l10n.saathiTourTitle} (${_step + 1}/3)',
-                    style: Theme.of(context).textTheme.titleMedium,
-                  ),
-                ),
-                TextButton(
-                  onPressed: widget.onComplete,
-                  child: Text(l10n.skipTourButton),
-                ),
-              ],
-            ),
-            const SizedBox(height: 6),
-            Text(currentText),
-            const SizedBox(height: 8),
-            Wrap(
-              spacing: 8,
-              alignment: WrapAlignment.end,
-              children: [
-                if (widget.onSpeakStep != null)
-                  IconButton(
-                    tooltip: l10n.saathiLabel,
-                    onPressed: () => widget.onSpeakStep!(currentText),
-                    icon: const Icon(Icons.volume_up_outlined),
-                  ),
-                FilledButton(
-                  onPressed: () {
-                    if (_step < steps.length - 1) {
-                      setState(() => _step++);
-                    } else {
-                      widget.onComplete();
-                    }
-                  },
-                  child: Text(
-                    _step < steps.length - 1
-                        ? l10n.nextStepButton
-                        : l10n.doneButton,
-                  ),
-                ),
-              ],
-            ),
-          ],
-        ),
-      ),
+/// Resolves the single contextual tip relevant to the seller's current step.
+/// Completed steps (such as `create_shop` once a shop exists, or `add_product`
+/// once products exist) are skipped automatically.
+SaathiContextualTip resolveContextualTip(
+  AppLocalizations l10n, {
+  required SellerScreenContext screen,
+  required bool hasShop,
+  required bool hasProducts,
+}) {
+  if (!hasShop) {
+    return SaathiContextualTip(
+      id: 'create_shop',
+      title: l10n.tipCreateShopTitle,
+      body: l10n.tipCreateShopBody,
+      explanation: l10n.tipCreateShopExplain,
+      example: l10n.tipCreateShopExample,
     );
   }
+  if (!hasProducts) {
+    return SaathiContextualTip(
+      id: 'add_product',
+      title: l10n.tipAddProductTitle,
+      body: l10n.tipAddProductBody,
+      explanation: l10n.tipAddProductExplain,
+      example: l10n.tipAddProductExample,
+    );
+  }
+  return switch (screen) {
+    SellerScreenContext.orders => SaathiContextualTip(
+      id: 'manage_orders',
+      title: l10n.tipOrdersTitle,
+      body: l10n.tipOrdersBody,
+      explanation: l10n.tipOrdersExplain,
+      example: l10n.tipOrdersExample,
+    ),
+    SellerScreenContext.shop => SaathiContextualTip(
+      id: 'manage_shop',
+      title: l10n.tipShopTitle,
+      body: l10n.tipShopBody,
+      explanation: l10n.tipShopExplain,
+      example: l10n.tipShopExample,
+    ),
+    _ => SaathiContextualTip(
+      id: 'voice_commands',
+      title: l10n.tipVoiceTitle,
+      body: l10n.tipVoiceBody,
+      explanation: l10n.tipVoiceExplain,
+      example: l10n.tipVoiceExample,
+    ),
+  };
+}
+
+/// Opens a focused explanation sheet for [tip] only (never a repeating global tour).
+Future<void> showSaathiTipExplainSheet(
+  BuildContext context,
+  SaathiContextualTip tip, {
+  VoidCallback? onGotIt,
+}) => showModalBottomSheet<void>(
+  context: context,
+  showDragHandle: true,
+  isScrollControlled: true,
+  builder: (sheetContext) => SafeArea(
+    child: Padding(
+      padding: const EdgeInsets.fromLTRB(20, 4, 20, 20),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            tip.title,
+            style: Theme.of(sheetContext).textTheme.headlineSmall,
+          ),
+          const SizedBox(height: 8),
+          Text(tip.explanation),
+          const SizedBox(height: 10),
+          Container(
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: sand,
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Text(
+              tip.example,
+              style: Theme.of(sheetContext).textTheme.bodyMedium
+                  ?.copyWith(fontWeight: FontWeight.w600),
+            ),
+          ),
+          const SizedBox(height: 14),
+          FilledButton(
+            onPressed: () {
+              onGotIt?.call();
+              Navigator.pop(sheetContext);
+            },
+            child: Text(AppLocalizations.of(sheetContext)!.tipGotItButton),
+          ),
+        ],
+      ),
+    ),
+  ),
+);
+
+/// Inline one-time contextual tip with Got it and Explain actions.
+class SaathiContextualTipCard extends StatelessWidget {
+  const SaathiContextualTipCard({
+    super.key,
+    required this.tip,
+    required this.onGotIt,
+    required this.onExplain,
+  });
+
+  final SaathiContextualTip tip;
+  final VoidCallback onGotIt;
+  final VoidCallback onExplain;
+
+  @override
+  Widget build(BuildContext context) => Card(
+    color: sand,
+    margin: const EdgeInsets.fromLTRB(12, 10, 12, 0),
+    child: Padding(
+      padding: const EdgeInsets.all(14),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              const Icon(Icons.lightbulb_outline_rounded, color: rustDark),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  tip.title,
+                  style: Theme.of(context).textTheme.titleMedium,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          Text(tip.body),
+          const SizedBox(height: 10),
+          Wrap(
+            spacing: 8,
+            alignment: WrapAlignment.end,
+            children: [
+              OutlinedButton(
+                onPressed: onExplain,
+                child: Text(AppLocalizations.of(context)!.tipExplainButton),
+              ),
+              FilledButton(
+                onPressed: onGotIt,
+                child: Text(AppLocalizations.of(context)!.tipGotItButton),
+              ),
+            ],
+          ),
+        ],
+      ),
+    ),
+  );
 }
 
 /// "I'm lost" / contextual help sheet listing screen capabilities and
@@ -330,4 +424,174 @@ Future<void> showSaathiHelpSheet(
       ),
     ),
   );
+}
+
+/// Interactive step checklist and localized summary card rendered for
+/// multi-turn Saathi tasks (shared across VoiceSheet and SellerHome).
+class SaathiStepChecklist extends StatelessWidget {
+  const SaathiStepChecklist({
+    super.key,
+    required this.steps,
+    required this.formatPrice,
+    this.replyText,
+    this.liveTranscript,
+    this.summaryText,
+    this.onTapStep,
+    this.canConfirm = false,
+    this.onConfirm,
+    this.onChange,
+  });
+
+  final List<VoiceTaskStep> steps;
+  final String Function(int amountInr) formatPrice;
+  final String? replyText;
+  final String? liveTranscript;
+  final String? summaryText;
+  final void Function(String fieldKey)? onTapStep;
+  final bool canConfirm;
+  final VoidCallback? onConfirm;
+  final VoidCallback? onChange;
+
+  String _formatStepValue(AppLocalizations l10n, String key, Object value) {
+    if (key == 'category') {
+      final cat = Category.values.asNameMap()['$value'];
+      if (cat != null) return categoryLabel(l10n, cat);
+    }
+    if ((key == 'price' || key == 'amount') && value is int) {
+      return formatPrice(value);
+    }
+    if (key == 'city' && value == 'Jaipur') {
+      return l10n.demoJaipur;
+    }
+    return '$value';
+  }
+
+  String _fieldLabel(AppLocalizations l10n, String key) => switch (key) {
+    'city' => l10n.sellerCity,
+    _ => voiceFieldLabel(l10n, key),
+  };
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final theme = Theme.of(context);
+    return Card(
+      color: paper,
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (liveTranscript != null &&
+                liveTranscript!.trim().isNotEmpty) ...[
+              Text(
+                '“${liveTranscript!.trim()}”',
+                style: theme.textTheme.bodySmall?.copyWith(
+                  fontStyle: FontStyle.italic,
+                  color: muted,
+                ),
+              ),
+              const SizedBox(height: 4),
+            ],
+            if (replyText != null && replyText!.trim().isNotEmpty) ...[
+              Text(replyText!, style: theme.textTheme.bodyMedium),
+              const SizedBox(height: 6),
+            ],
+            for (final step in steps)
+              InkWell(
+                onTap: onTapStep == null ? null : () => onTapStep!(step.key),
+                borderRadius: BorderRadius.circular(8),
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 220),
+                  margin: const EdgeInsets.symmetric(vertical: 2),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 6,
+                    vertical: 4,
+                  ),
+                  decoration: BoxDecoration(
+                    color: step.status == VoiceStepStatus.corrected
+                        ? sand
+                        : Colors.transparent,
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: Row(
+                    children: [
+                      Icon(
+                        step.status == VoiceStepStatus.missing
+                            ? Icons.radio_button_unchecked
+                            : Icons.check_circle_outline,
+                        size: 16,
+                        color: step.status == VoiceStepStatus.corrected
+                            ? theme.colorScheme.primary
+                            : null,
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          [
+                            _fieldLabel(l10n, step.key),
+                            if (step.value case final val?
+                                when '$val'.trim().isNotEmpty)
+                              _formatStepValue(l10n, step.key, val),
+                          ].join(' · '),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            if (steps.isNotEmpty && onTapStep != null)
+              Padding(
+                padding: const EdgeInsets.only(top: 4),
+                child: Text(
+                  l10n.saathiTapStepHint,
+                  style: theme.textTheme.labelSmall?.copyWith(color: muted),
+                ),
+              ),
+            if (summaryText != null && summaryText!.trim().isNotEmpty) ...[
+              const SizedBox(height: 8),
+              Container(
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(
+                  color: sand,
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      l10n.saathiSummaryHeading,
+                      style: theme.textTheme.labelLarge?.copyWith(
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(summaryText!),
+                  ],
+                ),
+              ),
+            ],
+            if (canConfirm && (onConfirm != null || onChange != null)) ...[
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 8,
+                children: [
+                  if (onChange != null)
+                    OutlinedButton(
+                      onPressed: onChange,
+                      child: Text(l10n.voiceChangeButton),
+                    ),
+                  if (onConfirm != null)
+                    FilledButton(
+                      onPressed: onConfirm,
+                      child: Text(l10n.voiceConfirm),
+                    ),
+                ],
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
 }

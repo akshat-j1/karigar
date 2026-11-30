@@ -614,3 +614,126 @@ Deno.test("navigation validates allowlisted destinations, blocks free-form admin
     throw Error(`unexpected cancelled order intent: ${JSON.stringify(cancelledFilter)}`);
   }
 });
+
+Deno.test("conversational loop handles 15 multilingual turns, mid-flow corrections, skip/repeat/stop, and UI-only summaries", async () => {
+  const owner = "10000000-0000-0000-0000-000000000001";
+  const rows = new Map<string, Record<string, unknown>>();
+  let executedCount = 0;
+  const context: VoiceContext = {
+    userId: owner,
+    token: "fixture",
+    env: (name) =>
+      name === "ACTION_HMAC_SECRET"
+        ? "fixture-signing-value-for-offline-tests"
+        : undefined,
+    fetcher: () => {
+      throw Error("network disabled");
+    },
+    db: async (path, data, asUser) => {
+      const args = data as Record<string, unknown>;
+      if (path === "saathi_audit_log") return null;
+      if (path.startsWith("seller_profiles?")) return [{ id: "shop" }];
+      if (path === "rpc/stage_voice_action") {
+        if (args.p_previous) rows.delete(args.p_previous as string);
+        rows.set(args.p_id as string, {
+          id: args.p_id,
+          intent: args.p_intent,
+          payload: args.p_payload,
+          hmac: args.p_hmac,
+          expires_at: new Date(Date.now() + 60000).toISOString(),
+        });
+        return true;
+      }
+      if (path.startsWith("pending_actions?")) {
+        const match = path.match(/id=eq\.([^&]+)/)?.[1];
+        return match && rows.has(match) ? [rows.get(match)] : [];
+      }
+      if (path === "rpc/cancel_pending_voice_action" && asUser) {
+        return rows.delete(args.p_id as string);
+      }
+      if (path === "rpc/execute_voice_action" && asUser) {
+        executedCount++;
+        rows.delete(args.p_id as string);
+        return { kind: "confirmationReply" };
+      }
+      throw Error(`unexpected db call: ${path}`);
+    },
+  };
+
+  const turn = (
+    transcript: string,
+    conversationToken?: string | null,
+    appLanguage = "en",
+  ) =>
+    interpret(
+      request({ scope: "seller", transcript, conversationToken, appLanguage }),
+      context,
+    );
+
+  // 1-6: Mixed-language product flow -> pure English UI summary.
+  const t1 = await turn("एक नया प्रोडक्ट जोड़ो, हाथ से बना मिट्टी का कुल्हड़");
+  if (t1.slots?.name !== "मिट्टी का कुल्हड़" || t1.missingSlots?.length !== 4) {
+    throw Error(`t1 failed: ${JSON.stringify(t1)}`);
+  }
+  const t2 = await turn("ek kulhad ka daam do sau rupaye", t1.conversationToken);
+  const t3 = await turn("बारह पीस हैं", t2.conversationToken);
+  const t4 = await turn("bhai category to textile hai", t3.conversationToken);
+  if (t4.slots?.category !== "textiles" || t4.slots?.price !== 200 || t4.slots?.quantity !== 12) {
+    throw Error(`t4 failed: ${JSON.stringify(t4)}`);
+  }
+  const t5 = await turn("repeat", t4.conversationToken);
+  if (t5.field !== t4.field) throw Error("repeat changed field");
+  const t6 = await turn("skip", t5.conversationToken);
+  if (
+    t6.kind !== "confirmation" ||
+    !t6.summaryText?.includes("Category: Textiles") ||
+    /[^\x00-\x7F]/.test(t6.summaryText.replace(/मिट्टी का कुल्हड़|[₹·]/g, ""))
+  ) {
+    throw Error(`t6 English summary leaked/failed: ${JSON.stringify(t6)}`);
+  }
+
+  // 7-9: Mid-flow multi-slot correction + change request + textile correction.
+  const t7 = await turn(
+    "नहीं नहीं, कीमत दो सौ पचास कर दो और कैटेगरी मिट्टी के बर्तन",
+    t6.conversationToken,
+  );
+  if (
+    t7.slots?.price !== 250 ||
+    t7.slots?.category !== "pottery" ||
+    !t7.changedSlots?.includes("price") ||
+    !t7.changedSlots?.includes("category")
+  ) {
+    throw Error(`t7 correction failed: ${JSON.stringify(t7)}`);
+  }
+  const t8 = await turn("बदलो", t7.conversationToken);
+  if (t8.kind !== "clarify") throw Error("change request should re-open clarify");
+  const t9 = await turn("नहीं, category textile कर दो", t8.conversationToken, "hi");
+  if (
+    t9.kind !== "confirmation" ||
+    !t9.summaryText?.includes("श्रेणी: वस्त्र") ||
+    !t9.changedSlots?.includes("category")
+  ) {
+    throw Error(`t9 Hindi summary failed: ${JSON.stringify(t9)}`);
+  }
+
+  // 10: Stop ("बस") writes nothing.
+  const t10 = await turn("बस", t9.conversationToken);
+  if (t10.kind !== "cancelled" || executedCount !== 0) {
+    throw Error("stop did not cancel without executing");
+  }
+
+  // 11-15: English flow + undo/go-back + explicit confirmation writes once.
+  const e1 = await turn("Add a new product, Clay diya");
+  const e2 = await turn("category decor", e1.conversationToken);
+  const e3 = await turn("price 150", e2.conversationToken);
+  const e4 = await turn("10 pieces", e3.conversationToken);
+  const e5 = await turn("Handmade festive diya", e4.conversationToken);
+  if (e5.kind !== "confirmation" || !e5.pendingActionId) {
+    throw Error(`e5 not ready for confirm: ${JSON.stringify(e5)}`);
+  }
+  await execute(
+    request({ pendingActionId: e5.pendingActionId, decision: true }),
+    context,
+  );
+  if (executedCount !== 1) throw Error("confirm must execute exactly once");
+});

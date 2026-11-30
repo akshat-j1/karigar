@@ -296,6 +296,18 @@ class VoiceCommand {
   final bool replaceTranscript;
 }
 
+/// Per-step progress status shown in the live Saathi task checklist.
+enum VoiceStepStatus { missing, filled, corrected }
+
+/// One structured step in a conversational multi-turn task.
+class VoiceTaskStep {
+  const VoiceTaskStep({required this.key, required this.status, this.value});
+
+  final String key;
+  final VoiceStepStatus status;
+  final Object? value;
+}
+
 /// Recording guidance displayed alongside the editable transcript.
 class DemoVoiceTurn {
   const DemoVoiceTurn(
@@ -333,6 +345,11 @@ class VoiceResponse {
     this.confirmation,
     this.followUp,
     this.cards = const [],
+    this.steps = const [],
+    this.changedSlots = const {},
+    this.missingSlots = const [],
+    this.summaryText,
+    this.replyText,
     this.conversationToken,
     this.supersedesPendingActionId,
     this.isTranscriptEditable = true,
@@ -360,6 +377,11 @@ class VoiceResponse {
   final VoiceConfirmation? confirmation;
   final VoiceFollowUp? followUp;
   final List<VoiceMetricCard> cards;
+  final List<VoiceTaskStep> steps;
+  final Set<String> changedSlots;
+  final List<String> missingSlots;
+  final String? summaryText;
+  final String? replyText;
   final String? conversationToken;
   final String? supersedesPendingActionId;
   final bool isTranscriptEditable;

@@ -56,6 +56,12 @@ class _SellerHomeState extends State<SellerHome> {
   final _productsSectionKey = GlobalKey();
   late int _lastMarketVersion;
   PushToTalkController? _pushToTalk;
+  List<VoiceTaskStep> _activeSteps = const [];
+  String? _activeReplyText;
+  String? _activeSummaryText;
+  String? _activeTranscript;
+  bool _autoLoopMic = false;
+  Timer? _highlightTimer;
 
   SellerScreenContext get _currentScreenContext => switch (tab) {
     1 => SellerScreenContext.orders,
@@ -87,6 +93,7 @@ class _SellerHomeState extends State<SellerHome> {
 
   @override
   void dispose() {
+    _highlightTimer?.cancel();
     _pushToTalk?.dispose();
     widget.store.removeListener(_onStoreChanged);
     ++_replyGeneration;
@@ -122,6 +129,50 @@ class _SellerHomeState extends State<SellerHome> {
 
   void _endHoldToTalk() {
     unawaited(_pushToTalk?.endHold());
+  }
+
+  void _clearConversationPanel() {
+    _highlightTimer?.cancel();
+    if (!mounted) return;
+    setState(() {
+      _activeSteps = const [];
+      _activeReplyText = null;
+      _activeSummaryText = null;
+      _activeTranscript = null;
+      _autoLoopMic = false;
+    });
+  }
+
+  void _updateConversationSteps(
+    VoiceResponse response,
+    String transcript,
+    String? fallbackReply,
+  ) {
+    _highlightTimer?.cancel();
+    if (!mounted) return;
+    setState(() {
+      _activeSteps = response.steps;
+      _activeReplyText = response.replyText ?? fallbackReply;
+      _activeSummaryText = response.summaryText;
+      _activeTranscript = transcript;
+    });
+    if (response.changedSlots.isNotEmpty) {
+      _highlightTimer = Timer(const Duration(seconds: 2), () {
+        if (!mounted || _activeSteps.isEmpty) return;
+        setState(() {
+          _activeSteps = [
+            for (final step in _activeSteps)
+              step.status == VoiceStepStatus.corrected
+                  ? VoiceTaskStep(
+                      key: step.key,
+                      status: VoiceStepStatus.filled,
+                      value: step.value,
+                    )
+                  : step,
+          ];
+        });
+      });
+    }
   }
 
   void _setSaathiState(
@@ -165,7 +216,7 @@ class _SellerHomeState extends State<SellerHome> {
       while (true) {
         if (!mounted) return;
         final automatic =
-            _handsFree &&
+            (_handsFree || _autoLoopMic) &&
             LanguageCapabilities.supportsVoiceCapture(store.languageCode) &&
             automaticTurns < limits.maxHandsFreeTurns &&
             failures < limits.maxFailuresBeforeManual &&
@@ -204,9 +255,28 @@ class _SellerHomeState extends State<SellerHome> {
                                   guidance,
                                   awaitingDemoConfirmation,
                                 ),
+                          guidanceBuilder:
+                              guidance == null && _activeSteps.isNotEmpty
+                              ? (onTapStep) => SaathiStepChecklist(
+                                  steps: _activeSteps,
+                                  formatPrice: store.formatPrice,
+                                  replyText: _activeReplyText,
+                                  liveTranscript: _activeTranscript,
+                                  summaryText: _activeSummaryText,
+                                  onTapStep: onTapStep,
+                                )
+                              : null,
                         ));
         edit = null;
-        if (!mounted || sheetResult == null) return;
+        if (!mounted || sheetResult == null) {
+          _clearConversationPanel();
+          return;
+        }
+        if (sheetResult.source == VoiceInputSource.microphone) {
+          _autoLoopMic = true;
+        } else if (sheetResult.source == VoiceInputSource.typed) {
+          _autoLoopMic = false;
+        }
         _setSaathiState(VoiceSessionState.interpreting, onStateChanged);
         final input = sheetResult.transcript;
         final response = await store.askSellerStudio(
@@ -286,7 +356,12 @@ class _SellerHomeState extends State<SellerHome> {
         if (response.clarification case final question?) {
           clarify = question.clarifyToken;
           continuation = response.conversationToken;
-          hint = l10n.voiceClarify(voiceFieldLabel(l10n, question.field));
+          hint =
+              response.replyText ??
+              l10n.voiceClarify(voiceFieldLabel(l10n, question.field));
+          if (response.steps.isNotEmpty) {
+            _updateConversationSteps(response, input, hint);
+          }
           if (!await _speak(hint, onStateChanged: onStateChanged) && mounted) {
             await showReply(hint);
           }
@@ -296,6 +371,9 @@ class _SellerHomeState extends State<SellerHome> {
             when !response.isSimulated ||
                 (store.isDemo &&
                     response.sellerIntent == SellerIntent.transitionOrder)) {
+          if (response.steps.isNotEmpty) {
+            _updateConversationSteps(response, input, response.replyText);
+          }
           final demoTransition =
               store.isDemo &&
               response.sellerIntent == SellerIntent.transitionOrder;
@@ -304,6 +382,7 @@ class _SellerHomeState extends State<SellerHome> {
               ? _matchOrder(orderRef)
               : null;
           if (demoTransition && demoOrder == null) {
+            _clearConversationPanel();
             await _reply(l10n.voiceToolNotFound);
             return;
           }
@@ -326,8 +405,10 @@ class _SellerHomeState extends State<SellerHome> {
                 nextStatus != null &&
                 nextSellerOrderStatuses(order.status).contains(nextStatus)) {
               await store.transitionSellerOrder(order, nextStatus);
+              _clearConversationPanel();
               if (mounted) await _reply(l10n.orderTransitionSaved);
             } else {
+              _clearConversationPanel();
               if (mounted) await _reply(l10n.toolsError);
             }
             return;
@@ -336,6 +417,7 @@ class _SellerHomeState extends State<SellerHome> {
             confirmation.pendingActionId,
             confirmed: decision == true,
           );
+          _clearConversationPanel();
           if (mounted && decision == true) {
             await _reply(
               response.sellerIntent == SellerIntent.createShop ||
@@ -407,6 +489,7 @@ class _SellerHomeState extends State<SellerHome> {
             if (response.kind == VoiceResponseKind.cancelled) {
               clarify = null;
               continuation = null;
+              _clearConversationPanel();
               await _reply(l10n.voiceDraftCancelled);
               return;
             }
@@ -1104,11 +1187,47 @@ class _SellerHomeState extends State<SellerHome> {
     ],
   );
 
+  SaathiContextualTip _currentTip(AppLocalizations l10n) =>
+      resolveContextualTip(
+        l10n,
+        screen: _currentScreenContext,
+        hasShop: store.activeShop != null,
+        hasProducts: store.sellerProducts.isNotEmpty,
+      );
+
+  bool _canShowTip(SaathiContextualTip tip) =>
+      !store.hideTips &&
+      !store.isTipSeen(tip.id) &&
+      !_voiceBusy &&
+      _saathiState == VoiceSessionState.idle;
+
+  Widget _saathiStatusRow(AppLocalizations l10n, SaathiContextualTip tip) =>
+      Wrap(
+        spacing: 4,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        alignment: WrapAlignment.center,
+        children: [
+          SaathiStateBadge(state: _saathiState),
+          IconButton(
+            tooltip: l10n.tipHelpTooltip,
+            icon: const Icon(Icons.help_outline_rounded),
+            onPressed: () => unawaited(
+              showSaathiTipExplainSheet(
+                context,
+                tip,
+                onGotIt: () => unawaited(store.markTipSeen(tip.id)),
+              ),
+            ),
+          ),
+        ],
+      );
+
   List<Widget> _dashboard(BuildContext context, AppLocalizations l10n) {
     final today = store.ordersOn(DateTime.now());
     final sales = store.cachedEarningsToday(DateTime.now());
     final shop = store.activeShop;
     final products = store.sellerProducts;
+    final tip = _currentTip(l10n);
     final addLabel = store.isDemo
         ? (store.languageCode == 'hi' ? 'उत्पाद जोड़ें' : 'Add Product')
         : (shop == null ? l10n.createShop : l10n.createProduct);
@@ -1138,7 +1257,7 @@ class _SellerHomeState extends State<SellerHome> {
         ),
         child: Column(
           children: [
-            SaathiStateBadge(state: _saathiState),
+            _saathiStatusRow(l10n, tip),
             SizedBox(
               height: 148,
               child: Stack(
@@ -1227,6 +1346,16 @@ class _SellerHomeState extends State<SellerHome> {
                 style: const TextStyle(color: muted, fontSize: 13),
               ),
             ),
+            if (_activeSteps.isNotEmpty || _activeSummaryText != null) ...[
+              const SizedBox(height: 10),
+              SaathiStepChecklist(
+                steps: _activeSteps,
+                formatPrice: store.formatPrice,
+                replyText: _activeReplyText,
+                liveTranscript: _activeTranscript,
+                summaryText: _activeSummaryText,
+              ),
+            ],
             const SizedBox(height: 10),
             if (!store.isScriptedDemo)
               SaathiSuggestionChips(
@@ -1333,11 +1462,18 @@ class _SellerHomeState extends State<SellerHome> {
                 ),
               ],
             ),
-            if (!store.saathiTourCompleted) ...[
+            if (_canShowTip(tip)) ...[
               const SizedBox(height: 12),
-              SaathiTourCard(
-                onComplete: () => unawaited(store.completeSaathiTour()),
-                onSpeakStep: (text) => unawaited(_speak(text)),
+              SaathiContextualTipCard(
+                tip: tip,
+                onGotIt: () => unawaited(store.markTipSeen(tip.id)),
+                onExplain: () => unawaited(
+                  showSaathiTipExplainSheet(
+                    context,
+                    tip,
+                    onGotIt: () => unawaited(store.markTipSeen(tip.id)),
+                  ),
+                ),
               ),
             ],
             const SizedBox(height: 19),
@@ -1774,7 +1910,7 @@ class _SellerHomeState extends State<SellerHome> {
       const SizedBox(height: 8),
       Align(
         alignment: AlignmentDirectional.centerStart,
-        child: SaathiStateBadge(state: _saathiState),
+        child: _saathiStatusRow(l10n, _currentTip(l10n)),
       ),
       const SizedBox(height: 8),
       if (!store.isScriptedDemo)
@@ -1856,7 +1992,7 @@ class _SellerHomeState extends State<SellerHome> {
     const SizedBox(height: 8),
     Align(
       alignment: AlignmentDirectional.centerStart,
-      child: SaathiStateBadge(state: _saathiState),
+      child: _saathiStatusRow(l10n, _currentTip(l10n)),
     ),
     const SizedBox(height: 8),
     if (!store.isScriptedDemo)
@@ -1929,6 +2065,12 @@ class _SellerHomeState extends State<SellerHome> {
       }, style: Theme.of(context).textTheme.titleMedium),
       Text(verificationExplanation(l10n, store.activeShop)),
     ],
+    if (!store.isScriptedDemo)
+      SwitchListTile(
+        title: Text(l10n.hideTipsLabel),
+        value: store.hideTips,
+        onChanged: (value) => unawaited(store.setHideTips(value)),
+      ),
     if (store.ttsService.isAvailable)
       SwitchListTile(
         title: Text(l10n.voiceSpokenReplies),

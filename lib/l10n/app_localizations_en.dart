@@ -999,4 +999,102 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get voiceNextStatus => 'New status';
+
+  @override
+  String get tipGotItButton => 'Got it';
+
+  @override
+  String get tipExplainButton => 'Explain';
+
+  @override
+  String get hideTipsLabel => 'Hide tips';
+
+  @override
+  String get tipHelpTooltip => 'Help for this step';
+
+  @override
+  String get tipCreateShopTitle => 'Step: Create your shop';
+
+  @override
+  String get tipCreateShopBody =>
+      'Tell Saathi your shop name and city to get started.';
+
+  @override
+  String get tipCreateShopExplain =>
+      'Say your shop name, city, and what you craft. Saathi will fill the details and ask you to confirm before creating your shop.';
+
+  @override
+  String get tipCreateShopExample =>
+      'Say: \'Meri nayi dukaan banani hai, Meera Pottery, Jaipur\'';
+
+  @override
+  String get tipAddProductTitle => 'Step: Add your first product';
+
+  @override
+  String get tipAddProductBody =>
+      'Tap the mic once and describe what you want to sell.';
+
+  @override
+  String get tipAddProductExplain =>
+      'Speak the product name, price, category, and stock count. You can change any detail before you confirm.';
+
+  @override
+  String get tipAddProductExample =>
+      'Say: \'Naya product add karo, kaali mitti ka kulhad\'';
+
+  @override
+  String get tipOrdersTitle => 'Step: Manage orders';
+
+  @override
+  String get tipOrdersBody =>
+      'Filter today’s orders or update order status by voice.';
+
+  @override
+  String get tipOrdersExplain =>
+      'Tap an order card or tell Saathi the order reference and status. Stock restores automatically if you cancel.';
+
+  @override
+  String get tipOrdersExample => 'Say: \'Aaj ke order dikhao\'';
+
+  @override
+  String get tipShopTitle => 'Step: Shop settings & tools';
+
+  @override
+  String get tipShopBody =>
+      'Check verification status, edit shop details, or open Business Tools.';
+
+  @override
+  String get tipShopExplain =>
+      'Here you can check shop approval, edit descriptions, manage stock and khata, or toggle spoken replies and tips.';
+
+  @override
+  String get tipShopExample => 'Say: \'Meri dukaan approve hui kya?\'';
+
+  @override
+  String get tipVoiceTitle => 'Step: Run daily updates by voice';
+
+  @override
+  String get tipVoiceBody =>
+      'Ask Saathi about sales, low stock, prices, or khata anytime.';
+
+  @override
+  String get tipVoiceExplain =>
+      'Every price, stock, khata, or order update asks you to confirm first. Say \'help\' or \'go back\' anytime.';
+
+  @override
+  String get tipVoiceExample =>
+      'Say: \'Is kulhad ki keemat 250 rupaye kar do\'';
+
+  @override
+  String get voiceChangeButton => 'Change';
+
+  @override
+  String get saathiSummaryHeading => 'Summary';
+
+  @override
+  String get saathiTapStepHint => 'Tap any step to correct';
+
+  @override
+  String get saathiListeningLoopHint =>
+      'Listening continuously — say \'bas\' to stop';
 }

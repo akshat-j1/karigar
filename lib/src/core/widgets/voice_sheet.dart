@@ -18,6 +18,7 @@ Future<VoiceSheetResult?> openVoiceInputSheet(
   void Function()? onCaptureFailure,
   VoiceSessionConfig config = const VoiceSessionConfig(),
   Widget? guidance,
+  Widget Function(void Function(String fieldKey) onTapStep)? guidanceBuilder,
 }) => showModalBottomSheet<VoiceSheetResult>(
   context: context,
   isScrollControlled: true,
@@ -30,6 +31,7 @@ Future<VoiceSheetResult?> openVoiceInputSheet(
     onCaptureFailure: onCaptureFailure,
     config: config,
     guidance: guidance,
+    guidanceBuilder: guidanceBuilder,
   ),
 );
 
@@ -61,6 +63,7 @@ class _VoiceSheet extends StatefulWidget {
     required this.usesProviderCheck,
     this.onCaptureFailure,
     this.guidance,
+    this.guidanceBuilder,
   });
 
   final SpeechCaptureService speechService;
@@ -70,6 +73,8 @@ class _VoiceSheet extends StatefulWidget {
   final bool usesProviderCheck;
   final void Function()? onCaptureFailure;
   final Widget? guidance;
+  final Widget Function(void Function(String fieldKey) onTapStep)?
+  guidanceBuilder;
 
   @override
   State<_VoiceSheet> createState() => _VoiceSheetState();
@@ -113,6 +118,20 @@ class _VoiceSheetState extends State<_VoiceSheet> {
       return;
     }
     _pauseSubmitTimer = Timer(widget.config.dictationPauseDuration, submit);
+  }
+
+  void _focusStepForCorrection(String fieldKey) {
+    _pauseSubmitTimer?.cancel();
+    setState(() {
+      typedInput = true;
+      _fromMic = false;
+      autoListen = false;
+      controller.text = '$fieldKey: ';
+      controller.selection = TextSelection.collapsed(
+        offset: controller.text.length,
+      );
+    });
+    _inputFocusNode.requestFocus();
   }
 
   Future<void> _activateKeyboardPath() async {
@@ -172,7 +191,7 @@ class _VoiceSheetState extends State<_VoiceSheet> {
           if (!mounted) return;
           _handsFreeStop?.cancel();
           if (listening && autoListen) {
-            _handsFreeStop = Timer(const Duration(seconds: 7), () {
+            _handsFreeStop = Timer(const Duration(seconds: 8), () {
               if (mounted) {
                 unawaited(
                   widget.speechService.stopListening().catchError((Object _) {
@@ -341,7 +360,10 @@ class _VoiceSheetState extends State<_VoiceSheet> {
                     : l10n.deviceSpeechNotice,
               ),
               const SizedBox(height: 12),
-              ?widget.guidance,
+              if (widget.guidanceBuilder != null)
+                widget.guidanceBuilder!(_focusStepForCorrection)
+              else
+                ?widget.guidance,
               _buildPathOptions(context, l10n),
               if (error != null)
                 Padding(

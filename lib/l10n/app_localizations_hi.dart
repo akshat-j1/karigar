@@ -996,4 +996,101 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get voiceNextStatus => 'नई स्थिति';
+
+  @override
+  String get tipGotItButton => 'समझ गया';
+
+  @override
+  String get tipExplainButton => 'समझाएँ';
+
+  @override
+  String get hideTipsLabel => 'सुझाव छिपाएँ';
+
+  @override
+  String get tipHelpTooltip => 'इस चरण की मदद';
+
+  @override
+  String get tipCreateShopTitle => 'चरण: अपनी दुकान बनाएँ';
+
+  @override
+  String get tipCreateShopBody =>
+      'शुरू करने के लिए साथी को अपनी दुकान का नाम और शहर बताएँ।';
+
+  @override
+  String get tipCreateShopExplain =>
+      'अपनी दुकान का नाम, शहर और काम बोलें। साथी विवरण भरेगा और दुकान बनाने से पहले आपकी पुष्टि लेगा।';
+
+  @override
+  String get tipCreateShopExample =>
+      'बोलें: \'मेरी नई दुकान बनानी है, मीरा पॉटरी, जयपुर\'';
+
+  @override
+  String get tipAddProductTitle => 'चरण: अपना पहला उत्पाद जोड़ें';
+
+  @override
+  String get tipAddProductBody =>
+      'माइक दबाएँ और बताएँ कि आप क्या बेचना चाहते हैं।';
+
+  @override
+  String get tipAddProductExplain =>
+      'उत्पाद का नाम, कीमत, श्रेणी और स्टॉक बोलें। पुष्टि करने से पहले आप कोई भी जानकारी बदल सकते हैं।';
+
+  @override
+  String get tipAddProductExample =>
+      'बोलें: \'नया प्रोडक्ट ऐड करो, काली मिट्टी का कुल्हड़\'';
+
+  @override
+  String get tipOrdersTitle => 'चरण: ऑर्डर संभालें';
+
+  @override
+  String get tipOrdersBody =>
+      'आज के ऑर्डर देखें या बोलकर ऑर्डर की स्थिति बदलें।';
+
+  @override
+  String get tipOrdersExplain =>
+      'किसी भी ऑर्डर कार्ड पर टैप करें या साथी को ऑर्डर नंबर और नई स्थिति बताएँ। रद्द करने पर स्टॉक वापस जुड़ जाता है।';
+
+  @override
+  String get tipOrdersExample => 'बोलें: \'आज के ऑर्डर दिखाओ\'';
+
+  @override
+  String get tipShopTitle => 'चरण: दुकान सेटिंग्स और टूल्स';
+
+  @override
+  String get tipShopBody =>
+      'सत्यापन स्थिति देखें, दुकान संपादित करें या बिजनेस टूल्स खोलें।';
+
+  @override
+  String get tipShopExplain =>
+      'यहाँ आप दुकान की मंज़ूरी देख सकते हैं, विवरण बदल सकते हैं, स्टॉक और खाता संभाल सकते हैं या सुझाव बंद कर सकते हैं।';
+
+  @override
+  String get tipShopExample => 'बोलें: \'मेरी दुकान अप्रूव हुई क्या?\'';
+
+  @override
+  String get tipVoiceTitle => 'चरण: रोज़ के काम बोलकर करें';
+
+  @override
+  String get tipVoiceBody =>
+      'बिक्री, कम स्टॉक, कीमत या खाते के लिए कभी भी साथी से पूछें।';
+
+  @override
+  String get tipVoiceExplain =>
+      'कीमत, स्टॉक, खाता या ऑर्डर बदलने से पहले हमेशा पुष्टि माँगी जाती है। कहीं अटकें तो \'मदद\' या \'वापस जाओ\' बोलें।';
+
+  @override
+  String get tipVoiceExample => 'बोलें: \'इस कुल्हड़ की कीमत 250 रुपये कर दो\'';
+
+  @override
+  String get voiceChangeButton => 'बदलो';
+
+  @override
+  String get saathiSummaryHeading => 'सारांश';
+
+  @override
+  String get saathiTapStepHint => 'बदलने के लिए किसी भी चरण पर टैप करें';
+
+  @override
+  String get saathiListeningLoopHint =>
+      'लगातार सुन रहा हूँ — रोकने के लिए \'बस\' बोलें';
 }

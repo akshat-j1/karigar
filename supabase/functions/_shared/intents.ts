@@ -142,6 +142,8 @@ const numberWords: Record<string, number> = {
   char: 4,
   paanch: 5,
   das: 10,
+  barah: 12,
+  baarah: 12,
   bees: 20,
   pachis: 25,
   pachchis: 25,
@@ -161,6 +163,7 @@ const numberWords: Record<string, number> = {
   "आठ": 8,
   "नौ": 9,
   "दस": 10,
+  "बारह": 12,
   "बीस": 20,
   "पच्चीस": 25,
   "तीस": 30,
@@ -538,9 +541,9 @@ export function fallbackSlots(
 
 export function categoryFrom(text: string): string | undefined {
   const options = [
-    /pottery|ceramic|mitti|मिट्टी|बर्तन/i,
-    /textiles?|fabric|kapda|कपड़|साड़ी/i,
-    /decor|decoration|सजावट/i,
+    /pottery|ceramic|mitti|मिट्टी|बर्तन|माती|कुल्हड़|kulhad/i,
+    /textiles?|fabric|kapda|vastr|कपड़|साड़ी|वस्त्र|हथकरघा|handloom/i,
+    /decor|decoration|सजावट|दीया|diya|lantern/i,
   ];
   return categories.find((_, index) => options[index].test(text));
 }

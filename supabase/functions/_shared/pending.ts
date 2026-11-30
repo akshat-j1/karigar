@@ -1,10 +1,15 @@
+import type { ConversationTurn } from "./conversation_loop.ts";
 import { type VoiceContext, VoiceError } from "./guard.ts";
 import type { Field, MutationIntent, Slots } from "./intents.ts";
 
 export type Pending = {
   id: string;
   intent: MutationIntent;
-  payload: Slots & { nextField?: Field; recentFields?: Field[][] };
+  payload: Slots & {
+    nextField?: Field;
+    recentFields?: Field[][];
+    turns?: ConversationTurn[];
+  };
   hmac: string | null;
   expires_at: string;
 };

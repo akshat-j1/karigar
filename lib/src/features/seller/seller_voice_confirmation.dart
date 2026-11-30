@@ -2,6 +2,7 @@ import 'package:karigar/l10n/app_localizations.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/contracts/contracts.dart';
+import '../../core/localization/localized_labels.dart';
 
 enum VoiceEdit { speak }
 
@@ -97,7 +98,21 @@ class _VoiceReviewState extends State<_VoiceReview> {
               onChanged: (_) => setState(() {}),
               decoration: InputDecoration(labelText: l10n.voiceTranscript),
             ),
-            for (final field in _fields.entries)
+            for (final field in _fields.entries) ...[
+              if (field.key == 'category')
+                if (Category.values.asNameMap()[field.value.text.trim()]
+                    case final cat?)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 6),
+                    child: Align(
+                      alignment: AlignmentDirectional.centerStart,
+                      child: Text(
+                        '${voiceFieldLabel(l10n, field.key)}: ${categoryLabel(l10n, cat)}',
+                        style: Theme.of(context).textTheme.bodyMedium
+                            ?.copyWith(fontWeight: FontWeight.w600),
+                      ),
+                    ),
+                  ),
               TextField(
                 controller: field.value,
                 onChanged: (_) => setState(() {}),
@@ -105,6 +120,7 @@ class _VoiceReviewState extends State<_VoiceReview> {
                   labelText: voiceFieldLabel(l10n, field.key),
                 ),
               ),
+            ],
           ],
         ),
       ),

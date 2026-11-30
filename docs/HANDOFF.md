@@ -1,5 +1,81 @@
 # Karigar Developer Handoff Log
 
+## Demo-critical Prompt F · Final gate · 2026-11-30
+
+- **Automated walkthrough:** Full Flutter test suite (`+100`) exercises all 14 rows of `assets/demo/demo_script.json` (`test/scripted_demo_test.dart`), contextual tips (`test/contextual_tips_test.dart`), conversational multi-turn loop + mid-flow corrections (`test/conversational_agent_loop_test.dart`), and voice navigation (`test/seller_voice_navigation_test.dart`).
+- **UI Sarvam check (`git grep -n -i sarvam lib/ web/ assets/ android/app/src/main/res`):** Returns only internal identifiers and telemetry (`lib/main.dart`, `voice_contract.dart`, `recorded_speech_service.dart`, `sarvam_text_to_speech.dart`, and `sarvam_mic` in `supabase_voice_assistant.dart`); zero UI/ARB/web/asset/res strings.
+
+### Gate output
+
+```text
+dart format --output=none --set-exit-if-changed lib test
+Formatted 118 files (0 changed) in 1.36 seconds.
+
+flutter analyze --no-pub
+No issues found! (ran in 5.4s)
+
+flutter test --no-pub --reporter failures-only
++100: All tests passed!
+
+node scripts/verify_phase7_sql.mjs (local PGlite)
+Applied 28 migrations
+PASS rls.sql
+PASS seller_tools.sql
+PASS social_rls.sql
+PASS storage_rls.sql
+PASS voice_actions.sql
+PASS voice_daily_quota.sql
+PASS voice_price.sql
+
+node --experimental-transform-types (guard_test.ts + fixtures_test.ts + voice-interpret/handler_test.ts + actions-execute/handler_test.ts)
+110/110 intent labels · 20/20 held-out matches · 20/20 audit matches
+18/18 Deno test functions passed
+```
+
+Note: `deno` CLI is not installed on this Windows host, so Edge TypeScript tests were executed via Node 24 (`--experimental-transform-types`) and `deno check` could not run locally.
+
+### Needs human
+
+- Redeploy updated Edge Function `voice-interpret` (including new `_shared/conversation_loop.ts` and `_shared/intents.ts`) via `supabase functions deploy voice-interpret` and re-run the smoke checks in `docs/HOSTED_APPLY_PHASE7.md`.
+- Verify live audio round-trip latency and audible playback on a physical Android phone by walking `docs/DEMO_SCRIPT.md` twice before recording (mic capture -> STT upload -> `voice-interpret` -> TTS/device-TTS speaker playback and 8s silence auto-stop).
+
+## Demo-critical Prompt D · Conversational agent loop · 2026-11-30
+
+- **Pipeline & session state (D1, D2):** Added thin server step layer `supabase/functions/_shared/conversation_loop.ts` and wired it into `supabase/functions/voice-interpret/handler.ts` with zero SQL migration edits (`pending_actions.payload` stores canonical slots, last 3 turns in `turns`, and `nextField`). Supports optional Sarvam `/translate` normalization (`TRANSLATE_PROVIDER=sarvam`), passes `{currentSlots, recentTurns, utterance}` to Groq (`strict: true`), expands `numberWords` (`"बारह"`/`"baarah"`: 12) and `categoryFrom` (`pottery`, `textiles`, `decor`), parses multi-slot mid-flow corrections (`"नहीं नहीं, कीमत दो सौ पचास कर दो और कैटेगरी मिट्टी के बर्तन"`, `"bhai category to textile hai"`), supports `"repeat"`, `"skip"`, `"बदलो"` (change), `"go back"` / undo, and `"बस"` (stop/cancel with zero writes), and returns UI-language-only `replyText`, `summaryText`, `steps` (`filled` / `missing` / `corrected`), `changedSlots`, `missingSlots`, and `confirmationNeeded`.
+- **Flutter UI & loop (D3):** Added `VoiceStepStatus` and `VoiceTaskStep` (`lib/src/core/contracts/voice_contract.dart`), forwarded `appLanguage` in `SupabaseVoiceAssistant`, added shared interactive `SaathiStepChecklist` (`lib/src/features/seller/saathi_chrome.dart`) with step-tap inline correction, corrected-step brief highlight, and localized Summary card (`Confirm` / `Change`), formatted localized category labels in `seller_voice_confirmation.dart`, updated auto-listening silence stop to 8s in `lib/src/core/widgets/voice_sheet.dart`, and wired auto-reopen mic loop (when started by mic) + live dashboard `SaathiStepChecklist` in `lib/src/features/seller/seller_home.dart`.
+- **Tests & latency (D4):** Added `Deno.test` covering 15 multilingual turns, mid-flow corrections, skip/repeat/stop, and UI-only summaries in `supabase/functions/voice-interpret/handler_test.ts`; added widget test `test/conversational_agent_loop_test.dart` verifying checklist updates, `"bhai category to textile hai"` -> `"Textiles"`, step tap prefill, mid-flow step 1 correction, confirm executing once, and `"बस"` executing zero writes. Measured local offline typed-turn latency in `interpret(...)`: **60.46 ms** (phone hardware must still time live STT upload + hosted Groq/Sarvam TTS round-trip).
+
+### Needs human
+
+- Run `deno test --allow-read=supabase/functions supabase/functions` and `deno check supabase/functions/*/*.ts` where Deno CLI is installed, then `supabase functions deploy voice-interpret`.
+
+## Demo-critical Prompt C · Contextual help & tips · 2026-11-30
+
+- **Tour logic found & replaced:** Removed the repeating 3-step `SaathiTourCard` (`saathi_chrome.dart:182`, triggered in `seller_home.dart:1336` via `!store.saathiTourCompleted`). Added contextual single-step `SaathiContextualTip` / `SaathiContextualTipCard` (`create_shop`, `add_product`, `manage_orders`, `manage_shop`, `voice_commands`) that automatically skips completed steps, hides whenever voice state is listening/thinking/speaking or `_voiceBusy`, persists per-user completion under `tip_seen_<id>_<userId>` (`PreferencesRepository` / `LocalPreferencesRepository`), provides **Got it** and **Explain** buttons (localized plain-language explanation + spoken example across `en`, `hi`, `mr`), adds a `?` help button beside the Saathi state badge for the active step only, and adds a global **Hide tips** switch in Shop settings defaulting to `true` in demo mode (`MarketStore.hideTips`).
+- **Tests added/updated:** Added `test/contextual_tips_test.dart` (verifies demo default-off + settings toggle, once-per-user `tip_seen_<id>` persistence across restart, skipping completed steps, hiding while listening, **Explain** content, and `?` current-step help) and updated `test/seller_voice_navigation_test.dart` for contextual `?` help.
+
+### Gate output
+
+```text
+flutter gen-l10n
+(exit 0)
+
+dart format --output=none --set-exit-if-changed lib test
+Formatted 117 files (0 changed) in 1.13 seconds.
+
+flutter analyze --no-pub
+No issues found! (ran in 5.4s)
+
+flutter test --no-pub --reporter failures-only
++99: All tests passed!
+```
+
+The Edge Function tree was unchanged in Prompt C, so Deno checks did not apply.
+
+### Needs human
+
+- Prompt C is client-only and requires no hosted Supabase deployment. Start Prompt D next.
+
 ## Demo-critical Prompt B · Voice labels · 2026-11-30
 
 - The voice sheet now labels its paths **Mic** and **Dictate with Wispr Flow**, with Hindi and Marathi equivalents. Regenerated all three locales and updated the exact widget-test expectations. The README uses the same labels and describes synthesis and transcription generically. Its setup instructions retain the backend secret identifier.

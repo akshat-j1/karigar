@@ -1833,6 +1833,174 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'New status'**
   String get voiceNextStatus;
+
+  /// No description provided for @tipGotItButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Got it'**
+  String get tipGotItButton;
+
+  /// No description provided for @tipExplainButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Explain'**
+  String get tipExplainButton;
+
+  /// No description provided for @hideTipsLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide tips'**
+  String get hideTipsLabel;
+
+  /// No description provided for @tipHelpTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Help for this step'**
+  String get tipHelpTooltip;
+
+  /// No description provided for @tipCreateShopTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Step: Create your shop'**
+  String get tipCreateShopTitle;
+
+  /// No description provided for @tipCreateShopBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Tell Saathi your shop name and city to get started.'**
+  String get tipCreateShopBody;
+
+  /// No description provided for @tipCreateShopExplain.
+  ///
+  /// In en, this message translates to:
+  /// **'Say your shop name, city, and what you craft. Saathi will fill the details and ask you to confirm before creating your shop.'**
+  String get tipCreateShopExplain;
+
+  /// No description provided for @tipCreateShopExample.
+  ///
+  /// In en, this message translates to:
+  /// **'Say: \'Meri nayi dukaan banani hai, Meera Pottery, Jaipur\''**
+  String get tipCreateShopExample;
+
+  /// No description provided for @tipAddProductTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Step: Add your first product'**
+  String get tipAddProductTitle;
+
+  /// No description provided for @tipAddProductBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap the mic once and describe what you want to sell.'**
+  String get tipAddProductBody;
+
+  /// No description provided for @tipAddProductExplain.
+  ///
+  /// In en, this message translates to:
+  /// **'Speak the product name, price, category, and stock count. You can change any detail before you confirm.'**
+  String get tipAddProductExplain;
+
+  /// No description provided for @tipAddProductExample.
+  ///
+  /// In en, this message translates to:
+  /// **'Say: \'Naya product add karo, kaali mitti ka kulhad\''**
+  String get tipAddProductExample;
+
+  /// No description provided for @tipOrdersTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Step: Manage orders'**
+  String get tipOrdersTitle;
+
+  /// No description provided for @tipOrdersBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Filter today’s orders or update order status by voice.'**
+  String get tipOrdersBody;
+
+  /// No description provided for @tipOrdersExplain.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap an order card or tell Saathi the order reference and status. Stock restores automatically if you cancel.'**
+  String get tipOrdersExplain;
+
+  /// No description provided for @tipOrdersExample.
+  ///
+  /// In en, this message translates to:
+  /// **'Say: \'Aaj ke order dikhao\''**
+  String get tipOrdersExample;
+
+  /// No description provided for @tipShopTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Step: Shop settings & tools'**
+  String get tipShopTitle;
+
+  /// No description provided for @tipShopBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Check verification status, edit shop details, or open Business Tools.'**
+  String get tipShopBody;
+
+  /// No description provided for @tipShopExplain.
+  ///
+  /// In en, this message translates to:
+  /// **'Here you can check shop approval, edit descriptions, manage stock and khata, or toggle spoken replies and tips.'**
+  String get tipShopExplain;
+
+  /// No description provided for @tipShopExample.
+  ///
+  /// In en, this message translates to:
+  /// **'Say: \'Meri dukaan approve hui kya?\''**
+  String get tipShopExample;
+
+  /// No description provided for @tipVoiceTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Step: Run daily updates by voice'**
+  String get tipVoiceTitle;
+
+  /// No description provided for @tipVoiceBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask Saathi about sales, low stock, prices, or khata anytime.'**
+  String get tipVoiceBody;
+
+  /// No description provided for @tipVoiceExplain.
+  ///
+  /// In en, this message translates to:
+  /// **'Every price, stock, khata, or order update asks you to confirm first. Say \'help\' or \'go back\' anytime.'**
+  String get tipVoiceExplain;
+
+  /// No description provided for @tipVoiceExample.
+  ///
+  /// In en, this message translates to:
+  /// **'Say: \'Is kulhad ki keemat 250 rupaye kar do\''**
+  String get tipVoiceExample;
+
+  /// No description provided for @voiceChangeButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Change'**
+  String get voiceChangeButton;
+
+  /// No description provided for @saathiSummaryHeading.
+  ///
+  /// In en, this message translates to:
+  /// **'Summary'**
+  String get saathiSummaryHeading;
+
+  /// No description provided for @saathiTapStepHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap any step to correct'**
+  String get saathiTapStepHint;
+
+  /// No description provided for @saathiListeningLoopHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Listening continuously — say \'bas\' to stop'**
+  String get saathiListeningLoopHint;
 }
 
 class _AppLocalizationsDelegate

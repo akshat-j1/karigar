@@ -32,6 +32,7 @@ class SupabaseVoiceAssistant implements VoiceAssistantService {
         body: {
           'transcript': command.rawText,
           'scope': command.scope.name,
+          'appLanguage': command.languageCode,
           'inputPath': inputPathForSource(command.source),
           if (command.clarifyToken != null)
             'clarifyToken': command.clarifyToken,
@@ -105,6 +106,24 @@ VoiceResponse voiceResponseFromJson(Map<String, dynamic> row) {
           navTarget == null
       ? 'unknown'
       : intent;
+  final rawSteps = row['steps'] as List?;
+  final parsedSteps = <VoiceTaskStep>[
+    if (rawSteps != null)
+      for (final item in rawSteps.whereType<Map>())
+        VoiceTaskStep(
+          key: '${item['key'] ?? ''}',
+          status:
+              VoiceStepStatus.values.asNameMap()[item['status']] ??
+              VoiceStepStatus.missing,
+          value: item['value'],
+        ),
+  ];
+  final changedSlots = Set<String>.unmodifiable(
+    (row['changedSlots'] as List? ?? const []).map((e) => '$e'),
+  );
+  final missingSlots = List<String>.unmodifiable(
+    (row['missingSlots'] as List? ?? const []).map((e) => '$e'),
+  );
   return VoiceResponse(
     messageEn: '',
     messageHi: '',
@@ -133,6 +152,11 @@ VoiceResponse voiceResponseFromJson(Map<String, dynamic> row) {
     kind: kind,
     intentName: resolvedIntent,
     navigationTarget: navTarget,
+    steps: List.unmodifiable(parsedSteps),
+    changedSlots: changedSlots,
+    missingSlots: missingSlots,
+    summaryText: row['summaryText'] as String?,
+    replyText: row['replyText'] as String?,
     parameters: Map.unmodifiable(
       kind == VoiceResponseKind.answer && row.containsKey('summary')
           ? {'summary': row['summary']}
