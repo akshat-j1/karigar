@@ -1833,6 +1833,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'New status'**
   String get voiceNextStatus;
+
+  /// No description provided for @craftField.
+  ///
+  /// In en, this message translates to:
+  /// **'Craft'**
+  String get craftField;
 }
 
 class _AppLocalizationsDelegate

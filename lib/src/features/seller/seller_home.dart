@@ -201,8 +201,9 @@ class _SellerHomeState extends State<SellerHome> {
   Future<void> _onTapChecklistStep(String stepKey) async {
     final l10n = AppLocalizations.of(context)!;
     final isHindi = store.languageCode.startsWith('hi');
-    final fieldLabel = stepKey == 'city'
-        ? l10n.sellerCity
+    final fieldLabel =
+        _activeTaskProgress?.intent == 'createShop' && stepKey == 'name'
+        ? l10n.shopNameField
         : voiceFieldLabel(l10n, stepKey);
     final controller = TextEditingController();
     final updated = await showDialog<String>(
@@ -363,6 +364,8 @@ class _SellerHomeState extends State<SellerHome> {
           source: sheetResult.source,
           clarifyToken: clarify,
           conversationToken: continuation,
+          pendingSlot: _activeTaskProgress?.pendingSlot,
+          lastQuestion: _activeTaskProgress?.lastQuestion,
           replaceTranscript: revision?.replaceTranscript ?? false,
         );
         if (!mounted) return;
@@ -457,7 +460,9 @@ class _SellerHomeState extends State<SellerHome> {
         if (response.clarification case final question?) {
           clarify = question.clarifyToken;
           continuation = response.conversationToken;
-          hint = l10n.voiceClarify(voiceFieldLabel(l10n, question.field));
+          hint = l10n.voiceClarify(
+            voiceFieldLabel(l10n, question.pendingSlot ?? question.field),
+          );
           if (response.taskProgress != null && mounted) {
             setState(() {
               _activeTaskProgress = response.taskProgress;

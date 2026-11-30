@@ -73,6 +73,8 @@ export function isMutation(intent: string): intent is MutationIntent {
 export const fields = [
   "name",
   "artisan",
+  "city",
+  "craft",
   "category",
   "description",
   "price",
@@ -152,8 +154,17 @@ const numberWords: Record<string, number> = {
   teen: 3,
   char: 4,
   paanch: 5,
+  chhah: 6,
+  saat: 7,
+  aath: 8,
+  nau: 9,
   das: 10,
+  gyarah: 11,
+  pandrah: 15,
+  solah: 16,
   bees: 20,
+  tees: 30,
+  chalis: 40,
   pachis: 25,
   pachchis: 25,
   pachees: 25,
@@ -174,7 +185,8 @@ const numberWords: Record<string, number> = {
   "दस": 10,
   "ग्यारह": 11,
   "बारह": 12,
-  "baarah": 12,
+  barah: 12,
+  baarah: 12,
   "पंद्रह": 15,
   "बीस": 20,
   "पच्चीस": 25,
@@ -517,12 +529,14 @@ export function fallbackSlots(
   const slots: Slots = {};
   const provided = new Set<Field>();
   const labels = [...text.matchAll(
-    /(?:^|[,;\n।])\s*(name|artisan|category|description|price|quantity|product|customer|amount|नाम|कारीगर|श्रेणी|विवरण|कीमत|मात्रा|उत्पाद|ग्राहक|राशि)\s*[:：][ \t]*/giu,
+    /(?:^|[,;\n।])\s*(name|artisan|city|craft|category|description|price|quantity|product|customer|amount|नाम|कारीगर|शहर|शिल्प|श्रेणी|विवरण|कीमत|मात्रा|उत्पाद|ग्राहक|राशि)\s*[:：][ \t]*/giu,
   )];
   for (const [index, match] of labels.entries()) {
     const localized: Record<string, Field> = {
       "नाम": "name",
       "कारीगर": "artisan",
+      "शहर": "city",
+      "शिल्प": "craft",
       "श्रेणी": "category",
       "विवरण": "description",
       "कीमत": "price",
@@ -556,7 +570,7 @@ export function categoryFrom(text: string): string | undefined {
   const options = [
     /pottery|ceramic|clay|kulhad|कुल्हड़|mitti|मिट्टी|बर्तन/i,
     /textiles?|fabric|kapda|कपड़|वस्त्र|साड़ी/i,
-    /decor|decoration|सजावट/i,
+    /decor|decoration|saja+wat|सजावट/i,
   ];
   return categories.find((_, index) => options[index].test(text));
 }
@@ -628,4 +642,141 @@ export function extractConversationalSlots(
   }
 
   return { slots, explicitFields };
+}
+
+const questionEchoPattern =
+  /(?:\b(?:duka+n\s+ka\s+na+m|shop\s+ka\s+name|shop\s+name|naam\s+rakh|naam\s+kya|kya\s+rakhna|what\s+name|what\s+should|which\s+city|which\s+category|how\s+many|kitne\s+piece)\b|दुकान\s+का\s+नाम|नाम\s+क्या|क्या\s+रखना)/iu;
+
+const urlOrProfanityOrEmojiPattern =
+  /(?:https?:\/\/|www\.|\p{Extended_Pictographic}|\*{3,}|lorem\s+ipsum|\b(?:fuck|shit|bitch|asshole|madarchod|bhenchod|chutiya)\b)/iu;
+
+export function hasQuestionEcho(text: string): boolean {
+  return questionEchoPattern.test(text.normalize("NFC"));
+}
+
+function trimEdgePunctuation(value: string): string {
+  return value
+    .normalize("NFC")
+    .replace(/^[\s"'“”‘’`.,!?:;\-–—।]+|[\s"'“”‘’`.,!?:;\-–—।]+$/gu, "")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function titleCaseLatin(value: string): string {
+  if (!/^[a-z][a-z\s-]+$/u.test(value)) return value;
+  return value.replace(/\b[a-z]/g, (ch) => ch.toUpperCase());
+}
+
+/**
+ * Deterministic filler & question-echo stripper used when answering a pending
+ * question (and as fallback whenever Groq is unavailable or times out).
+ */
+export function stripAnswerFillers(
+  transcript: string,
+  pendingSlot?: string,
+): string | undefined {
+  let text = trimEdgePunctuation(transcript);
+  if (!text) return undefined;
+
+  const leadingFillers =
+    /^(?:अरे|भाई|भैया|यार|हाँ\s+तो|हाँ|जी|तो|arre|arey|bhai|bhaiya|yaar|haan\s+toh?|han\s+toh?|haan|han|ji|toh|well|ok|okay|um+|please)[\s,]+/iu;
+  const trailingFillers =
+    /[\s,]+(?:रख\s*(?:दो|लो|दें)|कर\s*(?:दो|दें)|स्थित\s+है|है|हैं|भैया|भाई|यार|जी|rakh\s*(?:do|lo|de)|kar\s*(?:do|de)|mein\s+hai|me\s+hai|hai|hain|bhaiya|bhai|yaar|ji|please)[.!?।]*$/iu;
+
+  for (let i = 0; i < 4; i++) {
+    const next = text.replace(leadingFillers, "").trim();
+    if (next === text) break;
+    text = next;
+  }
+
+  if (pendingSlot === "productName") {
+    const handmade = text.match(
+      /^(?:एक|ek|a|an)?\s*(.+?)\s+(?:है|hai)\s+(?:हाथ\s+से\s+बना(?:या)?(?:\s+हुआ)?|haath\s+se\s+bana(?:ya)?|handmade|hand-made)$/iu,
+    );
+    if (handmade?.[1]) {
+      text = `${handmade[1].trim()} (hand-made)`;
+    } else {
+      text = text.replace(
+        /^(?:(?:मेरा|मेरी|यह|एक|mera|meri|my|this|a|an|ek|yeh)\s+)?(?:(?:product|item|प्रोडक्ट|उत्पाद)\s*(?:ka\s+naam|name|का\s+नाम)?\s*(?:is|hai|है)?\s*)/iu,
+        "",
+      );
+      text = text.replace(/^(?:एक|ek)\s+/iu, "");
+    }
+  } else if (pendingSlot === "shopName" || pendingSlot === "name") {
+    text = text.replace(
+      /^(?:(?:मेरी|मेरा|हमारी|my|hamari|meri)\s+)?(?:दुकान\s+का\s+नाम|duka+n\s+ka\s+na+m|shop\s+ka\s+name|shop\s+name|my\s+shop(?:'s)?\s+name)\s*(?:is|hai|है|:)?\s*/iu,
+      "",
+    );
+    text = text.replace(
+      /^(?:नाम|naam)\s+(?:रख\s*(?:दो|लो|दें)|rakh\s*(?:do|lo|de)|is|hai|है)\s+/iu,
+      "",
+    );
+  } else if (pendingSlot === "city") {
+    text = text.replace(
+      /^(?:(?:मेरी|मेरा|हमारी|my|hamari|meri)\s+)?(?:दुकान|duka+n|shop)\s+/iu,
+      "",
+    );
+    text = text.replace(/^(?:शहर|city|shehar)\s*(?:is|hai|है|:)?\s*/iu, "");
+  } else if (pendingSlot === "artisan") {
+    text = text.replace(
+      /^(?:(?:मेरा|मेरी|कारीगर\s+का|mera|meri|karigar\s+ka|my)\s+)?(?:नाम|naam|name)\s*(?:is|hai|है|:)?\s*/iu,
+      "",
+    );
+  } else if (pendingSlot === "craft") {
+    text = text.replace(
+      /^(?:(?:मेरा|हमारा|mera|hamara|hamari|my)\s+)?(?:शिल्प|काम|craft|kaam)\s*(?:is|hai|है|:)?\s*/iu,
+      "",
+    );
+  } else if (pendingSlot === "customer") {
+    text = text.replace(
+      /^(?:ग्राहक|customer)\s*(?:का\s+नाम|ka\s+naam|name)?\s*(?:is|hai|है|:)?\s*/iu,
+      "",
+    );
+  }
+
+  for (let i = 0; i < 4; i++) {
+    const next = text
+      .replace(leadingFillers, "")
+      .replace(trailingFillers, "")
+      .trim();
+    if (next === text) break;
+    text = next;
+  }
+
+  text = text.replace(/^(?:is|are|in|at|from|mein|me|में|मे)\s+/iu, "").trim();
+  if (pendingSlot === "city") {
+    text = text.replace(/\s+(?:mein|me|में|मे)$/iu, "").trim();
+    text = titleCaseLatin(text);
+  }
+  text = trimEdgePunctuation(text);
+  return text || undefined;
+}
+
+/**
+ * Deterministic validation gate applied to both Groq-extracted and fallback
+ * string slot values.
+ */
+export function validateSlotValue(
+  field: Field,
+  rawValue: unknown,
+  _transcript?: string,
+): string | undefined {
+  if (typeof rawValue !== "string") return undefined;
+  if (urlOrProfanityOrEmojiPattern.test(rawValue)) return undefined;
+  let value = trimEdgePunctuation(rawValue);
+  if (!value) return undefined;
+  if (field === "category") return categoryFrom(value);
+  if (field === "nextStatus") return parseOrderTransitionStatus(value);
+  if (field === "city") value = titleCaseLatin(value);
+
+  const maxLen = field === "description" ? 300 : 60;
+  const minLen = field === "description" ? 1 : 2;
+  if (value.length < minLen || value.length > maxLen) return undefined;
+  if (
+    ["name", "artisan", "city", "craft", "product", "customer"].includes(field) &&
+    hasQuestionEcho(value)
+  ) {
+    return undefined;
+  }
+  return value;
 }

@@ -185,6 +185,8 @@ class VoiceClarification {
     required this.questionEn,
     required this.questionHi,
     this.clarifyToken,
+    this.pendingSlot,
+    this.lastQuestion,
     this.options = const [],
   });
 
@@ -192,6 +194,8 @@ class VoiceClarification {
   final String questionEn;
   final String questionHi;
   final String? clarifyToken;
+  final String? pendingSlot;
+  final String? lastQuestion;
   final List<VoiceChoiceOption> options;
 
   String localizedQuestion(bool hindi) => hindi ? questionHi : questionEn;
@@ -281,6 +285,8 @@ class VoiceCommand {
     this.clarifyToken,
     this.confirmToken,
     this.conversationToken,
+    this.pendingSlot,
+    this.lastQuestion,
     this.replaceTranscript = false,
   });
 
@@ -293,6 +299,8 @@ class VoiceCommand {
   final String? clarifyToken;
   final String? confirmToken;
   final String? conversationToken;
+  final String? pendingSlot;
+  final String? lastQuestion;
   final bool replaceTranscript;
 }
 
@@ -305,6 +313,8 @@ class VoiceTaskProgress {
     this.changedSlots = const {},
     this.correctedSlots = const {},
     this.nextField,
+    this.pendingSlot,
+    this.lastQuestion,
     this.confirmationNeeded = false,
     this.pendingActionId,
     this.replyText,
@@ -316,6 +326,8 @@ class VoiceTaskProgress {
   final Set<String> changedSlots;
   final Set<String> correctedSlots;
   final String? nextField;
+  final String? pendingSlot;
+  final String? lastQuestion;
   final bool confirmationNeeded;
   final String? pendingActionId;
   final String? replyText;

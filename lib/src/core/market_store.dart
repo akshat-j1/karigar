@@ -1190,6 +1190,8 @@ class MarketStore extends ChangeNotifier {
     VoiceInputSource source = VoiceInputSource.typed,
     String? clarifyToken,
     String? conversationToken,
+    String? pendingSlot,
+    String? lastQuestion,
     bool replaceTranscript = false,
   }) {
     final count = orderCountOn(DateTime.now());
@@ -1202,6 +1204,8 @@ class MarketStore extends ChangeNotifier {
         timestamp: DateTime.now(),
         clarifyToken: clarifyToken,
         conversationToken: conversationToken,
+        pendingSlot: pendingSlot,
+        lastQuestion: lastQuestion,
         replaceTranscript: replaceTranscript,
       ),
       todayOrderCount: count,

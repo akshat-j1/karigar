@@ -1,5 +1,6 @@
 import 'package:flutter/gestures.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:karigar/l10n/app_localizations.dart';
 import 'package:karigar/main.dart';
 import 'package:karigar/src/core/contracts/contracts.dart';
 import 'package:karigar/src/core/market_store.dart';
@@ -289,4 +290,80 @@ void main() {
     expect(assistant.lastDecision, isTrue);
     expect(find.byType(SaathiTaskChecklistPanel), findsNothing);
   });
+
+  testWidgets(
+    'createShop checklist displays localized Shop name, Artisan name, City, and Craft labels',
+    (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          locale: const Locale('en'),
+          home: Scaffold(
+            body: SaathiTaskChecklistPanel(
+              languageCode: 'en',
+              formatPrice: (inr) => '₹$inr',
+              progress: const VoiceTaskProgress(
+                intent: 'createShop',
+                steps: ['name', 'artisan', 'city', 'craft'],
+                slots: {
+                  'name': 'Rajasthan Textile',
+                  'artisan': 'Rajesh',
+                  'city': 'Jaipur',
+                  'craft': 'Handloom',
+                },
+                pendingSlot: 'craft',
+                lastQuestion: 'What craft do you make?',
+                confirmationNeeded: true,
+                pendingActionId: 'act-shop-1',
+              ),
+            ),
+          ),
+        ),
+      );
+
+      expect(find.text('Shop name: Rajasthan Textile'), findsOneWidget);
+      expect(find.text('Artisan name: Rajesh'), findsOneWidget);
+      expect(find.text('City: Jaipur'), findsOneWidget);
+      expect(find.text('Craft: Handloom'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'createShop checklist displays localized Shop name, Artisan name, City, and Craft labels',
+    (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          locale: const Locale('en'),
+          home: Scaffold(
+            body: SaathiTaskChecklistPanel(
+              languageCode: 'en',
+              formatPrice: (inr) => '₹$inr',
+              progress: const VoiceTaskProgress(
+                intent: 'createShop',
+                steps: ['name', 'artisan', 'city', 'craft'],
+                slots: {
+                  'name': 'Rajasthan Textile',
+                  'artisan': 'Rajesh',
+                  'city': 'Jaipur',
+                  'craft': 'Handloom',
+                },
+                pendingSlot: 'craft',
+                lastQuestion: 'What craft do you make?',
+                confirmationNeeded: true,
+                pendingActionId: 'act-shop-1',
+              ),
+            ),
+          ),
+        ),
+      );
+
+      expect(find.text('Shop name: Rajasthan Textile'), findsOneWidget);
+      expect(find.text('Artisan name: Rajesh'), findsOneWidget);
+      expect(find.text('City: Jaipur'), findsOneWidget);
+      expect(find.text('Craft: Handloom'), findsOneWidget);
+    },
+  );
 }

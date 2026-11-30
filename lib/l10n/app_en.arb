@@ -410,5 +410,6 @@
   "saathiGoBackLabel": "Go back",
   "orderTransitionSaved": "Order status updated.",
   "voiceOrderRef": "Order",
-  "voiceNextStatus": "New status"
+  "voiceNextStatus": "New status",
+  "craftField": "Craft"
 }

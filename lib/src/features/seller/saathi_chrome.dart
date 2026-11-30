@@ -539,7 +539,9 @@ class SaathiTaskChecklistPanel extends StatelessWidget {
   final VoidCallback? onCancel;
 
   String _stepLabel(AppLocalizations l10n, String key) =>
-      key == 'city' ? l10n.sellerCity : voiceFieldLabel(l10n, key);
+      progress.intent == 'createShop' && key == 'name'
+      ? l10n.shopNameField
+      : voiceFieldLabel(l10n, key);
 
   String? _formatSlotValue(AppLocalizations l10n, String key, Object? value) {
     if (value == null) return null;

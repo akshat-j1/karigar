@@ -288,5 +288,6 @@
   "saathiGoBackLabel": "मागे जा",
   "orderTransitionSaved": "ऑर्डर स्थिती अद्यतनित झाली.",
   "voiceOrderRef": "ऑर्डर",
-  "voiceNextStatus": "नवीन स्थिती"
+  "voiceNextStatus": "नवीन स्थिती",
+  "craftField": "हस्तकला"
 }

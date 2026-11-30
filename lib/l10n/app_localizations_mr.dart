@@ -1008,4 +1008,7 @@ class AppLocalizationsMr extends AppLocalizations {
 
   @override
   String get voiceNextStatus => 'नवीन स्थिती';
+
+  @override
+  String get craftField => 'हस्तकला';
 }

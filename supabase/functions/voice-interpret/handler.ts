@@ -17,6 +17,7 @@ import {
   fallbackSlots,
   type Field,
   fields,
+  hasQuestionEcho,
   type Intent,
   intents,
   isConversationCancel,
@@ -33,11 +34,13 @@ import {
   sellerDestinations,
   type Slots,
   spokenNumbers,
+  stripAnswerFillers,
   validAmount,
+  validateSlotValue,
 } from "../_shared/intents.ts";
 
 const requirements: Record<MutationIntent, Field[]> = {
-  createShop: ["name", "artisan"],
+  createShop: ["name", "artisan", "city", "craft"],
   createProduct: ["name", "category", "price", "quantity", "description"],
   updateProductPrice: ["product", "price"],
   editShopName: ["name"],
@@ -76,17 +79,21 @@ const fieldConstraints: Partial<Record<Field, { enum: readonly (string | null)[]
   period: { enum: ["today", "month", null] },
 };
 
+const classifyFields = fields.filter(
+  (field) => field !== "city" && field !== "craft",
+);
+
 const schema = {
   type: "object",
   additionalProperties: false,
   properties: {
     intent: { type: "string", enum: intents },
-    ...Object.fromEntries(fields.map((field) => [field, {
+    ...Object.fromEntries(classifyFields.map((field) => [field, {
       type: [isNumeric(field) ? "integer" : "string", "null"],
       ...fieldConstraints[field],
     }])),
   },
-  required: ["intent", ...fields],
+  required: ["intent", ...classifyFields],
 };
 
 async function classify(
@@ -162,8 +169,8 @@ async function classify(
       const result = JSON.parse(completion.choices[0].message.content);
       if (
         !result || !intents.includes(result.intent) ||
-        Object.keys(result).length !== fields.length + 1 ||
-        !fields.every((field) =>
+        Object.keys(result).length !== classifyFields.length + 1 ||
+        !classifyFields.every((field) =>
           Object.hasOwn(result, field) &&
           (result[field] === null || (isNumeric(field)
             ? Number.isSafeInteger(result[field])
@@ -178,14 +185,173 @@ async function classify(
   });
 }
 
+type SlotExtractionResult = {
+  value: string | number | null;
+  changed_slots: Record<string, string | number | null>;
+  needs_clarification: string | null;
+  confidence: number;
+};
+
+const extractionSlotKeys = [
+  "shopName",
+  "productName",
+  "name",
+  "artisan",
+  "city",
+  "craft",
+  "category",
+  "description",
+  "price",
+  "quantity",
+  "product",
+  "customer",
+  "amount",
+  "orderRef",
+  "nextStatus",
+] as const;
+
+const slotExtractionSchema = {
+  type: "object",
+  additionalProperties: false,
+  properties: {
+    value: { type: ["string", "integer", "null"] },
+    changed_slots: {
+      type: "object",
+      additionalProperties: false,
+      properties: Object.fromEntries(
+        extractionSlotKeys.map((slot) => [
+          slot,
+          { type: ["string", "integer", "null"] },
+        ]),
+      ),
+      required: [...extractionSlotKeys],
+    },
+    needs_clarification: { type: ["string", "null"] },
+    confidence: { type: "number" },
+  },
+  required: ["value", "changed_slots", "needs_clarification", "confidence"],
+};
+
+function normalizeExtractionSlot(slot: string): Field | undefined {
+  if (slot === "shopName" || slot === "productName") return "name";
+  return fields.includes(slot as Field) ? (slot as Field) : undefined;
+}
+
+async function extractSlotAnswerWithGroq(
+  params: {
+    transcript: string;
+    intent: MutationIntent;
+    pendingSlot: string;
+    lastQuestion: string;
+    slots: Record<string, unknown>;
+    turns: string[];
+    appLanguage: string;
+  },
+  context: VoiceContext,
+  inputPath: VoiceInputPath,
+): Promise<SlotExtractionResult | null> {
+  const key = context.env("GROQ_API_KEY");
+  if (!key) return null;
+  await checkDailyQuota(context);
+  const usage = {
+    stage: "llm" as const,
+    provider: "groq",
+    model: "openai/gpt-oss-120b",
+    chars: [...params.transcript].length,
+    input_tokens: 0,
+    output_tokens: 0,
+    input_path: inputPath,
+  };
+  return trackProvider(context, usage, async () => {
+    try {
+      const response = await context.fetcher(
+        "https://api.groq.com/openai/v1/chat/completions",
+        {
+          method: "POST",
+          headers: {
+            authorization: `Bearer ${key}`,
+            "content-type": "application/json",
+          },
+          body: JSON.stringify({
+            model: usage.model,
+            reasoning_effort: "low",
+            max_completion_tokens: 512,
+            response_format: {
+              type: "json_schema",
+              json_schema: {
+                name: "slot_answer_extraction",
+                strict: true,
+                schema: slotExtractionSchema,
+              },
+            },
+            messages: [
+              {
+                role: "system",
+                content: [
+                  `The user is answering the question "${params.lastQuestion}" for pendingSlot "${params.pendingSlot}" (active intent: ${params.intent}, app UI language: ${params.appLanguage}).`,
+                  `Return ONLY the value for ${params.pendingSlot}, stripped of filler words and of any echo of the question (e.g. 'dukan ka naam', 'shop name is', 'rakh do', 'hai', 'bhaiya'). Keep proper nouns exactly as spoken, transliterated into the script that matches the app UI language. Do not translate names.`,
+                  "For category, return canonical English: pottery, textiles, or decor. For numeric slots (price, quantity, amount), return an integer.",
+                  "If the user answers a different slot, or corrects an earlier slot, return those in changed_slots.",
+                  "If you are not sure, return null for value and set needs_clarification with a short question. Never guess.",
+                  `Current slots JSON: ${JSON.stringify(params.slots)}. Recent turns: ${JSON.stringify(params.turns.slice(-3))}.`,
+                ].join(" "),
+              },
+              { role: "user", content: params.transcript },
+            ],
+          }),
+          signal: AbortSignal.timeout(8000),
+        },
+      );
+      if (!response.ok) return null;
+      const completion = await response.json();
+      const tokenCount = (value: unknown) =>
+        typeof value === "number" && Number.isSafeInteger(value) && value >= 0
+          ? value
+          : 0;
+      usage.input_tokens = tokenCount(completion.usage?.prompt_tokens);
+      usage.output_tokens = tokenCount(completion.usage?.completion_tokens);
+      const parsed = JSON.parse(
+        completion.choices[0].message.content,
+      ) as Record<string, unknown>;
+      if (
+        !parsed ||
+        typeof parsed.confidence !== "number" ||
+        parsed.confidence < 0 ||
+        parsed.confidence > 1 ||
+        typeof parsed.changed_slots !== "object" ||
+        parsed.changed_slots === null ||
+        Array.isArray(parsed.changed_slots)
+      ) {
+        return null;
+      }
+      const value = parsed.value;
+      if (
+        value !== null && typeof value !== "string" &&
+        !Number.isSafeInteger(value)
+      ) {
+        return null;
+      }
+      const clarification = parsed.needs_clarification;
+      if (clarification !== null && typeof clarification !== "string") {
+        return null;
+      }
+      return {
+        value: value as string | number | null,
+        changed_slots: parsed.changed_slots as Record<
+          string,
+          string | number | null
+        >,
+        needs_clarification: clarification,
+        confidence: parsed.confidence,
+      };
+    } catch {
+      return null;
+    }
+  });
+}
+
 function clean(field: Field, value: unknown): string | undefined {
-  if (typeof value !== "string") return undefined;
-  const text = value.trim();
-  if (field === "category") return categoryFrom(text);
-  if (field === "nextStatus") return parseOrderTransitionStatus(text);
-  return text && text.length <= (field === "description" ? 300 : 120)
-    ? text
-    : undefined;
+  return validateSlotValue(field, value);
 }
 
 type Interpretation = {
@@ -195,6 +361,9 @@ type Interpretation = {
   summary?: unknown;
   simpleMode?: boolean;
   field?: Field;
+  pendingSlot?: string;
+  lastQuestion?: string;
+  extractionSource?: "groq" | "rule_fallback";
   slots?: Slots;
   steps?: Field[];
   changedSlots?: Field[];
@@ -210,6 +379,8 @@ type Interpretation = {
 const fieldQuestionEn: Record<Field, string> = {
   name: "What name should I use?",
   artisan: "What is the artisan name?",
+  city: "Which city is your shop in?",
+  craft: "What craft do you make?",
   category: "Which category: Pottery, Textiles, or Decor?",
   description: "Add a short description, or say skip.",
   price: "What price in rupees?",
@@ -222,6 +393,19 @@ const fieldQuestionEn: Record<Field, string> = {
   nextStatus: "What should the new order status be?",
   period: "For today or this month?",
 };
+
+function pendingSlotFor(intent: MutationIntent, field: Field): string {
+  if (field === "name" && intent === "createShop") return "shopName";
+  if (field === "name" && intent === "createProduct") return "productName";
+  return field;
+}
+
+function questionFor(intent: MutationIntent, field: Field): string {
+  if (field === "name" && intent === "createShop") {
+    return "What should your shop name be?";
+  }
+  return fieldQuestionEn[field];
+}
 
 export async function interpret(
   request: Request,
@@ -318,6 +502,10 @@ export async function interpret(
       conversationToken: carried.id,
     };
   }
+  const appLanguage = typeof input.appLanguage === "string" &&
+      input.appLanguage.trim()
+    ? input.appLanguage.trim()
+    : "en";
   const carriedTurns = Array.isArray(carried?.payload.turns)
     ? (carried.payload.turns as unknown[]).filter((t): t is string =>
       typeof t === "string"
@@ -330,7 +518,47 @@ export async function interpret(
       ),
     )
     : {};
-  const prediction = readOnly
+  const carriedPendingField = carried?.payload.nextField;
+  const carriedPendingSlot = carriedPendingField
+    ? (carried.payload.pendingSlot ??
+      (typeof input.pendingSlot === "string" && input.pendingSlot.trim()
+        ? input.pendingSlot.trim()
+        : pendingSlotFor(carried.intent, carriedPendingField)))
+    : undefined;
+  const carriedLastQuestion = carriedPendingField
+    ? (carried.payload.lastQuestion ??
+      (typeof input.lastQuestion === "string" && input.lastQuestion.trim()
+        ? input.lastQuestion.trim()
+        : questionFor(carried.intent, carriedPendingField)))
+    : undefined;
+  const isAnsweringPendingQuestion = Boolean(
+    carriedPendingField &&
+      carriedPendingSlot &&
+      carriedLastQuestion &&
+      !readOnly &&
+      provided.size === 0 &&
+      !isRepeatPrompt(transcript) &&
+      !isUndoLastSlot(transcript) &&
+      !(carriedPendingField === "description" &&
+        carried?.intent === "createProduct" &&
+        isSkipStep(transcript)),
+  );
+  const slotExtraction = isAnsweringPendingQuestion
+    ? await extractSlotAnswerWithGroq(
+      {
+        transcript,
+        intent: carried!.intent,
+        pendingSlot: carriedPendingSlot!,
+        lastQuestion: carriedLastQuestion!,
+        slots: carriedSlotsSummary,
+        turns: carriedTurns,
+        appLanguage,
+      },
+      context,
+      inputPath,
+    )
+    : null;
+  const prediction = readOnly || isAnsweringPendingQuestion
     ? null
     : await classify(
       transcript,
@@ -351,7 +579,8 @@ export async function interpret(
   ) return refuse(predicted);
   const intent = previous?.intent ??
     (local !== "unknown" ? local : predicted ?? "unknown");
-  const simpleMode = prediction === null && !carried && !readOnly;
+  const simpleMode = prediction === null && slotExtraction === null &&
+    !carried && !readOnly;
   if (!isMutation(intent)) {
     if (Object.hasOwn(readTools, intent)) {
       if (
@@ -445,6 +674,8 @@ export async function interpret(
         kind: "clarify",
         intent,
         field: activeField,
+        pendingSlot: pendingSlotFor(intent, activeField),
+        lastQuestion: questionFor(intent, activeField),
         slots,
         steps: requirements[intent],
         changedSlots: [],
@@ -452,7 +683,7 @@ export async function interpret(
         missingSlots: requirements[intent].filter((f) =>
           slots[f] === undefined
         ),
-        nextQuestionEn: fieldQuestionEn[activeField],
+        nextQuestionEn: questionFor(intent, activeField),
         confirmationNeeded: false,
         clarifyToken: carried.id,
         conversationToken: carried.id,
@@ -505,6 +736,71 @@ export async function interpret(
       : undefined;
   const responseField = firstMissing ?? correctionField;
   const surfaceNumbers = spokenNumbers(transcript);
+  let extractionSource: "groq" | "rule_fallback" = "rule_fallback";
+  const groqSlotOverrides = new Map<Field, string | number>();
+  let groqClarifyRequested = false;
+
+  if (slotExtraction && firstMissing) {
+    let anyGroqValid = false;
+    if (slotExtraction.value !== null && slotExtraction.confidence >= 0.35) {
+      const rawVal = slotExtraction.value;
+      const echoedWholeTranscript = typeof rawVal === "string" &&
+        rawVal.trim() === transcript && hasQuestionEcho(transcript);
+      if (!echoedWholeTranscript) {
+        if (isNumeric(firstMissing)) {
+          if (
+            typeof rawVal === "number" &&
+            validAmount(firstMissing, rawVal) &&
+            (surfaceNumbers.length === 0 || surfaceNumbers.includes(rawVal))
+          ) {
+            groqSlotOverrides.set(firstMissing, rawVal);
+            anyGroqValid = true;
+          }
+        } else {
+          const validated = clean(firstMissing, rawVal);
+          if (validated !== undefined) {
+            groqSlotOverrides.set(firstMissing, validated);
+            anyGroqValid = true;
+          }
+        }
+      }
+    }
+    for (
+      const [rawSlot, rawVal] of Object.entries(slotExtraction.changed_slots)
+    ) {
+      if (rawVal === null || rawVal === undefined) continue;
+      const normalizedSlot = normalizeExtractionSlot(rawSlot);
+      if (!normalizedSlot || !requirements[intent].includes(normalizedSlot)) {
+        continue;
+      }
+      if (isNumeric(normalizedSlot)) {
+        if (
+          typeof rawVal === "number" &&
+          validAmount(normalizedSlot, rawVal) &&
+          (surfaceNumbers.length === 0 || surfaceNumbers.includes(rawVal))
+        ) {
+          groqSlotOverrides.set(normalizedSlot, rawVal);
+          anyGroqValid = true;
+        }
+      } else {
+        const validated = clean(normalizedSlot, rawVal);
+        if (validated !== undefined) {
+          groqSlotOverrides.set(normalizedSlot, validated);
+          anyGroqValid = true;
+        }
+      }
+    }
+    if (anyGroqValid) {
+      extractionSource = "groq";
+    } else if (
+      slotExtraction.value === null &&
+      slotExtraction.needs_clarification !== null &&
+      slotExtraction.confidence < 0.5
+    ) {
+      groqClarifyRequested = true;
+    }
+  }
+
   const parsedTransition = intent === "transitionOrder"
     ? fallbackOrderTransition(transcript)
     : null;
@@ -518,7 +814,13 @@ export async function interpret(
       continue;
     }
     const response = field === responseField && provided.size === 0;
+    const groqOverride = groqSlotOverrides.get(field);
     if (isNumeric(field)) {
+      if (typeof groqOverride === "number") {
+        slots[field] = groqOverride;
+        turnFields.push(field);
+        continue;
+      }
       const inferred =
         !carried && (intent === "updateStock" && field === "quantity" ||
             intent === "updateProductPrice" && field === "price" ||
@@ -530,6 +832,11 @@ export async function interpret(
       const candidate = labeled[field] ??
         (response ? undefined : prediction?.[field] ?? inferred);
       if (candidate === null || candidate === undefined && !response) continue;
+      if (response && groqClarifyRequested) {
+        delete slots[field];
+        failedField ??= field;
+        continue;
+      }
       const values = surfaceNumbers;
       const value = typeof labeled[field] === "number"
         ? labeled[field]
@@ -554,14 +861,32 @@ export async function interpret(
         turnFields.push(field);
       }
     } else {
+      if (typeof groqOverride === "string") {
+        slots[field] = groqOverride;
+        turnFields.push(field);
+        continue;
+      }
+      if (response && groqClarifyRequested) {
+        delete slots[field];
+        failedField ??= field;
+        continue;
+      }
       const fallbackTransitionValue = field === "orderRef"
         ? parsedTransition?.orderRef
         : field === "nextStatus"
         ? parsedTransition?.nextStatus
         : undefined;
+      const strippedResponse = response
+        ? (field === "category"
+          ? categoryFrom(transcript)
+          : stripAnswerFillers(
+            transcript,
+            carriedPendingSlot ?? pendingSlotFor(intent, field),
+          ))
+        : undefined;
       const candidate = labeled[field] ??
         fallbackTransitionValue ??
-        (response ? transcript
+        (response ? strippedResponse
           : intent === "transitionOrder" ? undefined
           : prediction?.[field]);
       const value = clean(field, candidate);
@@ -579,6 +904,24 @@ export async function interpret(
         failedField ??= field;
       }
     }
+  }
+  if (
+    isAnsweringPendingQuestion &&
+    extractionSource === "rule_fallback" &&
+    turnFields.length > 0 &&
+    context.env("GROQ_API_KEY")
+  ) {
+    await context.db("ai_usage_events", {
+      user_id: context.userId,
+      task_id: context.taskId ?? crypto.randomUUID(),
+      stage: "llm",
+      provider: "rule_fallback",
+      model: "rule_fallback",
+      chars: [...transcript].length,
+      input_path: inputPath,
+      latency_ms: 0,
+      ok: true,
+    }).catch(() => {});
   }
   if (carried?.hmac && !undoField && !responseField && provided.size === 0) {
     failedField = intent === "createProduct"
@@ -697,12 +1040,21 @@ export async function interpret(
     recentFields: [...history, turnFields].slice(-4),
     turns: [...carriedTurns, transcript].slice(-3),
   };
-  const payload = field ? { ...state, nextField: field } : {
-    ...state,
-    ...(productId ? { productId } : {}),
-    ...(khataId ? { khataId } : {}),
-    ...(orderId ? { orderId } : {}),
-  };
+  const nextPendingSlot = field ? pendingSlotFor(intent, field) : undefined;
+  const nextLastQuestion = field ? questionFor(intent, field) : undefined;
+  const payload = field
+    ? {
+      ...state,
+      nextField: field,
+      pendingSlot: nextPendingSlot,
+      lastQuestion: nextLastQuestion,
+    }
+    : {
+      ...state,
+      ...(productId ? { productId } : {}),
+      ...(khataId ? { khataId } : {}),
+      ...(orderId ? { orderId } : {}),
+    };
   try {
     const mac = field
       ? null
@@ -735,12 +1087,15 @@ export async function interpret(
       kind: "clarify",
       intent,
       field,
+      pendingSlot: nextPendingSlot,
+      lastQuestion: nextLastQuestion,
+      extractionSource,
       slots,
       steps,
       changedSlots: turnFields,
       correctedSlots,
       missingSlots,
-      nextQuestionEn: fieldQuestionEn[field],
+      nextQuestionEn: nextLastQuestion,
       confirmationNeeded: false,
       clarifyToken: id,
       conversationToken: id,
@@ -750,6 +1105,7 @@ export async function interpret(
   return {
     kind: "confirmation",
     intent,
+    extractionSource,
     slots,
     steps,
     changedSlots: turnFields,

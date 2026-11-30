@@ -6,6 +6,8 @@ export type Pending = {
   intent: MutationIntent;
   payload: Slots & {
     nextField?: Field;
+    pendingSlot?: string;
+    lastQuestion?: string;
     recentFields?: Field[][];
     turns?: string[];
   };

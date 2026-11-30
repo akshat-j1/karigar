@@ -999,4 +999,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get voiceNextStatus => 'New status';
+
+  @override
+  String get craftField => 'Craft';
 }

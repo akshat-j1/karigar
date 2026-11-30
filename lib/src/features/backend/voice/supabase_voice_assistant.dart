@@ -32,11 +32,15 @@ class SupabaseVoiceAssistant implements VoiceAssistantService {
         body: {
           'transcript': command.rawText,
           'scope': command.scope.name,
+          'appLanguage': command.languageCode,
           'inputPath': inputPathForSource(command.source),
           if (command.clarifyToken != null)
             'clarifyToken': command.clarifyToken,
           if (command.conversationToken != null)
             'conversationToken': command.conversationToken,
+          if (command.pendingSlot != null) 'pendingSlot': command.pendingSlot,
+          if (command.lastQuestion != null)
+            'lastQuestion': command.lastQuestion,
           if (command.replaceTranscript) 'replaceTranscript': true,
         },
       );
@@ -121,6 +125,8 @@ VoiceResponse voiceResponseFromJson(Map<String, dynamic> row) {
           changedSlots: changedSlots,
           correctedSlots: correctedSlots,
           nextField: row['field'] as String?,
+          pendingSlot: row['pendingSlot'] as String?,
+          lastQuestion: row['lastQuestion'] as String?,
           confirmationNeeded: row['confirmationNeeded'] == true,
           pendingActionId: row['pendingActionId'] as String?,
         );
@@ -169,6 +175,8 @@ VoiceResponse voiceResponseFromJson(Map<String, dynamic> row) {
             questionEn: '',
             questionHi: '',
             clarifyToken: row['clarifyToken'] as String,
+            pendingSlot: row['pendingSlot'] as String?,
+            lastQuestion: row['lastQuestion'] as String?,
           )
         : null,
     confirmation: kind == VoiceResponseKind.confirmation

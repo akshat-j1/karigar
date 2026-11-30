@@ -996,4 +996,7 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get voiceNextStatus => 'नई स्थिति';
+
+  @override
+  String get craftField => 'शिल्प';
 }

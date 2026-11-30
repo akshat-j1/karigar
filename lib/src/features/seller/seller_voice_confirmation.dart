@@ -13,8 +13,11 @@ class VoiceRevision {
 }
 
 String voiceFieldLabel(AppLocalizations l10n, String field) => switch (field) {
+  'shopName' => l10n.shopNameField,
   'name' => l10n.voiceName,
   'artisan' => l10n.artisanNameField,
+  'city' => l10n.sellerCity,
+  'craft' => l10n.craftField,
   'category' => l10n.categoryField,
   'price' => l10n.priceField,
   'quantity' => l10n.stockField,

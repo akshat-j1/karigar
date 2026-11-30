@@ -1,5 +1,37 @@
 # Karigar Developer Handoff Log
 
+## Audit Prompt 1 · Answer-to-question slot extraction (Groq strict schema + deterministic guard) · 2026-12-01
+
+- **Root cause & reproduction:** `supabase/functions/voice-interpret/handler.ts` set `candidate = transcript` whenever answering a pending question (`response === true`), bypassing `prediction?.[field]` and saving raw filler phrases verbatim (`[createShop.name] "dukan ka naam Rajasthan Textile": expected "Rajasthan Textile", got "dukan ka naam Rajasthan Textile"`).
+- **Server awareness & `createShop` slots:** Extended `pending.ts` and `handler.ts` to store and return `pendingSlot` (`shopName` for `createShop.name`, `productName` for `createProduct.name`, etc.) and `lastQuestion`, added `city` and `craft` slots to `createShop`, and forwarded `appLanguage`, `pendingSlot`, and `lastQuestion` from `VoiceCommand` / `SupabaseVoiceAssistant`.
+- **Groq extraction + deterministic guard:** Added `extractSlotAnswerWithGroq` (`slot_answer_extraction` strict JSON schema `{ value, changed_slots, needs_clarification, confidence }`) in `handler.ts` and `stripAnswerFillers` / `validateSlotValue` / `hasQuestionEcho` in `supabase/functions/_shared/intents.ts` (handles length 2–60, rejects URLs/emoji/profanity placeholders/question echoes, reconciles amounts via `spokenNumbers()`, strips echoed whole-transcript responses, and logs `groq` vs `rule_fallback` to `ai_usage_events` + `extractionSource` in responses without changing SQL migrations).
+- **UI localisation:** Added `craftField` across `lib/l10n/app_{en,hi,mr}.arb` (regenerated via `flutter gen-l10n`), mapped `shopName`, `city`, and `craft` in `voiceFieldLabel`, `SaathiTaskChecklistPanel`, and `seller_home.dart`.
+- **Tests:** `supabase/functions/voice-interpret/slot_extraction_test.ts` verifies all 12 Prompt 1 utterances (both rule-fallback and mocked Groq), 12 new mixed Hindi/Hinglish/English utterances, and 5 deterministic guard cases (echo stripping, URL rejection, `changed_slots` correction, low-confidence clarification, and timeout `rule_fallback` usage logging). `test/conversational_loop_ui_test.dart` adds localized `createShop` checklist assertions.
+
+### Gate output
+
+```text
+dart format --output=none --set-exit-if-changed lib test
+Formatted 123 files (0 changed) in 1.17 seconds.
+
+flutter analyze --no-pub
+No issues found! (ran in 5.8s)
+
+flutter test --no-pub --reporter failures-only
++113: All tests passed!
+
+deno test --no-check --allow-read=supabase/functions supabase/functions
+ok | 25 passed | 0 failed (1s)
+
+deno check supabase/functions/**/*.ts
+Exit 0 (24 TypeScript files checked)
+```
+
+### Needs human
+
+- Deploy updated `supabase/functions/voice-interpret` (with `_shared/intents.ts` and `_shared/pending.ts`) to hosted `karigar-dev` using `SUPABASE_ACCESS_TOKEN` in your shell.
+- Run the 30-utterance live Groq extraction check + 15 held-out set against hosted `karigar-dev` and record accuracy in `docs/SAATHI_EVAL.md`.
+
 ## Audit Prompt 2 · Microphone permissions, browser prompt & error classification · 2026-12-01
 
 - **Android & manifest audit:** Verified `RECORD_AUDIO` and `android.speech.RecognitionService` `<queries>` in `android/app/src/main/AndroidManifest.xml`, added `MODIFY_AUDIO_SETTINGS`, enforced `minSdk = maxOf(flutter.minSdkVersion, 24)` in `android/app/build.gradle.kts` (`record_android` 2.3.0 requires minSdk 24), and verified `release` buildType does not enable R8/ProGuard manifest stripping. Added `permission_handler` (`^13.0.2`) so `permanentlyDenied` and `openAppSettings()` work alongside `record`.
