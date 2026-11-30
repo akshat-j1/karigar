@@ -96,7 +96,10 @@ abstract final class SellerDestinationRegistry {
           '',
         )
         .trim();
-    final text = raw.toLowerCase();
+    final text = raw.toLowerCase().replaceFirst(
+      RegExp(r'\s+(?:जी|ji)[.!?।]?$'),
+      '',
+    );
     if (text.isEmpty) return null;
     if (RegExp(r'admin|एडमिन|moderation\s*queue').hasMatch(text)) {
       return null;
@@ -107,7 +110,7 @@ abstract final class SellerDestinationRegistry {
       return const SellerNavigationTarget(destination: SellerDestination.back);
     }
     if (RegExp(
-      r'^(?:बंद\s*करो|साथी\s*बंद\s*करो|band\s*karo|close(?:\s+saathi)?)[.!।]?$',
+      r'^(?:बंद\s*करो|साथी\s*बंद\s*करो|band\s*karo|close(?:\s+(?:saathi|(?:this|the)\s+(?:screen|page)))?)[.!।]?$',
     ).hasMatch(text)) {
       return const SellerNavigationTarget(destination: SellerDestination.close);
     }
@@ -199,6 +202,26 @@ abstract final class SellerDestinationRegistry {
           orderRef: ref,
         );
       }
+    }
+    if (RegExp(
+      r'^(?:open|show)\s+(?:the\s+)?(?:products?\s+list|list\s+of\s+products)[.!?]?$',
+    ).hasMatch(text)) {
+      return const SellerNavigationTarget(
+        destination: SellerDestination.products,
+      );
+    }
+    final productReference =
+        RegExp(
+          r'^((?:pehla|first|पहला|doosra|dusra|second|दूसरा|teesra|third|तीसरा)\s+(?:product|item|उत्पाद|प्रोडक्ट))(?:\s+(?:kholo|dikhao|खोलो|दिखाओ))?[.!?।]?$',
+        ).firstMatch(text)?.group(1) ??
+        RegExp(
+          r'^(?:(?:wo|woh|वो|वह)\s+)?(.+?)\s+(?:wala|wali|वाला|वाली)\s+(?:kholo|खोलो)[.!?।]?$',
+        ).firstMatch(text)?.group(1);
+    if (productReference != null) {
+      return SellerNavigationTarget(
+        destination: SellerDestination.productEditor,
+        productQuery: productReference,
+      );
     }
     if (RegExp(
       r'(?:प्रोडक्ट|उत्पाद|product)\s*(?:जोड़ने\s*वाला\s*)?(?:पेज|एडिटर|page|editor)\s*(?:खोलो|बनाओ|kholo)|(?:उत्पाद|प्रोडक्ट)\s*(?:संपादित|एडिट)\s*करो|(?:open|add)\s*product\s*(?:editor|page)|edit\s*product\b',

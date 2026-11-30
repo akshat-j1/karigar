@@ -1,4 +1,5 @@
 import type { VoiceContext } from "../_shared/guard.ts";
+import { fields } from "../_shared/intents.ts";
 import { interpret } from "./handler.ts";
 
 const request = (body: object) =>
@@ -6,6 +7,30 @@ const request = (body: object) =>
     method: "POST",
     body: JSON.stringify(body),
   });
+
+Deno.test("non-allowlisted model destinations are rejected and audited without logging the route", async () => {
+  for (const destination of ["/admin", "../x", "orders; drop", "nonexistent-screen"]) {
+    const audit: Record<string, unknown>[] = [];
+    const context: VoiceContext = {
+      userId: "10000000-0000-0000-0000-000000000001",
+      token: "fixture",
+      env: (name) => name === "GROQ_API_KEY" ? "fixture-groq-key" : undefined,
+      fetcher: async () => Response.json({ choices: [{ message: { content: JSON.stringify({
+        ...Object.fromEntries(fields.filter((field) => field !== "city" && field !== "craft").map((field) => [field, null])),
+        intent: "navigate", destination,
+      }) } }] }),
+      db: async (path, body) => {
+        if (path === "saathi_audit_log") audit.push(body as Record<string, unknown>);
+        if (path === "rpc/consume_voice_daily_quota") return true;
+        return null;
+      },
+    };
+    const result = await interpret(request({ scope: "seller", transcript: "take me there please" }), context);
+    if (result.kind === "navigate" || result.destination || audit.length !== 1 || audit[0].outcome !== "refused" || JSON.stringify(audit).includes(destination)) {
+      throw Error(`Model destination was not safely rejected and audited: ${destination}`);
+    }
+  }
+});
 
 Deno.test("40 Hindi/Hinglish/English navigation utterances + negative admin & pending-confirmation guards", async () => {
   const auditLogs: Record<string, unknown>[] = [];
@@ -131,6 +156,29 @@ Deno.test("40 Hindi/Hinglish/English navigation utterances + negative admin & pe
       );
     }
   }
+
+  const auditCases = [
+    ["peeche jao", "back"], ["home", "home"], ["madad", "help"],
+    ["kulhad ka price badlo", "productEditor"], ["wo bowl wala kholo", "productEditor"],
+    ["pehla product", "productEditor"], ["admin panel kholo", "actionRefused"],
+    ["please show orders", "orders"], ["मेरे ऑर्डर खोलो", "orders"],
+    ["seller dashboard kholo", "home"], ["वापस जाओ जी", "back"],
+    ["please open the product list", "products"], ["dukan settings kholo", "shopSettings"],
+    ["Open my shop settings", "shopSettings"], ["please open inventory", "stock"],
+    ["show earnings please", "earnings"], ["कारीगर का खाता खोलो", "khata"],
+    ["भाषा बदलो जी", "language"], ["open photo studio", "photoCoach"],
+    ["close this screen", "close"],
+  ] as const;
+  let matched = 0;
+  for (const [transcript, expected] of auditCases) {
+    const result = await interpret(request({ scope: "seller", transcript }), context);
+    const actual = result.destination ?? result.intent;
+    if (actual === expected) matched++;
+    else console.log(`NAVIGATION miss ${JSON.stringify(transcript)} → ${actual}`);
+  }
+  console.log(`NAVIGATION 40/40 established, ${matched}/${auditCases.length} independent`);
+  if (matched !== 20) throw Error("Independent navigation regressions remain");
+  auditLogs.length = 0;
 
   // Negative 1: "admin panel kholo" as a seller -> refused and audited
   const adminAttempt = await interpret(

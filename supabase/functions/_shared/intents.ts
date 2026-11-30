@@ -219,7 +219,7 @@ const monthlyPeriod = /\bmonth(?:ly)?\b|\bis{1,2}\s+mah(?:i|ee)n[ae]\b|इस\s+
 function navigationText(input: string): string {
   return normalized(input)
     .replace(/^(?:(?:अरे|भैया|यार|bhaiya|yaar|please)[\s,]+)+/iu, "")
-    .replace(/(?:[\s,]+(?:अरे|भैया|यार|ज़रा|जरा|ना|bhaiya|yaar|zara|please|na))+[.!?।]?$/iu, "")
+    .replace(/(?:[\s,]+(?:अरे|भैया|यार|ज़रा|जरा|ना|जी|bhaiya|yaar|zara|please|na|ji))+[.!?।]?$/iu, "")
     .trim();
 }
 
@@ -350,7 +350,7 @@ export function fallbackDestination(input: string): NavigationMatch | null {
   ) {
     return { destination: "back" };
   }
-  if (/^(?:बंद\s*करो|साथी\s*बंद\s*करो|band\s*karo|close(?:\s+saathi)?)[.!।]?$/iu.test(text)) {
+  if (/^(?:बंद\s*करो|साथी\s*बंद\s*करो|band\s*karo|close(?:\s+(?:saathi|(?:this|the)\s+(?:screen|page)))?)[.!।]?$/iu.test(text)) {
     return { destination: "close" };
   }
   if (
@@ -432,6 +432,13 @@ export function fallbackDestination(input: string): NavigationMatch | null {
       return { destination: "orderDetail", orderRef };
     }
   }
+  if (/^(?:open|show)\s+(?:the\s+)?(?:products?\s+list|list\s+of\s+products)[.!?]?$/iu.test(text)) {
+    return { destination: "products" };
+  }
+  const productReference = text.match(
+    /^((?:pehla|first|पहला|doosra|dusra|second|दूसरा|teesra|third|तीसरा)\s+(?:product|item|उत्पाद|प्रोडक्ट))(?:\s+(?:kholo|dikhao|खोलो|दिखाओ))?[.!?।]?$/iu,
+  )?.[1] ?? text.match(/^(?:(?:wo|woh|वो|वह)\s+)?(.+?)\s+(?:wala|wali|वाला|वाली)\s+(?:kholo|खोलो)[.!?।]?$/iu)?.[1];
+  if (productReference) return { destination: "productEditor", product: productReference };
   if (
     /(?:प्रोडक्ट|उत्पाद|product)\s*(?:जोड़ने\s*वाला\s*)?(?:पेज|एडिटर|page|editor)\s*(?:खोलो|बनाओ|kholo)|(?:उत्पाद|प्रोडक्ट)\s*(?:संपादित|एडिट)\s*करो|(?:open|add)\s*product\s*(?:editor|page)|edit\s*product\b|open\s+(?:the\s+)?(?:listing editor|(?:page|screen)\s+for\s+editing\s+listings)/iu
       .test(text)

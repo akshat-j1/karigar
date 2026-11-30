@@ -167,6 +167,11 @@ async function classify(
       usage.input_tokens = tokenCount(completion.usage?.prompt_tokens);
       usage.output_tokens = tokenCount(completion.usage?.completion_tokens);
       const result = JSON.parse(completion.choices[0].message.content);
+      if (result?.intent === "navigate" && result.destination != null &&
+        !sellerDestinations.includes(result.destination)) {
+        await auditRefusal(context, "navigate", "invalid_destination");
+        return null;
+      }
       if (
         !result || !intents.includes(result.intent) ||
         Object.keys(result).length !== classifyFields.length + 1 ||
