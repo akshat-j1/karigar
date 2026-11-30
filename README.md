@@ -8,8 +8,7 @@ Karigar lets a potter, weaver or small seller create a shop, list products, upda
 
 | | |
 |---|---|
-| 📱 Android APK | <img width="1171" height="718" alt="WhatsApp Image 2026-11-30 at 15 27 27" src="https://github.com/user-attachments/assets/ff118d5e-0da3-46f5-a44b-945f6c7c59c6" />
- |
+| 📱 Android APK | <img width="700" height="400" alt="WhatsApp Image 2026-11-30 at 15 27 27" src="https://github.com/user-attachments/assets/ff118d5e-0da3-46f5-a44b-945f6c7c59c6" />|
 | 🌐 Try it in the browser | https://karigar-latest.onrender.com/ |
 | 🎬 Demo video (90 s) | https://youtube.com/shorts/xPb9bDOsMaU?si=5gfqur4cNKVeGqgF |
 | 💻 Source | https://github.com/akshat-j1/karigar |
