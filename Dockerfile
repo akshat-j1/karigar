@@ -1,15 +1,22 @@
 # Stage 1: Build Flutter Web connected to Supabase
-FROM ghcr.io/cirruslabs/flutter:stable AS build
+FROM ubuntu:24.04 AS build
 
-RUN git clone --depth 1 --branch 3.50.1 https://github.com/flutter/flutter.git /opt/flutter
+ENV DEBIAN_FRONTEND=noninteractive
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    ca-certificates \
+    curl \
+    git \
+    unzip \
+    xz-utils \
+    zip \
+    libglu1-mesa \
+ && rm -rf /var/lib/apt/lists/*
+
+RUN curl -fsSL https://storage.googleapis.com/flutter_infra_release/releases/stable/linux/flutter_linux_3.50.1-stable.tar.xz \
+    | tar -xJ -C /opt && \
+    git config --global --add safe.directory /opt/flutter
+
 ENV PATH="/opt/flutter/bin:${PATH}"
-RUN flutter config --no-analytics \
-      --no-enable-android \
-      --no-enable-ios \
-      --no-enable-linux-desktop \
-      --no-enable-macos-desktop \
-      --no-enable-windows-desktop && \
-    flutter precache --web --no-android --no-ios --no-linux --no-macos --no-windows
 
 WORKDIR /app
 COPY . .
